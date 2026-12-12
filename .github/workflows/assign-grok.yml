@@ -1,6 +1,7 @@
 # Grok is woken by an issue being assigned, not by a label (see AGENTS.md > Who takes which issue).
-# When an issue gets the agent:grok label, assign it to the repository owner, the only account on
-# the repository. Uses the built-in GITHUB_TOKEN; no secret is stored.
+# When an issue gets the agent:grok label, assign it to the maintainer account nhule9279.
+# udify-hq is an organization and cannot be assigned, so this does not use github.repository_owner.
+# Uses the built-in GITHUB_TOKEN; no secret is stored.
 name: Assign agent:grok issues
 
 on:
@@ -15,10 +16,10 @@ jobs:
     if: github.event.label.name == 'agent:grok'
     runs-on: ubuntu-latest
     steps:
-      - name: Assign the issue to the repository owner
+      - name: Assign the issue to nhule9279
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           ISSUE: ${{ github.event.issue.number }}
-          OWNER: ${{ github.repository_owner }}
-        run: gh api -X POST "repos/$REPO/issues/$ISSUE/assignees" -f "assignees[]=$OWNER" --silent
+          ASSIGNEE: nhule9279
+        run: gh api -X POST "repos/$REPO/issues/$ISSUE/assignees" -f "assignees[]=$ASSIGNEE" --silent
