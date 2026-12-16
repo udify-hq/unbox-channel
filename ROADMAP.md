@@ -2,7 +2,7 @@
 
 Where Unbox is going, in order. The reasons and the requirements for each item are in [docs/PRD.md](docs/PRD.md).
 
-Last updated: 2026-12-09. There are no dates here on purpose: items ship when their tests pass, and the order is the commitment.
+Last updated: 2026-12-16. There are no dates here on purpose: items ship when their tests pass, and the order is the commitment.
 
 ## Shipped
 
@@ -53,6 +53,7 @@ Last updated: 2026-12-09. There are no dates here on purpose: items ship when th
 
 ## Later
 
+- **Chrome extension (R12).** Decided by the maintainer on 2026-12-16. Another way to ask for the one-channel breakdown the default command already runs, and to see the HTML report that command already writes. The existing engine computes every number. No new signal. It does not include `watch` (#30). Not built. Not part of v0.1. A spec waits on the open questions in R12.
 - **Candidate, not decided: `watch`.** Re-runs the teardown of saved reference channels and shows what is new since the last run. Runs only when the user types it; no background process.
 - Draft script check against reference channels.
 - Calling the Unslop engine directly instead of copied code.
