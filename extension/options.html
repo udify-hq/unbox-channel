@@ -2,23 +2,78 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Unbox Channel options</title>
   <style>
-    body { font: 14px/1.4 system-ui, sans-serif; margin: 24px; max-width: 36em; color: #1a1a1a; }
-    label { display: block; margin: 12px 0 4px; }
-    input { width: 100%; }
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f6f4ef, #161411);
+      --card: light-dark(#ffffff, #221f1b);
+      --ink: light-dark(#1c2433, #f4efe8);
+      --mut: light-dark(#5c6578, #b7aea4);
+      --line: light-dark(#e6dfd6, #3a342e);
+      --btn: light-dark(#1c2433, #f4efe8);
+      --btnink: light-dark(#ffffff, #161411);
+      --err: light-dark(#8f1d1d, #ffb4a8);
+      --errbg: light-dark(#fde8e8, #3a2422);
+      --focus: light-dark(#1d4fa8, #9eb6ff);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .wrap { max-width: 36rem; margin: 0 auto; padding: 40px 24px; display: flex; flex-direction: column; gap: 16px; }
+    h1 { margin: 0; font-size: 20px; font-weight: 600; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+    label { display: block; font-size: 13px; font-weight: 600; }
+    .keyrow { display: flex; gap: 8px; margin-top: 12px; }
+    input {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--bg);
+    }
+    button[type="submit"] {
+      height: 40px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--btn);
+      color: var(--btnink);
+      font-weight: 600;
+    }
+    .hint, #saved { margin: 8px 0 0; color: var(--mut); font-size: 13px; }
+    #saved:empty { display: none; }
+    .card p { margin: 0; color: var(--mut); font-size: 13px; }
   </style>
 </head>
 <body>
-  <h1>Unbox Channel</h1>
-  <p>If you are signed in to YouTube, a background tab uses your YouTube session and may add the videos to your watch history.</p>
-  <form id="key">
-    <label for="api-key">YouTube Data API key (optional)</label>
-    <input id="api-key" type="password" autocomplete="off">
-    <p>Sent only to www.googleapis.com, and only when a key is saved. Leave it empty to read public pages.</p>
-    <button type="submit">Save</button>
-  </form>
-  <p id="saved"></p>
+  <div class="wrap">
+    <h1>Unbox Channel</h1>
+    <section class="card">
+      <form id="key">
+        <label for="api-key">YouTube Data API key (optional)</label>
+        <div class="keyrow">
+          <input id="api-key" type="password" autocomplete="off">
+          <button type="submit">Save</button>
+        </div>
+        <p class="hint">Sent only to www.googleapis.com, and only when a key is saved. Leave it empty to read public pages.</p>
+      </form>
+      <p id="saved"></p>
+    </section>
+    <section class="card">
+      <p>If you are signed in to YouTube, a background tab uses your YouTube session and may add the videos to your watch history.</p>
+    </section>
+  </div>
   <script type="module" src="options.js"></script>
 </body>
 </html>
