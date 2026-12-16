@@ -1,5 +1,8 @@
 # Plan: breakdown, keep and change to stand apart
 
+> **Note, 2026-12-16 (#152).** The maintainer dropped the numeric limits on transcript quotes (25 words, 5 per video, 10% of the transcript, consecutive sections) and the R10 limit of 10 consecutive words on a comment excerpt. A quote or excerpt is only as long as the reader needs to understand the evidence. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. A comment excerpt shows no author name, handle, or other author identifier. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](../specs/2026-12-16-evidence-quotes.md).
+
+
 Spec: [design/specs/2026-12-08-breakdown-keep-change.md](../specs/2026-12-08-breakdown-keep-change.md), approved on PR #89. The nine recommendations are the decisions (1 A, 2 A, 3 B, 4 C, 5 A, 6 A, 7 A, 8 A, 9 A). Issue: #11.
 
 Each step is test first, on fictional fixtures. The selection rules stay as they are. Quotes stay empty. No R4 teardown, no `break_down_channel`, no skill edit, no version bump.

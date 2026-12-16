@@ -1,5 +1,8 @@
 # Plan: chat summary inside agents
 
+> **Note, 2026-12-16 (#152).** The maintainer dropped the numeric limits on transcript quotes (25 words, 5 per video, 10% of the transcript, consecutive sections) and the R10 limit of 10 consecutive words on a comment excerpt. A quote or excerpt is only as long as the reader needs to understand the evidence. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. A comment excerpt shows no author name, handle, or other author identifier. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](../specs/2026-12-16-evidence-quotes.md).
+
+
 Spec: [design/specs/2026-12-10-agent-chat-summary.md](../specs/2026-12-10-agent-chat-summary.md). Issue: #41.
 
 The maintainer answered the five questions on 2026-12-10. Decisions 1 and 2 change what ships: the README hero, and the transcripts-read figure. Decisions 3, 4 and 5 keep the 0.3.0 behaviour, and the tests lock that. `src/explain.ts` and `src/config.ts` stay as they are. `src/ingest/enrich.ts`, comment-theme code and `test/breakdown.test.ts` stay with #39. Breakdown quotes stay empty. The sentence `No idea with enough evidence` stays. npm settings stay. No live YouTube fetch.

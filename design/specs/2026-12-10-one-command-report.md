@@ -1,5 +1,8 @@
 # Spec: one command to the breakdown report
 
+> **Note, 2026-12-16 (#152).** The maintainer dropped the numeric limits on transcript quotes (25 words, 5 per video, 10% of the transcript, consecutive sections) and the R10 limit of 10 consecutive words on a comment excerpt. A quote or excerpt is only as long as the reader needs to understand the evidence. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. A comment excerpt shows no author name, handle, or other author identifier. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](2026-12-16-evidence-quotes.md).
+
+
 - Issue: [#32](https://github.com/udify-hq/unbox-channel/issues/32). No comments on the issue.
 - PRD: [G8](../../docs/PRD.md), [R2](../../docs/PRD.md) step 2 as amended (print the list, then start; `--confirm` restores the pause; `--drop` / `--add` rerun on the local cache), [R8 "Run"](../../docs/PRD.md) and the "One command, on the breakdown today" paragraph, the [Surfaces](../../docs/PRD.md) table, section 11 (one spaced read, stop at the first refusal, no retry), section 13 (starting without confirmation), section 14 item 12. The chat-summary sentences in R8 and section 14 item 24 are the text an agent returns. This spec does not rewrite that summary.
 - Already on `main` at `772ba54`, and not redefined here: the R1 teardown, breakdown selection, transcript and preview-frame walks, keep / change / what not to copy, next video ideas, the HTML report, the chat summary, and the MCP tools. `docs/PRD.md` and [ROADMAP.md](../../ROADMAP.md) already say this command is in 0.3.0, since #119. This spec records that requirement. It does not add a second command.

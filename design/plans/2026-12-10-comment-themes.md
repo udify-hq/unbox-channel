@@ -1,5 +1,8 @@
 # Plan: viewer comment themes
 
+> **Note, 2026-12-16 (#152).** The maintainer dropped the numeric limits on transcript quotes (25 words, 5 per video, 10% of the transcript, consecutive sections) and the R10 limit of 10 consecutive words on a comment excerpt. A quote or excerpt is only as long as the reader needs to understand the evidence. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. A comment excerpt shows no author name, handle, or other author identifier. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](../specs/2026-12-16-evidence-quotes.md).
+
+
 Spec: [design/specs/2026-12-10-comment-themes.md](../specs/2026-12-10-comment-themes.md). Approved by the maintainer in chat on 2026-12-10, naming head `71c2597` (squash-merged as `f85b5d0`). Option A is chosen for questions 1–5.
 
 The code on main already prints the section. The tests in `test/comment-themes.test.ts` lock the done-when. They change `src/` only where a test fails. Fictional comments are built in the test. No comment text goes into a fixture file. No README, ROADMAP, PRD, or Vietnamese README edit. No version bump. No live YouTube read.

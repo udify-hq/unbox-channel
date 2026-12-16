@@ -1,5 +1,8 @@
 # Plan: Chrome extension
 
+> **Note, 2026-12-16 (#152).** The maintainer dropped the numeric limits on transcript quotes (25 words, 5 per video, 10% of the transcript, consecutive sections) and the R10 limit of 10 consecutive words on a comment excerpt. A quote or excerpt is only as long as the reader needs to understand the evidence. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. A comment excerpt shows no author name, handle, or other author identifier. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](../specs/2026-12-16-evidence-quotes.md).
+
+
 Spec: [design/specs/2026-12-16-chrome-extension.md](../specs/2026-12-16-chrome-extension.md). Issue: #147. PRD: R12.
 
 The eight questions are closed. The maintainer's answers are in the spec. This pull request writes the spec, this plan, and the R12 rewrite in `docs/PRD.md`. It does not write code. It does not edit `src/`, `package.json`, README, ROADMAP, or a version.

@@ -1,5 +1,8 @@
 # Plan: pass agent labels and beat marks into the breakdown
 
+> **Note, 2026-12-16 (#152).** The maintainer dropped the numeric limits on transcript quotes (25 words, 5 per video, 10% of the transcript, consecutive sections) and the R10 limit of 10 consecutive words on a comment excerpt. A quote or excerpt is only as long as the reader needs to understand the evidence. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. A comment excerpt shows no author name, handle, or other author identifier. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](../specs/2026-12-16-evidence-quotes.md).
+
+
 Spec: [design/specs/2026-12-16-agent-labels.md](../specs/2026-12-16-agent-labels.md). Issue: #142.
 
 The tests are the plan. Each step is written before the code that makes it pass, on a fictional snapshot built in `test/agent-labels.test.ts`. No test contacts YouTube. No test reads a PNG.

@@ -1,5 +1,8 @@
 # Spec: Chrome extension
 
+> **Note, 2026-12-16 (#152).** The maintainer dropped the numeric limits on transcript quotes (25 words, 5 per video, 10% of the transcript, consecutive sections) and the R10 limit of 10 consecutive words on a comment excerpt. A quote or excerpt is only as long as the reader needs to understand the evidence. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. A comment excerpt shows no author name, handle, or other author identifier. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](2026-12-16-evidence-quotes.md).
+
+
 - Issue: [#147](https://github.com/udify-hq/unbox-channel/issues/147).
 - PRD: [R12](../../docs/PRD.md), section 14 item 25, principles 1, 2, 8, 9 and 11, [G2](../../docs/PRD.md), [G6](../../docs/PRD.md) and [G8](../../docs/PRD.md), the non-goal on a Chrome extension, [section 8](../../docs/PRD.md), [section 11](../../docs/PRD.md), and the [Surfaces](../../docs/PRD.md) row for the Chrome extension.
 - Shape, read for reference only: the published extension in [udify-hq/unslop-channel](https://github.com/udify-hq/unslop-channel), its `extension/` folder, `scripts/build-extension.js`, the README section "Browser extension", and `design/specs/2026-12-07-browser-extension.md`, `2026-12-08-extension-transcripts.md` and `2026-12-08-extension-page-relay.md`. This repository does not push to that one and does not comment on it.

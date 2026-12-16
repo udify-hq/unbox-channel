@@ -1,5 +1,8 @@
 # Spec: chat summary inside agents
 
+> **Note, 2026-12-16 (#152).** The maintainer dropped the numeric limits on transcript quotes (25 words, 5 per video, 10% of the transcript, consecutive sections) and the R10 limit of 10 consecutive words on a comment excerpt. A quote or excerpt is only as long as the reader needs to understand the evidence. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. A comment excerpt shows no author name, handle, or other author identifier. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](2026-12-16-evidence-quotes.md).
+
+
 - Issue: [#41](https://github.com/udify-hq/unbox-channel/issues/41). No comments on the issue. The issue is labelled `needs-spec`.
 - PRD: [R8](../../docs/PRD.md) under "In an agent chat", the first-screen key figures, the share-card rules, and the surface table, plus the 0.3.0 paragraph that follows that table. Also [G8](../../docs/PRD.md), principles 1–4 and 8, section 11, section 13, and section 14 items 13, 18 and 24. The empty-ideas sentence is R7. This spec does not change it.
 - Already on `main` at `ac13e6d`: the fixed English chat summary in `src/report/chat.ts`, `--format chat`, and `break_down_channel` returning that summary, writing the HTML file and the share-card PNG, and not opening a browser. [design/specs/2026-12-10-one-command-report.md](2026-12-10-one-command-report.md) keeps that return. This spec does not replace it.

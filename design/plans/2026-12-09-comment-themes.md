@@ -1,5 +1,8 @@
 # Plan: viewer comment themes
 
+> **Note, 2026-12-16 (#152).** The maintainer dropped the numeric limits on transcript quotes (25 words, 5 per video, 10% of the transcript, consecutive sections) and the R10 limit of 10 consecutive words on a comment excerpt. A quote or excerpt is only as long as the reader needs to understand the evidence. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. A comment excerpt shows no author name, handle, or other author identifier. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](../specs/2026-12-16-evidence-quotes.md).
+
+
 This plan described PR #115 (`842a6ac`), which closed without merging. The spec file it names is not under `design/specs/` on main. The spec waiting for the maintainer is [design/specs/2026-12-10-comment-themes.md](../specs/2026-12-10-comment-themes.md), and its plan is [design/plans/2026-12-10-comment-themes.md](2026-12-10-comment-themes.md). The steps below are the record of what the code on main already followed (decisions 1 A, 2 A, 3 A, 4 A, 5 A in that closed pull request). They are not an approval of the 2026-12-10 spec. Issue: #39.
 
 Each step is test first, on fictional comments built in memory. No comment text in a fixture file. No README, ROADMAP, PRD, or Vietnamese README edit. No version bump. `TOP_VS_REST` gains no key. This call passes `minRest: 5` into the comparison that already exists.

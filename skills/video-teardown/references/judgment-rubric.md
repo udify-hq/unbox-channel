@@ -28,7 +28,7 @@ For one video's teardown, call `teardown_video`. It is the same JSON as `unbox-c
 
 Copy a label only when the result names it. Do not label an opening, a beat or a footage type from a title, or from a field the result does not have. When `notMeasured` names a part, repeat that text and write no count.
 
-A quote is copied from `quotes` only. It is the hook line or a named section's opening line, with its timestamp, one sentence of at most 25 words, at most 5 quotes per video, at most 10% of that video's words, never two consecutive sections and never a full script. Do not add a quote the tool did not return.
+A quote is copied from `quotes` only. It is the hook line or a named section's opening line, with its timestamp and video. Amended 2026-12-16: it is as short as the reader needs to understand the evidence. There is no 25-word limit, no limit of 5 quotes per video, no 10% limit, and no consecutive-section rule. It is never a full script and never a line to reuse. Do not add a quote the tool did not return. The tool still applies the old numbers until the implementation of #152.
 
 ## Draft titles
 

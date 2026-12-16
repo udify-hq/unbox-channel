@@ -1,5 +1,8 @@
 # Spec: choosing the videos for a channel breakdown
 
+> **Note, 2026-12-16 (#152).** The maintainer dropped the numeric limits on transcript quotes (25 words, 5 per video, 10% of the transcript, consecutive sections) and the R10 limit of 10 consecutive words on a comment excerpt. A quote or excerpt is only as long as the reader needs to understand the evidence. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. A comment excerpt shows no author name, handle, or other author identifier. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](2026-12-16-evidence-quotes.md).
+
+
 - Issue: #10
 - PRD: [R2](../../docs/PRD.md) items 1, 2 and 4; principles 1, 5 and 9; the R1 input table (exact dates with and without a key); section 8 (transcript sources and the 7-day cache); section 11 (spaced requests, stop at the first refusal); the risk row "Starting without confirmation reads videos the user did not want"; the amendment in section 14 item 12 (`--confirm` restores the pause). Section 9's breakdown minimum (transcripts for 6 of the 10) is the later breakdown, not this selection.
 - Already on main, and not changed by this spec: the R1 most-viewed and newest lists in `src/teardown.ts`, `sampleVideos` in `src/sample.ts` (the enrich sample), the transcript reader in `src/ingest/transcripts.ts`, and `skills/channel-breakdown/` (it words `teardown_channel` only, and it does not write a transcript breakdown).

@@ -1,5 +1,8 @@
 # Spec: HTML report, summary screen, evidence, Not measured, share card
 
+> **Note, 2026-12-16 (#152).** The maintainer dropped the numeric limits on transcript quotes (25 words, 5 per video, 10% of the transcript, consecutive sections) and the R10 limit of 10 consecutive words on a comment excerpt. A quote or excerpt is only as long as the reader needs to understand the evidence. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. A comment excerpt shows no author name, handle, or other author identifier. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](2026-12-16-evidence-quotes.md).
+
+
 - Issues: #33 (summary screen, evidence in one click, how to unlock), #34 (share card and HTML export)
 - PRD: R8 (first screen, evidence in one click, how to unlock, share card, report order, several channels), G8, G9, principles 4–8, section 11, section 13 (risk: a shared report becomes a verdict)
 - Uses: [outperformer label](2026-12-07-outperformer-label.md), [top vs rest and length](2026-12-07-top-vs-rest-and-length.md), [title forms](2026-12-07-title-forms.md), [thumbnail patterns](2026-12-07-thumbnail-patterns.md), [topic groups](2026-12-07-topic-groups.md), [inflection point](2026-12-07-inflection-point.md); later R3 (#11), R4 (#12), R7 (#38), R9 (#35) when they land
