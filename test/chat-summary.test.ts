@@ -109,6 +109,30 @@ async function withCache<T>(fn: (dir: string) => Promise<T>): Promise<T> {
 
 const silent = { write: () => {}, writeError: () => {} };
 
+test("the chat summary names a series phrase and leaves the rest of the opening out", () => {
+  const rest = "Then the kettle cools on the quiet street today indeed.";
+  const fourth = "Fourth marker stays unread in this fictional line.";
+  const videos = [1, 2, 3].map((n) => video(n, `Amber lantern anchor ${n}`));
+  const snap = snapshot(videos);
+  const selected = selectBreakdown(snap, NOW);
+  const built = buildBreakdown(snap, selected, {
+    videos: videos.map((item, index) => ({
+      videoId: item.id,
+      segments: [
+        { startSeconds: 4, text: `Hidden History #${index + 3}.` },
+        { startSeconds: 40, text: `${rest} ${item.id} filler words enough to pass the readable check here now. ${fourth}` },
+      ],
+    })),
+  });
+  const report = buildReport(teardownChannel(snap, { now: NOW }));
+  const summary = summaryOf(report, { breakdown: built });
+  assert.match(summary, /## What not to copy/);
+  assert.match(summary, /Hidden History/);
+  assert.match(summary, /seen in 3 of 3/);
+  assert.equal(summary.includes(rest), false);
+  assert.equal(summary.includes(fourth), false);
+});
+
 test("the chat summary keeps the keep count and leaves the quote sentence out", () => {
   const sentence = "Monday brings one blue kettle that whistles at noon while the quiet street stays empty and the little corner shop stays fully shut today indeed now.";
   const report = buildReport(teardownChannel(quietSnapshot(), { now: NOW }));

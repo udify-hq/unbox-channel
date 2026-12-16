@@ -8,12 +8,13 @@
 
 import { BREAKDOWN_LINES, SHORTS_MAX_SECONDS, THUMBNAILS, TITLE_FRAMES, VIDEO_TEARDOWN } from "../config.ts";
 import { cleanTranscriptSegments, cleanTranscriptText, isUsableSegments, isUsableTranscriptText } from "../ingest/transcripts.ts";
-import { words } from "../text.ts";
+import { sentences, STOPWORDS, words } from "../text.ts";
 import type { ChannelSnapshot, TranscriptSegment } from "../types.ts";
 import { selectQuotes, type SelectedQuote } from "./quotes.ts";
 import type { BreakdownSelection, BreakdownVideo } from "./breakdown-selection.ts";
 import type { NextVideoIdeas } from "./next-video-ideas.ts";
 import { thumbnailPart } from "./thumbnails.ts";
+import { splitMainPart } from "./title-text.ts";
 import { titleAddressesViewer, titleForms, titleTraitLabel, titleTraits, type TitleFormsResult } from "./title-forms.ts";
 import { topVsRest } from "./top-vs-rest.ts";
 import { usualLevel } from "./usual-level.ts";
@@ -25,7 +26,6 @@ const MIN_REPEAT = 2;
 
 const BASIS = "A shared system is the part worth learning when most of the content differs, when each video has its own focus, or when there is an angle of its own. This compares a pattern with published examples.";
 const TREND = "Not measured: a trend shared by many channels. This breakdown is one channel.";
-const SERIES = "Not measured: series names. A named phrase is not defined.";
 const NAME_HANDLE = "Not measured: channel name and handle. This command does not take --mine.";
 const SIGNATURE_NOTE = "Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them.";
 const COPIES = "If your channel copies this, it will look like";
@@ -386,6 +386,128 @@ function supplied(order: readonly string[], values: Readonly<Record<string, stri
   });
 }
 
+function collapse(text: string): string {
+  return text.trim().replace(/\s+/g, " ");
+}
+
+function phraseKey(text: string): string {
+  return collapse(text).toLowerCase();
+}
+
+function digitTokens(tokens: readonly string[]): boolean {
+  return tokens.length > 0 && tokens.every((token) => /^\p{N}+$/u.test(token));
+}
+
+function bracketInsides(text: string): string[] {
+  const out: string[] = [];
+  for (const match of text.matchAll(/\[([^\[\]]*)]/g)) {
+    const inside = collapse(match[1] ?? "");
+    const tokens = words(inside);
+    if (tokens.length < 1 || tokens.length > 10) continue;
+    if (!/\p{L}/u.test(inside) || digitTokens(tokens)) continue;
+    out.push(inside);
+  }
+  return out;
+}
+
+function numberedStem(text: string, mainPart: boolean): string | undefined {
+  const source = (mainPart ? splitMainPart(text) : text).replace(/[.?!…]+$/u, "").trim();
+  const match = /^(.*\S)\s+#\s*\d+\s*$/u.exec(source);
+  if (!match) return undefined;
+  const stem = collapse(match[1] ?? "");
+  const tokens = words(stem);
+  if (tokens.length < 2 || tokens.length > 10 || digitTokens(tokens)) return undefined;
+  if (!tokens.some((token) => !STOPWORDS.has(token.toLowerCase()))) return undefined;
+  return stem;
+}
+
+interface SeriesHit {
+  videoId: string;
+  title: string;
+  fromTitle: boolean;
+  startSeconds?: number;
+}
+
+interface SeriesGroup {
+  key: string;
+  display: string;
+  displayId: string;
+  printed: string;
+  hits: Map<string, SeriesHit>;
+}
+
+function addSeriesHit(groups: Map<string, SeriesGroup>, key: string, printed: string, display: string, hit: SeriesHit): void {
+  let group = groups.get(key);
+  if (!group) {
+    group = { key, display, displayId: hit.videoId, printed, hits: new Map() };
+    groups.set(key, group);
+  } else if (hit.videoId.localeCompare(group.displayId) < 0) {
+    group.display = display;
+    group.displayId = hit.videoId;
+    group.printed = printed;
+  }
+  const existing = group.hits.get(hit.videoId);
+  if (!existing) {
+    group.hits.set(hit.videoId, hit);
+    return;
+  }
+  if (hit.fromTitle) existing.fromTitle = true;
+  if (existing.startSeconds === undefined && hit.startSeconds !== undefined) existing.startSeconds = hit.startSeconds;
+}
+
+function seriesLines(snapshot: ChannelSnapshot, rows: readonly ReadRow[], titles: ReadonlyMap<string, string>, readable: number): BreakdownLine[] {
+  const longForm = snapshot.videos.filter((video) => video.durationSeconds === undefined || video.durationSeconds > SHORTS_MAX_SECONDS);
+  const groups = new Map<string, SeriesGroup>();
+  for (const video of longForm) {
+    for (const inside of bracketInsides(video.title)) {
+      addSeriesHit(groups, `bracket:${phraseKey(inside)}`, `[${inside}]`, inside, { videoId: video.id, title: video.title, fromTitle: true });
+    }
+    const stem = numberedStem(video.title, true);
+    if (stem) addSeriesHit(groups, `stem:${phraseKey(stem)}`, stem, stem, { videoId: video.id, title: video.title, fromTitle: true });
+  }
+  for (const row of rows) {
+    if (!row.readable) continue;
+    const sentence = sentences(rowTranscript(row))[0];
+    if (!sentence) continue;
+    const first = row.segments?.[0];
+    const start = first?.startSeconds;
+    const startSeconds = typeof start === "number" && Number.isFinite(start) && sentence.includes(first?.text ?? "") ? start : undefined;
+    const title = titles.get(row.videoId) ?? row.title;
+    for (const inside of bracketInsides(sentence)) {
+      addSeriesHit(groups, `bracket:${phraseKey(inside)}`, `[${inside}]`, inside, { videoId: row.videoId, title, fromTitle: false, ...(startSeconds !== undefined ? { startSeconds } : {}) });
+    }
+    const stem = numberedStem(sentence, false);
+    if (stem) addSeriesHit(groups, `stem:${phraseKey(stem)}`, stem, stem, { videoId: row.videoId, title, fromTitle: false, ...(startSeconds !== undefined ? { startSeconds } : {}) });
+  }
+  const ready = [...groups.values()].filter((group) => group.hits.size >= BREAKDOWN_LINES.minSeriesVideos);
+  ready.sort((a, b) => b.hits.size - a.hits.size || a.printed.localeCompare(b.printed));
+  return ready.map((group, index) => {
+    const hits = [...group.hits.values()];
+    const fromTitle = hits.some((hit) => hit.fromTitle);
+    const evidence = hits
+      .sort((a, b) => a.videoId.localeCompare(b.videoId))
+      .map((hit) => {
+        const item: BreakdownEvidence = { videoId: hit.videoId, title: hit.title };
+        if (!hit.fromTitle && hit.startSeconds !== undefined) item.startSeconds = hit.startSeconds;
+        return item;
+      });
+    const of = fromTitle ? longForm.length : readable;
+    const ofWhat: BreakdownOfWhat = fromTitle ? "titles" : "readable videos";
+    const name = group.printed;
+    return reportedLine(
+      `series-${index + 1}`,
+      "not-to-copy",
+      `Series name "${name}", seen in ${hits.length} of ${of} ${ofWhat}. ${COPIES} ${name}.`,
+      hits.length,
+      of,
+      ofWhat,
+      "measured",
+      evidence,
+      policy(GENERIC, "creators' reports"),
+    );
+  });
+}
+
 /** Counts the breakdown. The same snapshot, selection, and input produce the same JSON. */
 export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSelection, input: BreakdownInput): BreakdownResult {
   const order = [...selection.order];
@@ -540,6 +662,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
       ));
     });
   }
+  for (const line of seriesLines(snapshot, rows, titles, readable)) notToCopy.push(line);
 
   const signatureGroups = groupLabels(order, undefined, labels?.signature, windows);
   const signatureKeys = new Set(signatureGroups.map((group) => group.key));
@@ -571,7 +694,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
     ));
   });
 
-  const notMeasured = [TREND, SERIES, NAME_HANDLE];
+  const notMeasured = [TREND, NAME_HANDLE];
   if (!supplied(order, labels?.signature)) notMeasured.push(SIGNATURE_NOTE);
 
   return {
@@ -652,7 +775,7 @@ export function renderBreakdownParts(result: BreakdownResult): string {
   const trend = result.notMeasured.find((sentence) => sentence.startsWith("Not measured: a trend")) ?? TREND;
   lines.push(trend, "", "## What not to copy", "");
   for (const item of result.notToCopy) lines.push(renderLine(item), "");
-  const found = result.notToCopy.some((item) => item.id.startsWith("catchphrase-") || item.id.startsWith("signature-") || item.id.startsWith("layout-"));
+  const found = result.notToCopy.some((item) => item.id.startsWith("catchphrase-") || item.id.startsWith("signature-") || item.id.startsWith("layout-") || item.id.startsWith("series-"));
   if (result.transcriptsNotMeasured === undefined && !found) lines.push("No signature element found.", "");
   for (const sentence of result.notMeasured) {
     if (sentence === trend) continue;

@@ -30,6 +30,8 @@ export const BREAKDOWN_LINES = {
   recurrenceMedium: 0.65,
   recurrenceLow: 0.5,
   provisional: true,
+  /** A series name needs this many videos. Not a calibrated threshold. */
+  minSeriesVideos: 3,
 } as const;
 
 /**

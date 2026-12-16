@@ -172,7 +172,6 @@ function breakdown(over: Partial<BreakdownResult> = {}): BreakdownResult {
     notToCopy: [],
     notMeasured: [
       "Not measured: a trend shared by many channels. This breakdown is one channel.",
-      "Not measured: series names. A named phrase is not defined.",
       "Not measured: channel name and handle. This command does not take --mine.",
       "Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them.",
     ],
@@ -583,6 +582,26 @@ test("14. title traits come from the teardown comparison", () => {
   assert.deepEqual(ideas.ideas.map((idea) => idea.id), ["title:number"]);
   assert.equal(ideas.ideas[0]?.lines[0], "Title contains a number: 4 of 5 top videos vs 2 of 20 others · more common among top videos (provisional).");
   assert.equal(ideas.ideas.some((idea) => idea.id === "title:question"), false);
+});
+
+test("a series name is not the next video direction", () => {
+  const videos: Video[] = [
+    { id: "fict0000001", title: "Hidden History #12", durationSeconds: 600, views: 1000, publishedAt: "2026-05-01T00:00:00.000Z" },
+    { id: "fict0000002", title: "Hidden History #4", durationSeconds: 600, views: 900, publishedAt: "2026-05-01T00:00:00.000Z" },
+    { id: "fict0000003", title: "Hidden History #7", durationSeconds: 600, views: 800, publishedAt: "2026-05-01T00:00:00.000Z" },
+    { id: "fict0000004", title: "Amber lantern anchor 4", durationSeconds: 600, views: 700, publishedAt: "2026-05-01T00:00:00.000Z" },
+    { id: "fict0000005", title: "Cedar hinge anchor 5", durationSeconds: 600, views: 600, publishedAt: "2026-05-01T00:00:00.000Z" },
+  ];
+  const snap: ChannelSnapshot = { channel: { id: "UCfictionalIdeas00000001", title: "Fictional Bench" }, source: "file", fetchedAt: "2026-06-01T00:00:00.000Z", videos };
+  const selection = selectBreakdown(snap, Date.parse("2026-06-01T00:00:00.000Z"));
+  const built = buildBreakdown(snap, selection, { videos: [] });
+  assert.equal(built.notMeasured.some((sentence) => sentence.includes("A named phrase is not defined")), false);
+  const hook = keepLine({ id: "keep:questionEarly", text: "Main question early, seen in 8 of 10 videos · recurrence high (provisional)", seen: 8, of: 10, recurrence: "high" });
+  const channel = teardown({ groups: [kettle()], traits: [kettleTrait()], ratios: kettleRatios([2.4, 2.2, 1.5, 1]) });
+  const { markdown } = run(channel, { ...built, keep: [hook] }, { hookFlags: ["questionEarly"] });
+  const direction = markdown.split("\n").find((row) => row.startsWith("Direction"));
+  assert.equal(direction, "Direction: an agent writes this sentence. This command does not.");
+  assert.doesNotMatch(direction ?? "", /Hidden History/);
 });
 
 test("one topic, then the three kinds, and a you trait keeps its keep line", () => {
