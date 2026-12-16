@@ -5,7 +5,7 @@
 - Already on `main` at `9772142`, and left as it is: `buildNextVideoIdeas` and `renderNextVideoIdeas` in `src/signals/next-video-ideas.ts`, the breakdown Markdown and JSON field `nextVideoIdeas`, the chat summary in `src/report/chat.ts`, and the footer list in `buildReport`. The HTML file is built in `src/breakdown-run.ts` from `buildReport` and `renderHtml`. The Markdown passed into `renderHtml` is the channel teardown, so the ideas section is not inside the Evidence block.
 - This spec does not restore `design/specs/2026-12-09-next-video-ideas.md`. That file is not on `main`. The computation it described already ships. This spec does not change that computation.
 - Left unchanged: the chat summary, the share card, the breakdown Markdown order, `src/signals/next-video-ideas.ts`, `src/cli.ts`, `src/mcp.ts`, `src/signals/breakdown.ts`, the `watch` command (#30), any extension, npm and package files, and every file under `docs/`. README and ROADMAP stay until a later change that lands the behaviour.
-- Status: waiting for the maintainer. The questions at the end are open. This spec does not pick an option.
+- Status: approved in #143, merged as `076b6bb`. The maintainer chose the minimal option for every question: 1A, 2A, 3A, 4A, 5A, 6B, 7A, 8A, and 9A with #142 staying out of `src/breakdown-run.ts` until this change merges.
 
 ## What #141 asks
 
@@ -29,7 +29,7 @@ The section is its own block. It is not only a heading inside the Evidence `<pre
 
 A report with no ideas result has no section. `channel` does not compute ideas, so its HTML does not gain the section.
 
-Both language blocks are in the same file. The PRD says a line with no Vietnamese sentence keeps its English text. The PRD and [2026-12-08-vietnamese-report.md](2026-12-08-vietnamese-report.md) give no Vietnamese sentence for these lines. The idea lines stay English in the Vietnamese block. The heading in that block is question 6.
+Both language blocks are in the same file. The PRD says a line with no Vietnamese sentence keeps its English text. The PRD and [2026-12-08-vietnamese-report.md](2026-12-08-vietnamese-report.md) give no Vietnamese sentence for these lines. The idea lines stay English in the Vietnamese block. The heading in that block is `ý tưởng video tiếp theo`, the phrase already in the footer map.
 
 The file stays one self-contained HTML file: no script, no image, the same Content-Security-Policy meta. A title or a line from the snapshot is escaped. The same inputs produce the same HTML. No clock is read.
 
@@ -82,7 +82,7 @@ The plan is [design/plans/2026-12-16-html-next-video-ideas.md](../plans/2026-12-
 
 ## Open questions
 
-No option is chosen.
+Chosen: 1A, 2A, 3A, 4A, 5A, 6B, 7A, 8A. Question 9: this change touches only the existing report call, and #142 stays out of `src/breakdown-run.ts` until it merges.
 
 1. **Where the section sits.** The issue says R8 places it right after the summary. The approved HTML spec's first screen is that summary, and the screen already contains the Keep, Change, and Do this next columns. The order after that screen, in that spec, starts with Next video ideas.
    - Option A. After the one-channel note and before Evidence.
