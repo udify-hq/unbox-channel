@@ -56,6 +56,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   const writer = cacheWriter(() => api);
   let saved: SavedReport | undefined;
   let lang: "en" | "vi" = "en";
+  let active: (() => boolean) | undefined;
 
   const show = (report: SavedReport, next: "en" | "vi" = lang): void => {
     saved = report;
@@ -113,6 +114,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       actions.hidden = true;
       progress.textContent = "";
       status.textContent = "Cleared on this machine.";
+      if (!active?.()) runButton.disabled = false;
     });
   });
 
@@ -124,6 +126,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       return;
     }
     const current = guard.start();
+    active = current;
     runButton.disabled = true;
     progress.textContent = "";
     status.textContent = "";

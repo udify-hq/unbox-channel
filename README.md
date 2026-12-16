@@ -95,6 +95,8 @@ npm run build:extension
 
 In Chrome, open `chrome://extensions`, turn on Developer mode, choose Load unpacked, and select `dist-extension/chromium`. If you are signed in to YouTube, a background tab uses that session and may add the videos to your watch history.
 
+The browser keeps the cache in local storage, which is about 10 MB. A write that does not fit is skipped. That run keeps using what it already holds in memory, and the next run reads the page again. JPEG preview frames are measured by the same code as the CLI. WebP frames and the share card are not decoded here, so a frame that cannot be decoded is not measured. Frame bytes are not kept after the panel closes.
+
 ## How it is built
 
 TypeScript, Node 22+. The public-page reader is copied from [Unslop: AI Channel Check](https://github.com/udify-hq/unslop-channel), a sister tool that checks your own channel against YouTube's repetitive-content policy (see [NOTICE](NOTICE)). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).

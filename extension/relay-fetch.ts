@@ -22,9 +22,7 @@ export async function relayFetch(api: ExtensionApi, url: string, body: string): 
     let answer: unknown;
     try {
       answer = await api.tabs.sendMessage(tab.id as number, { type: RELAY_TYPE, url, body });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      if (/receiving end does not exist/i.test(message)) continue;
+    } catch {
       continue;
     }
     if (!isAnswer(answer)) continue;
