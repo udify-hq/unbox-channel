@@ -90,7 +90,7 @@ The plan is [design/plans/2026-12-16-agent-labels.md](../plans/2026-12-16-agent-
 
 ## Open questions
 
-None of these is chosen here. A "duyệt spec" that does not answer a blocking question leaves that question open, and the step in the plan that names it is not written.
+None of these is chosen here. An approval that does not answer a blocking question leaves that question open, and the step in the plan that names it is not written. In this mode the maintainer approves in chat by naming the head commit SHA of this pull request.
 
 1. **What "beat marks" already are.** Blocking. #142 says `buildBreakdown` already accepts beat marks, and lists them beside script skeleton, emotional premise and signature labels. The function has no field of that name. Hook-type ideas are produced only from keep flags with `hook: true`, which the command already forwards.
    - Option A. Beat marks are those keep flags, including `hook: true`. Script skeleton stays `labels.beatOrder`. No new field.
