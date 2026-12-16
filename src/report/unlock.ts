@@ -5,11 +5,23 @@ import type { ChannelTeardown } from "../teardown.ts";
  * or "Nothing for you to do" (spec: design/specs/2026-12-07-html-report.md, section 4).
  */
 
-export const README_API_KEY = "https://github.com/udify-hq/unbox-channel#try-it";
+const REPO_URL = "https://github.com/udify-hq/unbox-channel";
+export const README_API_KEY = `${REPO_URL}#try-it`;
+
+/** Drop the org URL from a report string. An empty constant means this bundle already omitted it. */
+export function withoutOrgLinks(text: string): string {
+  if (!README_API_KEY) return text;
+  const anchor = `<a href="${REPO_URL}" rel="noopener noreferrer">Unbox</a>`;
+  return text.replaceAll(anchor, "Unbox").replaceAll(`: ${README_API_KEY}`, "").replaceAll(README_API_KEY, "").replaceAll(REPO_URL, "");
+}
+
+function withReadme(lead: string): string {
+  return README_API_KEY ? `${lead}: ${README_API_KEY}` : lead;
+}
 
 export const UNLOCK = {
-  "no-dates": () => `Set YOUTUBE_API_KEY (free) to read exact dates: ${README_API_KEY}`,
-  "few-dated": () => `Set YOUTUBE_API_KEY (free) to read exact dates: ${README_API_KEY}`,
+  "no-dates": () => withReadme("Set YOUTUBE_API_KEY (free) to read exact dates"),
+  "few-dated": () => withReadme("Set YOUTUBE_API_KEY (free) to read exact dates"),
   "too-recent": (t?: ChannelTeardown) => `Run again later, when ${t?.usualLevel.excluded.tooRecentOrAgeUnknown ?? "more"} more videos pass 28 days.`,
   "channel-small": () => "Nothing for you to do: the channel has too few videos for this.",
   "few-top": () => "Nothing for you to do: too few videos stand above the usual level to compare.",
@@ -31,8 +43,8 @@ export function unlock(code: NotMeasuredCode, t?: ChannelTeardown): string {
 
 /** The same codes, in Vietnamese. The URL, the command and YOUTUBE_API_KEY stay as in English. */
 export const UNLOCK_VI = {
-  "no-dates": () => `Đặt YOUTUBE_API_KEY (miễn phí) để đọc ngày chính xác: ${README_API_KEY}`,
-  "few-dated": () => `Đặt YOUTUBE_API_KEY (miễn phí) để đọc ngày chính xác: ${README_API_KEY}`,
+  "no-dates": () => withReadme("Đặt YOUTUBE_API_KEY (miễn phí) để đọc ngày chính xác"),
+  "few-dated": () => withReadme("Đặt YOUTUBE_API_KEY (miễn phí) để đọc ngày chính xác"),
   "too-recent": (t?: ChannelTeardown) => `Chạy lại sau, khi thêm ${t?.usualLevel.excluded.tooRecentOrAgeUnknown ?? "more"} video đủ 28 ngày.`,
   "channel-small": () => "Không có việc gì bạn cần làm: kênh không đủ video cho phần này.",
   "few-top": () => "Không có việc gì bạn cần làm: chưa đủ video đứng trên mức thường ngày để so.",

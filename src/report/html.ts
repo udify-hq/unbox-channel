@@ -8,7 +8,7 @@ import { VERSION } from "../version.ts";
 import { leadWithCount, watchUrl, type Figure, type Report, type ReportLine } from "./build.ts";
 import { reportedTrait, TEMPLATES_VI } from "./headline.ts";
 import { timelineSvg } from "./timeline-svg.ts";
-import { unlockVi, type NotMeasuredCode } from "./unlock.ts";
+import { unlockVi, withoutOrgLinks, type NotMeasuredCode } from "./unlock.ts";
 import {
   cadenceBigVi,
   cadenceMissingVi,
@@ -501,7 +501,7 @@ function nextVideoIdeasSection(input: NextVideoIdeasRender | undefined, lang: "e
   return `<section class="section next-ideas"><h2>${esc(heading)}</h2><pre>${esc(nextVideoIdeasBody(input))}</pre></section>`;
 }
 
-function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVideoIdeas?: NextVideoIdeasRender } = {}): string {
+function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVideoIdeas?: NextVideoIdeasRender; orgLinks?: boolean } = {}): string {
   const vi = lang === "vi";
   const h = r.headline;
   const meta = vi
@@ -527,6 +527,7 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const headlineText = vi ? headlineVi(r) : h.text;
   const cols = vi ? COL_VI : { keep: { title: "Keep", sub: "the system" }, change: { title: "Change", sub: "to stand apart" }, next: { title: "Do this next", sub: "your moves" } };
   const summary = vi ? "Số liệu" : "Data";
+  const brand = opts.orgLinks === false ? "Unbox" : link("https://github.com/udify-hq/unbox-channel", "Unbox");
   return `<p class="meta">${meta}</p>
 <h1>${esc(headlineText)}</h1>
 ${h.estimate ? `<p class="est">${ESTIMATE}</p>` : ""}
@@ -545,7 +546,7 @@ ${r.oneChannel ? `<p class="small">${vi ? ONE_CHANNEL_VI : "These are this chann
 ${nextVideoIdeasSection(opts.nextVideoIdeas, lang)}
 ${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown)) : opts.markdown ? evidenceBlock("Evidence", `<pre>${esc(opts.markdown)}</pre>`) : ""}
 <section class="section"><h2>Not measured</h2><ul>${notMeasured}</ul></section>
-<footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${link("https://github.com/udify-hq/unbox-channel", "Unbox")} ${esc(VERSION)}.</p></footer>`;
+<footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${brand} ${esc(VERSION)}.</p></footer>`;
 }
 
 const CSS = `
@@ -584,9 +585,9 @@ body{background:#fff;color:#000}details,details>*{display:block !important}.char
 }
 `;
 
-export function renderHtml(r: Report, opts: { markdown?: string; lang?: "en" | "vi"; nextVideoIdeas?: NextVideoIdeasRender } = {}): string {
+export function renderHtml(r: Report, opts: { markdown?: string; lang?: "en" | "vi"; nextVideoIdeas?: NextVideoIdeasRender; orgLinks?: boolean } = {}): string {
   const lang = opts.lang ?? "en";
-  return `<!DOCTYPE html>
+  const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -602,9 +603,10 @@ export function renderHtml(r: Report, opts: { markdown?: string; lang?: "en" | "
 <div class="lang-switch"><label for="lang-en">English</label><label for="lang-vi">Tiếng Việt</label></div>
 <div class="report">
 <div class="en" lang="en">${sheet(r, "en", opts)}</div>
-<div class="vi" lang="vi">${sheet(r, "vi", { nextVideoIdeas: opts.nextVideoIdeas })}</div>
+<div class="vi" lang="vi">${sheet(r, "vi", { nextVideoIdeas: opts.nextVideoIdeas, orgLinks: opts.orgLinks })}</div>
 </div>
 </body>
 </html>
 `;
+  return opts.orgLinks === false ? withoutOrgLinks(html) : html;
 }

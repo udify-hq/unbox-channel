@@ -5,10 +5,9 @@
  * This script rewrites that call in the bundle copy only, and aliases playwright-core to a stub,
  * so panel.js does not contain chromium.launch and cannot start that reader.
  */
-import { readFile, mkdir, writeFile, cp } from "node:fs/promises";
+import { readFile, readdir, mkdir, writeFile, cp } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { deflateSync } from "node:zlib";
 import * as esbuild from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -41,47 +40,6 @@ const stripCliLaunch = {
   },
 };
 
-function crc32(buffer) {
-  let c = ~0;
-  for (const byte of buffer) {
-    c ^= byte;
-    for (let bit = 0; bit < 8; bit++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
-  }
-  return ~c >>> 0;
-}
-
-function chunk(type, data) {
-  const body = Buffer.concat([Buffer.from(type), data]);
-  const out = Buffer.alloc(12 + data.length);
-  out.writeUInt32BE(data.length, 0);
-  out.write(type, 4, "ascii");
-  data.copy(out, 8);
-  out.writeUInt32BE(crc32(body), 8 + data.length);
-  return out;
-}
-
-/** A flat RGB icon. Generated here so the build does not need a picture file. */
-function png(size) {
-  const row = Buffer.alloc(1 + size * 3);
-  for (let x = 0; x < size; x++) {
-    row[1 + x * 3] = 0x6b;
-    row[2 + x * 3] = 0x2d;
-    row[3 + x * 3] = 0x5b;
-  }
-  const raw = Buffer.concat(Array.from({ length: size }, () => row));
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 2;
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk("IHDR", ihdr),
-    chunk("IDAT", deflateSync(raw)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
-
 async function bundle(entry, outfile) {
   await esbuild.build({
     entryPoints: [entry],
@@ -104,9 +62,27 @@ await mkdir(out, { recursive: true });
 await writeFile(join(out, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 await cp(join(root, "extension", "panel.html"), join(out, "panel.html"));
 await cp(join(root, "extension", "options.html"), join(out, "options.html"));
-for (const size of [16, 32, 48, 128]) await writeFile(join(out, `icon-${size}.png`), png(size));
+for (const size of [16, 32, 48, 128]) await cp(join(root, "design", "store", `icon-${size}.png`), join(out, `icon-${size}.png`));
 await bundle(join(root, "extension", "panel.ts"), join(out, "panel.js"));
 await bundle(join(root, "extension", "background.ts"), join(out, "background.js"));
 await bundle(join(root, "extension", "options.ts"), join(out, "options.js"));
 await bundle(join(root, "extension", "page-relay.ts"), join(out, "page-relay.js"));
+await stripOrgName(out);
 await bundle(join(root, "extension", "test-entry.ts"), join(root, "dist-extension", "test-bundle.js"));
+
+/** The store package must not carry the org name. The test bundle keeps the CLI strings. */
+async function stripOrgName(dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      await stripOrgName(path);
+      continue;
+    }
+    if (!/\.(js|html|json|css|mjs|cjs)$/.test(entry.name)) continue;
+    const text = await readFile(path, "utf8");
+    const next = text.replaceAll("https://github.com/udify-hq/unbox-channel#try-it", "").replaceAll("https://github.com/udify-hq/unbox-channel", "");
+    if (next !== text) await writeFile(path, next);
+    if (/udify/i.test(next)) throw new Error(`${path} still contains the org name`);
+  }
+}
