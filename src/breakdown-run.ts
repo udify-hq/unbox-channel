@@ -79,6 +79,11 @@ export interface BreakdownRunInput {
   keepFlags?: readonly BreakdownKeepFlag[];
   /** False skips the transcript cache and the frame cache. The breakdown JSON is still written. */
   cache?: boolean;
+  /**
+   * When this returns false, the run stops opening further reads and does not write its report.
+   * The CLI does not set it. The extension sets it so Clear data cannot be undone by a run already going.
+   */
+  isCurrent?: () => boolean;
   /** Preview-frame labels the caller already decided, keyed by video id. The CLI does not take a flag for them. */
   visualLabels?: Readonly<Record<string, readonly VisualLabelInput[]>>;
   /**
@@ -339,6 +344,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   const useCache = input.cache !== false;
   try {
     for (let index = 0; index < order.length; index++) {
+      if (input.isCurrent && !input.isCurrent()) break;
       const id = order[index]!;
       const video = byId.get(id);
       const filed = video ? usableFileTranscript(video) : undefined;
@@ -377,6 +383,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
     await browser.reader?.close();
   }
 
+  if (input.isCurrent && !input.isCurrent()) return { status: 0, stdout: out.join(""), stderr: err.join("") };
   const result = buildBreakdown(snapshot, adjusted.selection, {
     videos,
     ...(input.labels ? { labels: input.labels } : {}),

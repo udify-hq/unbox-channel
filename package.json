@@ -31,7 +31,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build:extension": "node scripts/build-extension.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p extension/tsconfig.json --noEmit",
     "test": "node --test \"test/*.test.ts\"",
     "prepare": "npm run build"
   },
@@ -67,6 +68,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
   }
 }

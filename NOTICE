@@ -52,3 +52,13 @@ assets/fonts/Inter-SemiBold.ttf is Inter (SemiBold), Copyright 2020 The Inter Pr
 
 Share card rendering uses @resvg/resvg-wasm (https://github.com/yisibl/resvg-js), licensed under
 the Mozilla Public License 2.0, as an unmodified npm dependency.
+
+Browser extension
+-----------------
+The Chrome extension under extension/ and scripts/build-extension.js was adapted from the published
+unslop-channel extension (https://github.com/udify-hq/unslop-channel), read on 2026-12-16. It is not a
+byte copy. Message types are unbox-relay and unbox-transcript. A transcript tab is asked once and never
+retried. The button wait is 12 seconds. There is no Firefox build. The files rewritten for Unbox are
+extension/page-relay-core.ts, relay-fetch.ts, paced-fetch.ts, transcript-page-core.ts, transcript-tab.ts,
+page-relay.ts, browser.ts, storage-cache.ts, run-guard.ts, no-playwright.ts, channel-ref.ts, api-key.ts,
+panel.ts, options.ts, background.ts and scripts/build-extension.js.

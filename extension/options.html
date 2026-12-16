@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Unbox Channel options</title>
+  <style>
+    body { font: 14px/1.4 system-ui, sans-serif; margin: 24px; max-width: 36em; color: #1a1a1a; }
+    label { display: block; margin: 12px 0 4px; }
+    input { width: 100%; }
+  </style>
+</head>
+<body>
+  <h1>Unbox Channel</h1>
+  <p>If you are signed in to YouTube, a background tab uses your YouTube session and may add the videos to your watch history.</p>
+  <form id="key">
+    <label for="api-key">YouTube Data API key (optional)</label>
+    <input id="api-key" type="password" autocomplete="off">
+    <p>Sent only to www.googleapis.com, and only when a key is saved. Leave it empty to read public pages.</p>
+    <button type="submit">Save</button>
+  </form>
+  <p id="saved"></p>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

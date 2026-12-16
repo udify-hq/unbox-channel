@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Unbox Channel</title>
+  <style>
+    body { font: 14px/1.4 system-ui, sans-serif; margin: 12px; color: #1a1a1a; }
+    h1 { font-size: 16px; margin: 0 0 4px; }
+    form { display: flex; gap: 8px; margin: 12px 0; }
+    input { flex: 1; }
+    #note, #status { color: #444; }
+    #progress { white-space: pre-wrap; background: #f6f6f6; padding: 8px; min-height: 1.4em; }
+    #actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+    iframe { width: 100%; height: 480px; border: 1px solid #ccc; }
+  </style>
+</head>
+<body>
+  <h1>Unbox Channel</h1>
+  <p>Break down one YouTube channel from public data. Every number is computed on this machine.</p>
+  <form id="ask">
+    <label for="channel">Channel</label>
+    <input id="channel" type="text" autocomplete="off" spellcheck="false">
+    <button id="run" type="submit">Break down</button>
+  </form>
+  <p id="note">If you are signed in to YouTube, a background tab uses your YouTube session and may add the videos to your watch history.</p>
+  <pre id="progress"></pre>
+  <p id="status"></p>
+  <div id="actions" hidden>
+    <button type="button" id="lang-en-btn">EN</button>
+    <button type="button" id="lang-vi-btn">VI</button>
+    <button type="button" id="open">Open full report</button>
+    <button type="button" id="md">.md</button>
+    <button type="button" id="json">.json</button>
+  </div>
+  <iframe id="report" title="Report" hidden sandbox=""></iframe>
+  <p><button type="button" id="clear">Clear data</button></p>
+  <script type="module" src="panel.js"></script>
+</body>
+</html>

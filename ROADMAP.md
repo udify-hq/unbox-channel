@@ -53,7 +53,7 @@ Last updated: 2026-12-16. There are no dates here on purpose: items ship when th
 
 ## Later
 
-- **Chrome extension (R12).** Decided by the maintainer on 2026-12-16. Another way to ask for the one-channel breakdown the default command already runs, and to see the HTML report that command already writes. The existing engine computes every number. No new signal. It does not include `watch` (#30). Not built. Not part of v0.1. A spec waits on the open questions in R12.
+- **Chrome extension (R12).** Decided by the maintainer on 2026-12-16. Built. Not published. Not part of v0.1. The engine is bundled. A toolbar button opens a side panel. `npm run build:extension` writes an unpacked build in `dist-extension/chromium`. Publishing to the Chrome Web Store is a later decision. The spec is [design/specs/2026-12-16-chrome-extension.md](design/specs/2026-12-16-chrome-extension.md). It does not include `watch` (#30).
 - **Candidate, not decided: `watch`.** Re-runs the teardown of saved reference channels and shows what is new since the last run. Runs only when the user types it; no background process.
 - Draft script check against reference channels.
 - Calling the Unslop engine directly instead of copied code.
