@@ -12,7 +12,7 @@ The extension is another way to ask for a report the engine already computes. Th
 
 **Input.** One public channel, in a form the default breakdown already accepts: an `@handle`, a channel ID (`UC…`), a channel link, or a link to one of its videos. A second channel is refused with `The breakdown takes one channel. A second channel was given, and nothing was read.` and nothing is read.
 
-**What the creator sees.** The HTML report the default breakdown already writes for that channel. The same file: the headline, the key figures, the timeline, Keep, Change to stand apart, Do this next, the evidence, and Not measured, in English and Vietnamese. `--lang` still chooses which block is checked when the file opens. The extension adds no line, no column and no figure. Next video ideas and the `--mine` column stay out of that file, as they do today. What not to copy stays in the breakdown text and the breakdown JSON, and it is not added as a column.
+**What the creator sees.** The HTML report the default breakdown already writes for that channel. The same file: the headline, the key figures, the timeline, Keep, Change to stand apart, Do this next, the evidence, and Not measured, in English and Vietnamese. `--lang` still chooses which block is checked when the file opens. The extension adds no line, no column and no figure. The file includes the next video ideas section the breakdown HTML already writes, because those lines are the engine's. The `--mine` column stays out of that file. What not to copy stays in the breakdown text and the breakdown JSON, and it is not added as a column.
 
 Every count is the engine's count, "seen in N of M". A label or level shown before calibration stays "provisional", next to the count. A figure relative to the usual level still carries "Unbox estimate · not YouTube data". Below a minimum, the line is still "Not measured", with the engine's reason. When no pattern passes, the report still says "No clear pattern". Wording stays correlation. The extension does not predict views, revenue or RPM, and it has no viral score.
 
@@ -45,16 +45,17 @@ The PRD's five bars. This spec adds no test of its own. The plan names the tests
 - A title check, `--mine`, viewer comment themes, or a share action added by the extension. `diff` and `share` stay commands.
 - An edit to the CLI, the MCP server, the skills, or the plugin.
 - An edit to `src/cli.ts`, `src/breakdown-run.ts`, `src/mcp.ts`, or `src/signals/breakdown.ts`. Those files are #142's.
-- A live YouTube read, a real channel in a fixture, a version bump, an edit under `docs/`, or a change to `package.json`.
+- A live YouTube read, a real channel in a fixture, a version bump, an edit under `docs/` other than the one R12 sentence this pull request corrects, or a change to `package.json`.
 
 ## Files
 
-This pull request edits only this spec and its plan. A later implementation, after the maintainer picks the open questions, adds new files. It does not edit `src/`, `package.json`, or the files #142 names. If a bar can be met only by editing one of those files, the work stops and says so.
+This pull request edits this spec, its plan, and the one R12 sentence in `docs/PRD.md` that said next video ideas stay out of the breakdown HTML. Since #146 that file includes them. A later implementation, after the maintainer picks the open questions, adds new files. It does not edit `src/`, `package.json`, or the files #142 names. If a bar can be met only by editing one of those files, the work stops and says so.
 
 | File | Role |
 | --- | --- |
 | `design/specs/2026-12-16-chrome-extension.md` | This spec |
 | `design/plans/2026-12-16-chrome-extension.md` | The tests, written after approval |
+| `docs/PRD.md` | The one R12 sentence about next video ideas in the breakdown HTML |
 | `src/`, `package.json`, `src/cli.ts`, `src/breakdown-run.ts`, `src/mcp.ts`, `src/signals/breakdown.ts` | Not edited |
 
 ## Open questions
