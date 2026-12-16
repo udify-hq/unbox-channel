@@ -2,6 +2,8 @@
 
 Spec: [design/specs/2026-12-09-your-channel.md](../specs/2026-12-09-your-channel.md), approved in the project chat at 2:25 PM Vietnam time on 9 Dec 2026, at `0a76aaa` on PR #112. That file is not on this branch. Decisions are 1 A, 2 A, 3 A, 4 A, 5 A, 6 A, 7 A. Issue: #35.
 
+On 2026-12-16 the maintainer decided how a row looks alike. The record is [design/specs/2026-12-16-mine.md](../specs/2026-12-16-mine.md). This plan's body is not rewritten.
+
 Each step is test first, on fictional fixtures. No new threshold. No HTML report, chat summary, README, ROADMAP, PRD, or Notion. No skill edit. No version bump. `buildBreakdown` stays as it is. The command removes the "does not take --mine" sentence only when the flag is set.
 
 1. **Explain.** `mine` in `src/explain.ts`, after `next-video-ideas`. It names the comparison, the floor of 5, the 25th and 75th percentiles, the keep and change floors already in config, the late-turn sentence, and that the function does not fetch and does not score. `src/config.ts` gains no key. Test: the entry, the order, and that config has no new threshold.
