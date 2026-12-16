@@ -18,6 +18,11 @@ export interface ExtensionRunInput {
   lang?: "en" | "vi";
   now?: number;
   cache?: boolean;
+  /** Opt in to the extra public-page reads. Omitted, a passed fetcher stays a stand-in. fetchCache is not `cache`. */
+  history?: boolean;
+  frames?: boolean;
+  comments?: boolean;
+  fetchCache?: boolean;
   onProgress?: (line: string) => void;
   isCurrent?: () => boolean;
   tabs?: TabApi;
@@ -70,6 +75,10 @@ export async function runExtensionBreakdown(input: ExtensionRunInput): Promise<E
     ...(input.now !== undefined ? { now: input.now } : {}),
     ...(input.isCurrent ? { isCurrent: input.isCurrent } : {}),
     ...(input.imageFetcher !== undefined ? { imageFetcher: input.imageFetcher } : {}),
+    ...(input.history !== undefined ? { history: input.history } : {}),
+    ...(input.frames !== undefined ? { frames: input.frames } : {}),
+    ...(input.comments !== undefined ? { comments: input.comments } : {}),
+    ...(input.fetchCache !== undefined ? { fetchCache: input.fetchCache } : {}),
     ...(fetchTranscript ? { fetchTranscript } : {}),
     onProgress: (line) => {
       progress(line);

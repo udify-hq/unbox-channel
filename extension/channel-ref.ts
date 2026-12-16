@@ -15,6 +15,11 @@ export function isYouTubePageUrl(url: string): boolean {
   }
 }
 
+/** The typed field, split the way the CLI already receives separate arguments. A comma is not a split. */
+export function panelChannelRefs(text: string): string[] {
+  return text.trim().split(/\s+/).filter((part) => part.length > 0);
+}
+
 export function extractChannelRef(url: string): string | null {
   try {
     const parsed = new URL(url);
