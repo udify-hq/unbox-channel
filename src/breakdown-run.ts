@@ -91,12 +91,12 @@ export interface BreakdownRunInput {
    * When this returns false, the run stops opening further reads and does not write its report.
    * The CLI does not set it. The extension sets it so Clear data cannot be undone by a run already going.
    */
+  isCurrent?: () => boolean;
   /**
    * The CLI omits this and keeps the org links. The extension sets false so its report has none.
    * The HTML string is otherwise the same.
    */
   orgLinks?: boolean;
-  isCurrent?: () => boolean;
   /** Preview-frame labels the caller already decided, keyed by video id. The CLI does not take a flag for them. */
   visualLabels?: Readonly<Record<string, readonly VisualLabelInput[]>>;
   /**
