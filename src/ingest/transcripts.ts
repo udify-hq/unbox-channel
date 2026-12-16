@@ -103,6 +103,11 @@ export function cleanTranscriptText(text: string): string {
   return clean(text);
 }
 
+/** Timed lines from a page's own transcript panel, cleaned the same way as the CLI reader. */
+export function panelRowsToSegments(rows: readonly { stamp: string; text: string }[]): TranscriptSegment[] {
+  return keep(rows.map((row) => ({ startSeconds: CLOCK.test(row.stamp) ? clockSeconds(row.stamp) : Number.NaN, text: row.text })));
+}
+
 export function isUsableTranscriptText(text: string): boolean {
   const cleaned = cleanTranscriptText(text);
   return cleaned.length > 0 && cleaned.split(/\s+/).length >= 20;
@@ -133,7 +138,7 @@ export async function readCaptionTrack(fetcher: PageFetcher, page: WatchPage): P
   return segments.length ? segments : undefined;
 }
 
-const NO_BUTTON = "the page has no transcript button";
+export const NO_BUTTON = "the page has no transcript button";
 
 export interface BrowserReader {
   /** The transcript lines with their start times, or undefined with a reason. */

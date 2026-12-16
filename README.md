@@ -71,6 +71,7 @@ The plugin starts the server with `npx -y github:udify-hq/unbox-channel mcp`. Th
 - It reads public YouTube pages (`www.youtube.com`), and the YouTube Data API (`www.googleapis.com`) only when `YOUTUBE_API_KEY` is set. It also reads each video's public thumbnail and storyboard preview frames (`i.ytimg.com`) to measure them. In 0.3.0, a live `channel` run also reads the first comment page of each measured video already on the snapshot. `--from` does not.
 - It caches the public upload list, and the transcripts it reads from public video pages, on your machine for up to 7 days (set `UNBOX_CACHE_DIR` to move it). Thumbnails are kept in that cache for 7 days too and never leave your machine; only numbers measured from them reach a report. Storyboard sheets from `i.ytimg.com` are kept in the local frame cache for 7 days, and only numbers and labels reach a report. Comments from a live `channel` run stay in the local cache. A report shows at most 2 excerpts of a reported theme, each at most 10 consecutive words, and no author names. The cache never leaves your machine, and reports never contain images.
 - It never downloads video or audio, never signs in, and stops at the first refusal from YouTube.
+- The browser extension, when you load it, reads the same public hosts (`www.youtube.com`, `youtu.be`, `i.ytimg.com`, and `www.googleapis.com` only when a key is saved). Its own fetches send no cookies. A background tab uses the YouTube session if you are signed in, and may add those videos to your watch history. Clear data removes the cache, the optional key and the saved report from the browser. Nothing is uploaded.
 
 Reading public pages outside the official API is a risk we accept and state openly.
 
@@ -81,6 +82,20 @@ Reading public pages outside the official API is a risk we accept and state open
 - Publish rankings of channels.
 - Rate another creator's channel for policy risk.
 - Analyse Shorts.
+
+## Browser extension
+
+The extension bundles the same engine. It does not call the CLI. A toolbar button opens a side panel. On a YouTube channel or video page the page supplies the one channel; otherwise you type it. The report is shown in the panel, in English or Vietnamese. Open full report opens that same HTML. `.md` and `.json` download the English report. There is no account and no telemetry.
+
+It is built and not published. It is not part of v0.1. To try the unpacked build:
+
+```bash
+npm run build:extension
+```
+
+In Chrome, open `chrome://extensions`, turn on Developer mode, choose Load unpacked, and select `dist-extension/chromium`. If you are signed in to YouTube, a background tab uses that session and may add the videos to your watch history.
+
+The browser keeps the cache in local storage, which is about 10 MB. A write that does not fit is skipped. That run keeps using what it already holds in memory, and the next run reads the page again. JPEG preview frames are measured by the same code as the CLI. WebP frames and the share card are not decoded here, so a frame that cannot be decoded is not measured. Frame bytes are not kept after the panel closes.
 
 ## How it is built
 
@@ -110,6 +125,7 @@ The ordered plan is in [ROADMAP.md](ROADMAP.md), and the requirements behind it 
 - [x] 0.3.0: agent skills `channel-breakdown` and `video-teardown` (they only word a result; they never produce a number), and a Claude Code plugin that installs them with the MCP server. `channel-breakdown` calls `break_down_channel` and returns its summary unchanged
 - [x] 0.3.0: the fixed chat summary. `--format chat` on the default breakdown and on `breakdown` prints it on stdout. The only accepted value is `chat`. `break_down_channel` returns it, writes the HTML report and the share-card PNG, and does not open a browser. The summary is English, names the channel, includes next video ideas, and does not include the `--mine` column or viewer comment themes. The HTML report still does not show next video ideas or the `--mine` column. When there is no idea, the text starts with `No idea with enough evidence`. Markdown on every surface. No MCP App widget. This is in 0.3.0.
 - [x] 0.3.0: `teardown_video` and `check_differentiation` are on the MCP server. `teardown_video` returns the same JSON as `unbox-channel video ... --json`. A command status of 2 is an MCP error with that command's stderr. `--transcript -` is not a tool argument, because the MCP server's stdin is the protocol. A `.srt`, `.vtt` or `.txt` path is. `check_differentiation` returns the same JSON as `unbox-channel diff ... --json`. A command status of 2 is an MCP error with that command's stderr. These tools are in 0.3.0.
+- [ ] Chrome extension (R12): built, not published, not part of v0.1. `npm run build:extension`, then Chrome → `chrome://extensions` → Developer mode → Load unpacked → `dist-extension/chromium`
 - [ ] Calibration on the maintainer's machine (issue #17) is not finished. The "provisional" marks stay.
 
 ## Prior art
