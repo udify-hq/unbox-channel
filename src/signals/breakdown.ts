@@ -2,12 +2,15 @@
  * Keep, change, and what not to copy for one channel.
  * Spec: design/specs/2026-12-08-breakdown-keep-change.md.
  * Snapshot, selection, and the caller's per-video input in. No network, no clock, no model, no cache.
- * Breakdown quotes stay empty until a caller attaches one. A five-token transcript window is never written out.
+ * A Keep line marked as the hook carries the transcript sentence that contains the hook.
+ * A five-token transcript window is never written out.
  */
 
-import { BREAKDOWN_LINES, SHORTS_MAX_SECONDS, THUMBNAILS, TITLE_FRAMES } from "../config.ts";
+import { BREAKDOWN_LINES, SHORTS_MAX_SECONDS, THUMBNAILS, TITLE_FRAMES, VIDEO_TEARDOWN } from "../config.ts";
 import { cleanTranscriptSegments, cleanTranscriptText, isUsableSegments, isUsableTranscriptText } from "../ingest/transcripts.ts";
+import { words } from "../text.ts";
 import type { ChannelSnapshot, TranscriptSegment } from "../types.ts";
+import { selectQuotes, type SelectedQuote } from "./quotes.ts";
 import type { BreakdownSelection, BreakdownVideo } from "./breakdown-selection.ts";
 import type { NextVideoIdeas } from "./next-video-ideas.ts";
 import { thumbnailPart } from "./thumbnails.ts";
@@ -44,7 +47,7 @@ export interface BreakdownKeepFlag {
   text: string;
   kind: "measured" | "judgment";
   values: Readonly<Record<string, boolean>>;
-  /** Caller mark for next video ideas. The keep count ignores it, and this function does not store it. */
+  /** Caller mark. The keep count ignores it. When set, the Keep line carries the hook sentence. */
   hook?: true;
 }
 
@@ -88,7 +91,7 @@ export interface BreakdownLine {
   ofWhat: BreakdownOfWhat;
   kind: BreakdownKind;
   evidence: BreakdownEvidence[];
-  quotes: [];
+  quotes: SelectedQuote[];
   recurrence?: RecurrenceLevel;
   provisional?: true;
   policy?: BreakdownPolicy;
@@ -150,6 +153,7 @@ interface FlagGroup {
   kind: "measured" | "judgment";
   values: Map<string, boolean>;
   dropped: boolean;
+  hook: boolean;
 }
 
 interface Hit {
@@ -205,8 +209,8 @@ function policy(sections: readonly string[], evidenceLevel: EvidenceLevel): Brea
   return { sections: [...sections], evidenceLevel };
 }
 
-function asLine(fields: Omit<BreakdownLine, "quotes">): BreakdownLine {
-  return { ...fields, quotes: [] as [] };
+function asLine(fields: Omit<BreakdownLine, "quotes">, quotes: SelectedQuote[] = []): BreakdownLine {
+  return { ...fields, quotes };
 }
 
 function titleMap(snapshot: ChannelSnapshot, selection: BreakdownSelection): Map<string, string> {
@@ -266,7 +270,7 @@ function evidenceOf(ids: readonly string[], titles: ReadonlyMap<string, string>,
   });
 }
 
-function keepLine(id: string, text: string, seen: number, of: number, ofWhat: BreakdownOfWhat, kind: BreakdownKind, evidence: BreakdownEvidence[], level: RecurrenceLevel): BreakdownLine {
+function keepLine(id: string, text: string, seen: number, of: number, ofWhat: BreakdownOfWhat, kind: BreakdownKind, evidence: BreakdownEvidence[], level: RecurrenceLevel, quotes: SelectedQuote[] = []): BreakdownLine {
   return asLine({
     id,
     part: "keep",
@@ -278,6 +282,27 @@ function keepLine(id: string, text: string, seen: number, of: number, ofWhat: Br
     evidence,
     recurrence: level,
     ...(BREAKDOWN_LINES.provisional ? { provisional: true as const } : {}),
+  }, quotes);
+}
+
+function rowTranscript(row: ReadRow): string {
+  if (row.segments) return row.segments.map((segment) => segment.text).join(" ");
+  return row.text ?? "";
+}
+
+/** The hook is the text of segments that start inside the first 30 seconds, the same window the video teardown uses. */
+function hookQuotes(row: ReadRow): SelectedQuote[] {
+  if (!row.readable || !row.segments) return [];
+  const inHook = row.segments.filter((segment) => typeof segment.startSeconds === "number" && Number.isFinite(segment.startSeconds) && segment.startSeconds < VIDEO_TEARDOWN.hookSeconds);
+  if (inHook.length === 0) return [];
+  const text = inHook.map((segment) => segment.text).join(" ");
+  const start = inHook[0]?.startSeconds;
+  if (typeof start !== "number" || words(text).length < 1) return [];
+  return selectQuotes({
+    videoId: row.videoId,
+    transcript: rowTranscript(row),
+    sections: [],
+    candidates: [{ role: "hook", text, startSeconds: start }],
   });
 }
 
@@ -294,9 +319,10 @@ function groupFlags(flags: readonly BreakdownKeepFlag[], windows: ReadonlySet<st
   for (const flag of flags) {
     let group = byName.get(flag.name);
     if (!group) {
-      group = { name: flag.name, text: flag.text, kind: flag.kind, values: new Map(), dropped: false };
+      group = { name: flag.name, text: flag.text, kind: flag.kind, values: new Map(), dropped: false, hook: false };
       byName.set(flag.name, group);
     }
+    if (flag.hook === true) group.hook = true;
     if (containsWindow(flag.text, windows) || containsWindow(flag.name, windows)) group.dropped = true;
     for (const [id, value] of Object.entries(flag.values)) group.values.set(id, value);
   }
@@ -396,7 +422,13 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
       const level = levelOf(trueIds.length, readable);
       if (!level) continue;
       const text = `${flag.text}, seen in ${trueIds.length} of ${readable} videos${recurrenceMark(level)}`;
-      keep.push(keepLine(`keep:${flag.name}`, text, trueIds.length, readable, "readable videos", flag.kind, evidenceOf(trueIds, titles), level));
+      const quotes = flag.hook
+        ? trueIds.flatMap((id) => {
+            const row = readableRows.find((item) => item.videoId === id);
+            return row ? hookQuotes(row) : [];
+          })
+        : [];
+      keep.push(keepLine(`keep:${flag.name}`, text, trueIds.length, readable, "readable videos", flag.kind, evidenceOf(trueIds, titles), level, quotes));
     }
   }
 
@@ -595,11 +627,17 @@ function evidenceText(items: readonly BreakdownEvidence[]): string {
   return items.map((item) => (item.startSeconds !== undefined ? `"${item.title}" (${item.videoId} at ${item.startSeconds}s)` : `"${item.title}" (${item.videoId})`)).join("; ");
 }
 
+function quoteText(item: BreakdownLine): string {
+  if (item.part !== "keep" || item.quotes.length === 0) return "";
+  const printed = item.quotes.map((quote) => `"${quote.text}" (${quote.videoId} at ${quote.startSeconds}s)`).join("; ");
+  return `\n  Quote: ${printed}.`;
+}
+
 function renderLine(item: BreakdownLine): string {
   const kind = `Kind: ${item.kind}.`;
   const policyText = item.policy ? ` Policy: ${item.policy.sections.join("; ")} (${item.policy.evidenceLevel}).` : "";
   const evidence = item.evidence.length > 0 ? `\n  Evidence: ${evidenceText(item.evidence)}.` : "";
-  return `- ${item.text}\n  ${kind}${policyText}${evidence}`;
+  return `- ${item.text}\n  ${kind}${policyText}${evidence}${quoteText(item)}`;
 }
 
 /** Markdown for the three parts. The selection list is printed by the command before this. */

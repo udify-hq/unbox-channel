@@ -1,10 +1,10 @@
-import { QUOTE_CAP } from "../config.ts";
 import { sentences, words } from "../text.ts";
 
 /**
- * Short verbatim evidence quotes for one video (principle 8).
- * Spec: design/specs/2026-12-08-quote-cap.md.
- * The caller marks the hook and the section. This function takes the opening sentence and applies the cap.
+ * Verbatim evidence quotes for one video (principle 8).
+ * Spec: design/specs/2026-12-16-evidence-quotes.md.
+ * The caller marks the hook and the section. The quote is the transcript sentence that contains that line.
+ * A sentence that is the whole transcript is not quoted. There is no numeric cap.
  * No network, no clock, no model, no cache. The same input returns the same quotes.
  */
 
@@ -23,7 +23,7 @@ export interface QuoteCandidate {
 
 export interface QuoteInput {
   videoId: string;
-  /** The whole video's transcript. The 10% share divides by this string's words. */
+  /** The whole video's transcript. */
   transcript: string;
   /** Named sections in video order. Each text is that section's own text. */
   sections: readonly QuoteSection[];
@@ -41,11 +41,27 @@ export interface SelectedQuote {
 
 type Picked = { role: "hook"; text: string; startSeconds: number } | { role: "section-opener"; section: string; text: string; startSeconds: number };
 
+function openingLine(text: string): string | undefined {
+  return sentences(text)[0];
+}
+
+/** The transcript sentence that contains the marked line. The line may be a fragment of that sentence. */
+function containingSentence(transcript: string, line: string): string | undefined {
+  return sentences(transcript).find((sentence) => sentence.includes(line));
+}
+
+function isWholeTranscript(transcript: string, sentence: string): boolean {
+  const body = sentences(transcript);
+  return body.length === 1 && body[0] === sentence;
+}
+
 function pick(candidate: QuoteCandidate, transcript: string, sections: readonly QuoteSection[]): Picked | undefined {
-  const sentence = sentences(candidate.text)[0];
-  if (sentence === undefined || words(sentence).length > QUOTE_CAP.maxWords) return undefined;
-  if (!transcript.includes(sentence)) return undefined;
-  if (typeof candidate.startSeconds !== "number") return undefined;
+  const line = openingLine(candidate.text);
+  if (line === undefined || words(line).length < 1) return undefined;
+  const sentence = containingSentence(transcript, line);
+  if (sentence === undefined || !transcript.includes(sentence)) return undefined;
+  if (isWholeTranscript(transcript, sentence)) return undefined;
+  if (typeof candidate.startSeconds !== "number" || !Number.isFinite(candidate.startSeconds)) return undefined;
   const startSeconds = candidate.startSeconds;
 
   switch (candidate.role) {
@@ -56,7 +72,8 @@ function pick(candidate: QuoteCandidate, transcript: string, sections: readonly 
       if (name === undefined) return undefined;
       const matches = sections.filter((section) => section.name === name);
       if (matches.length !== 1) return undefined;
-      if (sentences(matches[0]!.text)[0] !== sentence) return undefined;
+      const opener = openingLine(matches[0]!.text);
+      if (opener === undefined || opener !== line || !sentence.includes(opener)) return undefined;
       return { role: "section-opener", section: name, text: sentence, startSeconds };
     }
     default: {
@@ -66,42 +83,15 @@ function pick(candidate: QuoteCandidate, transcript: string, sections: readonly 
   }
 }
 
-function quoteWords(kept: readonly SelectedQuote[]): number {
-  let sum = 0;
-  for (const quote of kept) sum += words(quote.text).length;
-  return sum;
-}
-
-/** Two kept quotes whose texts are the exact texts of two sections that sit next to each other. */
-function reproducesAdjacentSections(kept: readonly SelectedQuote[], sections: readonly QuoteSection[]): boolean {
-  for (let index = 0; index < sections.length - 1; index++) {
-    const left = sections[index]!.text;
-    const right = sections[index + 1]!.text;
-    for (let i = 0; i < kept.length; i++) {
-      for (let j = i + 1; j < kept.length; j++) {
-        const a = kept[i]!.text;
-        const b = kept[j]!.text;
-        if ((a === left && b === right) || (a === right && b === left)) return true;
-      }
-    }
-  }
-  return false;
-}
-
-/** From the caller's marked spans, keep the opening sentences the cap allows. */
+/** From the caller's marked spans, keep the transcript sentence that contains each one. */
 export function selectQuotes(input: QuoteInput): SelectedQuote[] {
+  if (words(input.transcript).length === 0) return [];
   const kept: SelectedQuote[] = [];
   for (const candidate of input.candidates) {
-    if (kept.length >= QUOTE_CAP.maxQuotes) break;
     const picked = pick(candidate, input.transcript, input.sections);
     if (picked === undefined) continue;
     if (kept.some((quote) => quote.text === picked.text && quote.startSeconds === picked.startSeconds)) continue;
     kept.push({ videoId: input.videoId, ...picked });
   }
-
-  const total = words(input.transcript).length;
-  if (total === 0) return [];
-  while (kept.length > 0 && quoteWords(kept) / total > QUOTE_CAP.maxShare) kept.pop();
-  while (reproducesAdjacentSections(kept, input.sections)) kept.pop();
   return kept;
 }

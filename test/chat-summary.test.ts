@@ -109,6 +109,27 @@ async function withCache<T>(fn: (dir: string) => Promise<T>): Promise<T> {
 
 const silent = { write: () => {}, writeError: () => {} };
 
+test("the chat summary keeps the keep count and leaves the quote sentence out", () => {
+  const sentence = "Monday brings one blue kettle that whistles at noon while the quiet street stays empty and the little corner shop stays fully shut today indeed now.";
+  const report = buildReport(teardownChannel(quietSnapshot(), { now: NOW }));
+  const text = "Main question early, seen in 6 of 6 videos · recurrence high (provisional)";
+  const breakdown = baseResult({
+    readable: 6,
+    selected: 6,
+    keep: [line({ id: "keep:questionEarly", part: "keep", text, quotes: [{ videoId: "fict0000001", role: "hook", text: sentence, startSeconds: 4 }] })],
+    change: [line({ id: "title-frame", part: "change", text: "Title frame, seen in 1 of 1 titles." })],
+    notToCopy: [line({ id: "catchphrase-1", part: "not-to-copy", text: "Repeated line, seen in 2 of 6 videos." })],
+  });
+  const summary = summaryOf(report, { breakdown });
+  assert.match(summary, /## Keep/);
+  assert.match(summary, /Main question early, seen in 6 of 6/);
+  assert.match(summary, /## What not to copy/);
+  assert.match(summary, /## Change/);
+  assert.match(summary, /Report: /);
+  assert.match(summary, /Card: /);
+  assert.equal(summary.includes(sentence), false);
+});
+
 test("the summary copies existing lines, caps each part, and stays quiet when a part is empty", () => {
   const source = readFileSync(new URL("../src/report/chat.ts", import.meta.url), "utf8");
   assert.doesNotMatch(source, /fetch\(|Date\.now|readFileSync|writeFileSync/);

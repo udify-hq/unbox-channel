@@ -1,9 +1,8 @@
 // Channels, videos and transcripts are invented. No real channel or video is named.
-// Spec: design/specs/2026-12-08-quote-cap.md (approved at 5d6454b). Issue #28.
+// Spec: design/specs/2026-12-16-evidence-quotes.md. Issue #152. The earlier cap in #28 is gone.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { QUOTE_CAP } from "../src/config.ts";
 import { EXPLAIN } from "../src/explain.ts";
 import { buildBreakdown, renderBreakdownParts } from "../src/signals/breakdown.ts";
 import { selectQuotes, type QuoteCandidate, type QuoteInput, type QuoteSection, type SelectedQuote } from "../src/signals/quotes.ts";
@@ -85,45 +84,25 @@ const expectQuotes = (result: SelectedQuote[], expected: { role: "hook" | "secti
   );
 };
 
-const adjacent = (kept: readonly { text: string }[], sections: readonly QuoteSection[]): boolean => {
-  for (let index = 0; index < sections.length - 1; index++) {
-    const left = sections[index]!.text;
-    const right = sections[index + 1]!.text;
-    for (let i = 0; i < kept.length; i++) {
-      for (let j = i + 1; j < kept.length; j++) {
-        const a = kept[i]!.text;
-        const b = kept[j]!.text;
-        if ((a === left && b === right) || (a === right && b === left)) return true;
-      }
-    }
-  }
-  return false;
-};
-
-/** A returned quote outside principle 8's cap. An 11-to-25-word sentence is inside it. */
+/** A returned quote that is not one transcript sentence, or that is the whole transcript. */
 const overCap = (input: QuoteInput, result: readonly SelectedQuote[]): number => {
   let over = 0;
-  if (result.length > QUOTE_CAP.maxQuotes) over += 1;
   const total = words(input.transcript).length;
-  let quoteWords = 0;
+  const body = sentences(input.transcript);
   const allowed = new Set(["videoId", "role", "section", "text", "startSeconds"]);
   for (const quote of result) {
     const count = words(quote.text).length;
-    quoteWords += count;
-    if (count > QUOTE_CAP.maxWords || count < 1) over += 1;
+    if (count < 1) over += 1;
     const parts = sentences(quote.text);
     if (parts.length !== 1 || parts[0] !== quote.text) over += 1;
-    if (total > 0 && quote.text === input.transcript) over += 1;
+    if (total > 0 && (quote.text === input.transcript || (body.length === 1 && body[0] === quote.text))) over += 1;
     if (!input.transcript.includes(quote.text)) over += 1;
     if (quote.role !== "hook" && quote.role !== "section-opener") over += 1;
     if (quote.role === "hook" && "section" in quote) over += 1;
     if (quote.role === "section-opener" && typeof quote.section !== "string") over += 1;
     for (const key of Object.keys(quote)) if (!allowed.has(key)) over += 1;
   }
-  if (total === 0) {
-    if (result.length > 0) over += 1;
-  } else if (quoteWords / total > QUOTE_CAP.maxShare) over += 1;
-  if (adjacent(result, input.sections)) over += 1;
+  if (total === 0 && result.length > 0) over += 1;
   return over;
 };
 
@@ -208,14 +187,14 @@ test("a first sentence of at most 25 words is kept and the rest of the candidate
   assert.equal(result.some((quote) => quote.text === CUT), false);
 });
 
-test("a first sentence over 25 words is dropped and is not cut inside the sentence", () => {
+test("a 26-word sentence is kept when the transcript is longer, and it is not cut inside the sentence", () => {
   assert.equal(words(DROP).length, 26);
   assert.equal(sentences(DROP).length, 1);
   assert.equal(words(dropInput().transcript).length, 300);
   const result = selectQuotes(dropInput());
-  assert.deepEqual(result, []);
+  expectQuotes(result, [{ role: "hook", text: DROP, startSeconds: 4 }]);
   const chopped = words(DROP).slice(0, 25).join(" ");
-  assert.equal(result.some((quote) => quote.text === chopped || quote.text.startsWith(chopped)), false);
+  assert.equal(result.some((quote) => quote.text === chopped), false);
 });
 
 test("a sentence of 25 words is kept", () => {
@@ -230,47 +209,53 @@ test("a sentence of 11 words is kept and a 10-word limit is not applied", () => 
   expectQuotes(selectQuotes(elevenInput()), [{ role: "hook", text: ELEVEN, startSeconds: 4 }]);
 });
 
-test("a sixth quote is dropped even when the share would allow it", () => {
+test("a sixth quote is kept, and length does not drop it", () => {
   for (const line of LINES) assert.equal(words(line).length, 4);
   const input = sixthInput();
   assert.equal(words(input.transcript).length, 240);
-  assert.ok(words(LINES.join(" ")).length / words(input.transcript).length <= QUOTE_CAP.maxShare);
   for (const section of input.sections) assert.notEqual(section.text, sentences(section.text)[0]);
   const result = selectQuotes(input);
   expectQuotes(
     result,
-    LINES.slice(0, 5).map((text, index) => ({ role: "section-opener" as const, section: `s${index + 1}`, text, startSeconds: index + 1 })),
+    LINES.map((text, index) => ({ role: "section-opener" as const, section: `s${index + 1}`, text, startSeconds: index + 1 })),
   );
-  assert.equal(result.some((quote) => quote.text === LINES[5]), false);
+  assert.equal(result.some((quote) => quote.text === LINES[5]), true);
 });
 
-test("a sixth quote is not brought back when a share drop frees a slot", () => {
+test("a longer sentence is kept beside the others, and a share of the transcript does not drop one", () => {
   const input = notBroughtBack();
   assert.equal(words(input.transcript).length, 100);
-  const result = selectQuotes(input);
-  expectQuotes(result, [{ role: "section-opener", section: "s1", text: "Blue kettle whistles softly.", startSeconds: 1 }]);
-  assert.equal(result.some((quote) => quote.text === "Night falls quite early."), false);
-  const kept = words(result[0]!.text).length;
-  const sixth = words("Night falls quite early.").length;
-  assert.ok((kept + sixth) / 100 <= QUOTE_CAP.maxShare);
+  const lines = [
+    "Blue kettle whistles softly.",
+    "Monday brings one extra blue kettle today now.",
+    "Then the shop opens.",
+    "Rain taps the window.",
+    "Dawn lifts the fog.",
+    "Night falls quite early.",
+  ];
+  expectQuotes(
+    selectQuotes(input),
+    lines.map((text, index) => ({ role: "section-opener" as const, section: `s${index + 1}`, text, startSeconds: index + 1 })),
+  );
 });
 
-test("a 40-word transcript keeps the first opener and drops the other four", () => {
+test("a 40-word transcript keeps every opener", () => {
   for (const line of FIVE) assert.equal(words(line).length, 4);
   const input = shareInput();
   assert.equal(words(input.transcript).length, 40);
-  const result = selectQuotes(input);
-  expectQuotes(result, [{ role: "section-opener", section: "s1", text: FIVE[0]!, startSeconds: 1 }]);
-  assert.ok(words(result[0]!.text).length / 40 <= QUOTE_CAP.maxShare);
-  assert.equal(result.length < 5, true);
+  expectQuotes(
+    selectQuotes(input),
+    FIVE.map((text, index) => ({ role: "section-opener" as const, section: `s${index + 1}`, text, startSeconds: index + 1 })),
+  );
 });
 
-test("a word that sits in two kept quotes counts twice", () => {
+test("the same sentence at two times stays two quotes", () => {
   const input = overlapInput();
   assert.equal(words(input.transcript).length, 50);
-  assert.ok((4 + 4) / 50 > QUOTE_CAP.maxShare);
-  assert.ok(4 / 50 <= QUOTE_CAP.maxShare);
-  expectQuotes(selectQuotes(input), [{ role: "hook", text: FIVE[0]!, startSeconds: 4 }]);
+  expectQuotes(selectQuotes(input), [
+    { role: "hook", text: FIVE[0]!, startSeconds: 4 },
+    { role: "hook", text: FIVE[0]!, startSeconds: 9 },
+  ]);
 });
 
 test("the same sentence at two times stays two quotes when the share allows it", () => {
@@ -286,37 +271,36 @@ test("the same sentence at the same time is one quote and the earlier role stays
   assert.equal(result.some((quote) => quote.role === "section-opener"), false);
 });
 
-test("exactly 0.10 of the transcript stays", () => {
+test("two hook sentences are both kept", () => {
   const input = exactShare();
   assert.equal(words(input.transcript).length, 80);
-  const result = selectQuotes(input);
-  expectQuotes(result, [
+  expectQuotes(selectQuotes(input), [
     { role: "hook", text: FIVE[0]!, startSeconds: 1 },
     { role: "hook", text: FIVE[1]!, startSeconds: 2 },
   ]);
-  const share = result.reduce((sum, quote) => sum + words(quote.text).length, 0) / 80;
-  assert.equal(share, QUOTE_CAP.maxShare);
 });
 
-test("two consecutive section texts are not both returned", () => {
+test("two consecutive section openers are both returned", () => {
   const input = twoSections();
   assert.equal(words(input.transcript).length, 120);
   assert.equal(words(S1).length + words(S2).length, 12);
   const result = selectQuotes(input);
-  expectQuotes(result, [{ role: "section-opener", section: "s1", text: S1, startSeconds: 1 }]);
-  assert.equal(result.some((quote) => quote.text === S2), false);
+  expectQuotes(result, [
+    { role: "section-opener", section: "s1", text: S1, startSeconds: 1 },
+    { role: "section-opener", section: "s2", text: S2, startSeconds: 2 },
+  ]);
   assert.notEqual(result.map((quote) => quote.text).join(" "), input.transcript);
 });
 
-test("three adjacent openers keep the first only", () => {
+test("three adjacent openers are all kept", () => {
   const input = threeOpeners();
   assert.equal(words(input.transcript).length, 180);
   assert.equal(words(`${S1} ${S2} ${S3}`).length, 18);
-  const result = selectQuotes(input);
-  expectQuotes(result, [{ role: "section-opener", section: "s1", text: S1, startSeconds: 1 }]);
-  const texts = result.map((quote) => quote.text);
-  assert.equal(texts.includes(S1) && texts.includes(S2), false);
-  assert.equal(texts.includes(S2) && texts.includes(S3), false);
+  expectQuotes(selectQuotes(input), [
+    { role: "section-opener", section: "s1", text: S1, startSeconds: 1 },
+    { role: "section-opener", section: "s2", text: S2, startSeconds: 2 },
+    { role: "section-opener", section: "s3", text: S3, startSeconds: 3 },
+  ]);
 });
 
 test("opening sentences of longer sections may both stay", () => {
@@ -329,9 +313,12 @@ test("opening sentences of longer sections may both stay", () => {
   ]);
 });
 
-test("a hook whose text is a section text counts toward consecutive sections", () => {
+test("a hook and the next section opener are both kept", () => {
   const result = selectQuotes(hookCounts());
-  expectQuotes(result, [{ role: "hook", text: S1, startSeconds: 4 }]);
+  expectQuotes(result, [
+    { role: "hook", text: S1, startSeconds: 4 },
+    { role: "section-opener", section: "s2", text: S2, startSeconds: 8 },
+  ]);
   assert.equal("section" in result[0]!, false);
 });
 
@@ -343,17 +330,19 @@ test("the whole transcript is not returned", () => {
   assert.equal(result.some((quote) => quote.text === WHOLE), false);
 });
 
-test("one quote over 0.10 of the transcript is dropped and not shortened", () => {
+test("a sentence that is more than a tenth of the transcript is kept and not shortened", () => {
   const input = aloneOverShare();
-  assert.ok(words(S1).length / 50 > QUOTE_CAP.maxShare);
-  assert.deepEqual(selectQuotes(input), []);
+  assert.ok(words(S1).length / 50 > 0.1);
+  expectQuotes(selectQuotes(input), [{ role: "hook", text: S1, startSeconds: 4 }]);
 });
 
-test("a hook over the share is not replaced by a later shorter opener", () => {
+test("a long hook is kept, and a later opener is kept too", () => {
   const input = skipAhead();
-  assert.ok(words(S1).length / 50 > QUOTE_CAP.maxShare);
-  assert.ok(words(FIVE[0]!).length / 50 <= QUOTE_CAP.maxShare);
-  assert.deepEqual(selectQuotes(input), []);
+  assert.ok(words(S1).length / 50 > 0.1);
+  expectQuotes(selectQuotes(input), [
+    { role: "hook", text: S1, startSeconds: 4 },
+    { role: "section-opener", section: "s1", text: FIVE[0]!, startSeconds: 8 },
+  ]);
 });
 
 test("quiet cases stay empty and the function does not invent a sentence", () => {
@@ -394,12 +383,12 @@ test("one video's cap does not change another's", () => {
   const other = selectQuotes(second);
   assert.deepEqual(selectQuotes(first), kept);
   assert.equal(JSON.stringify(first), before);
-  assert.equal(kept.length, 5);
-  assert.equal(other.length, 5);
+  assert.equal(kept.length, 6);
+  assert.equal(other.length, 6);
   assert.ok(kept.every((quote) => quote.videoId === VIDEO));
   assert.ok(other.every((quote) => quote.videoId === VIDEO_B));
-  assert.equal(kept.some((quote) => quote.text === LINES[5]), false);
-  assert.equal(other.some((quote) => quote.text === LINES[5]), false);
+  assert.equal(kept.some((quote) => quote.text === LINES[5]), true);
+  assert.equal(other.some((quote) => quote.text === LINES[5]), true);
 });
 
 test("the same input returns the same quotes", () => {
@@ -423,13 +412,13 @@ test("the module does not import the reader and selectQuotes does not fetch", ()
   }
 });
 
-test("quotes over the cap is zero, and a report that does not call the function has no quote", () => {
+test("every kept quote is one sentence and not the whole transcript", () => {
   let over = 0;
   let keptEleven = false;
   for (const input of capFixtures) {
     const result = selectQuotes(input);
     over += overCap(input, result);
-    if (result.some((quote) => words(quote.text).length >= 11 && words(quote.text).length <= QUOTE_CAP.maxWords)) keptEleven = true;
+    if (result.some((quote) => words(quote.text).length >= 11)) keptEleven = true;
   }
   assert.equal(over, 0);
   assert.equal(keptEleven, true);
@@ -465,19 +454,40 @@ test("quotes over the cap is zero, and a report that does not call the function 
   assert.equal(dumped.includes(evidence), false);
   assert.equal(dumped.includes(quoted[0]!.text), false);
   const breakdownSource = readFileSync(new URL("../src/signals/breakdown.ts", import.meta.url), "utf8");
-  assert.doesNotMatch(breakdownSource, /selectQuotes/);
+  assert.match(breakdownSource, /selectQuotes/);
 });
 
-test("QUOTE_CAP is the principle 8 cap and explain prints it", () => {
-  assert.equal(QUOTE_CAP.maxWords, 25);
-  assert.equal(QUOTE_CAP.maxQuotes, 5);
-  assert.equal(QUOTE_CAP.maxShare, 0.1);
-  assert.equal("provisional" in QUOTE_CAP, false);
+test("explain prints one sentence and no numeric cap", () => {
   const text = EXPLAIN.breakdown;
-  assert.match(text, /Breakdown quotes stay empty until a caller attaches one/);
-  assert.match(text, new RegExp(`at most ${QUOTE_CAP.maxWords} words`));
-  assert.match(text, new RegExp(`at most ${QUOTE_CAP.maxQuotes} quotes`));
-  assert.match(text, /0\.10/);
-  assert.match(text, /not a calibrated threshold/);
+  assert.match(text, /sentences\(\)/);
+  assert.match(text, /never the whole transcript/);
+  assert.match(text, /not a line to reuse/);
+  assert.match(text, /What not to copy line carry no quote/);
+  assert.doesNotMatch(text, /Breakdown quotes stay empty/);
+  assert.doesNotMatch(text, /at most 25 words/);
+  assert.doesNotMatch(text, /at most 5 quotes/);
+  assert.doesNotMatch(text, /0\.10 of that video/);
   assert.doesNotMatch(text, /catchphrase role/);
+});
+
+test("a hook fragment expands to the whole transcript sentence, and the section opener is kept too", () => {
+  const fragment = "blue kettle";
+  const openerSentence = "Then the shop opens its door.";
+  const transcript = `${DROP} ${openerSentence}`;
+  assert.equal(words(DROP).length, 26);
+  assert.equal(sentences(transcript).length, 2);
+  assert.ok(DROP.includes(fragment));
+  assert.notEqual(fragment, DROP);
+  const result = selectQuotes(inputOf(transcript, [hook(fragment, 4), opener("opening", openerSentence, 12)], [{ name: "opening", text: openerSentence }]));
+  expectQuotes(result, [
+    { role: "hook", text: DROP, startSeconds: 4 },
+    { role: "section-opener", section: "opening", text: openerSentence, startSeconds: 12 },
+  ]);
+  assert.equal(result.some((quote) => quote.text === fragment), false);
+});
+
+test("a transcript that is one sentence is not quoted, and a two-sentence transcript still quotes the hook sentence", () => {
+  assert.deepEqual(selectQuotes(wholeInput()), []);
+  const transcript = `${DROP} Then the shop opens its door.`;
+  expectQuotes(selectQuotes(inputOf(transcript, [hook("blue kettle", 4)])), [{ role: "hook", text: DROP, startSeconds: 4 }]);
 });

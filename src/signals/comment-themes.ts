@@ -1,5 +1,5 @@
 import { COMMENT_THEMES, TOPICS, TOP_VS_REST } from "../config.ts";
-import { STOPWORDS, words } from "../text.ts";
+import { STOPWORDS, sentences, words } from "../text.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { GENERIC_WORDS } from "./topics.ts";
 import { topVsRest } from "./top-vs-rest.ts";
@@ -77,11 +77,19 @@ function acceptedName(raw: string | undefined, kept: string[]): string | undefin
   return name;
 }
 
+const REDACTED = "@\u2026";
+
+/** An @handle, or a URL to a user's channel. A watch, Shorts, or youtu.be URL stays. */
+function redactIdentifiers(text: string): string {
+  const channelUrl = /(?:https?:\/\/)?(?:www\.)?youtube\.com\/(?:@|channel\/|user\/)\S+/gi;
+  const handle = /(^|[\s(])@(?!\u2026)\S+/g;
+  return text.replace(channelUrl, REDACTED).replace(handle, `$1${REDACTED}`);
+}
+
 function excerptText(comment: string, keyword: string): string | undefined {
-  const tokens = words(comment);
-  const at = tokens.findIndex((token) => token.toLowerCase() === keyword);
-  if (at < 0) return undefined;
-  return tokens.slice(at, at + COMMENT_THEMES.maxExcerptWords).join(" ");
+  const sentence = sentences(comment).find((item) => words(item).some((token) => token.toLowerCase() === keyword));
+  if (sentence === undefined) return undefined;
+  return redactIdentifiers(sentence);
 }
 
 function excerptsFor(keyword: string, lines: { id: string; title: string; isTop: boolean; comments: string[] }[]): CommentThemeExcerpt[] {
@@ -93,13 +101,7 @@ function excerptsFor(keyword: string, lines: { id: string; title: string; isTop:
     });
   }
   candidates.sort((a, b) => Number(b.isTop) - Number(a.isTop) || a.index - b.index || a.videoId.localeCompare(b.videoId));
-  const first = candidates[0];
-  if (!first) return [];
-  const picked = [first];
-  const other = candidates.find((candidate) => candidate.videoId !== first.videoId);
-  const second = other ?? candidates[1];
-  if (second) picked.push(second);
-  return picked.slice(0, COMMENT_THEMES.maxExcerpts).map(({ videoId, title, text }) => ({ videoId, title, text }));
+  return candidates.map(({ videoId, title, text }) => ({ videoId, title, text }));
 }
 
 const unmeasured = (notMeasured: string, topWithComments = 0, restWithComments = 0): CommentThemes => ({
