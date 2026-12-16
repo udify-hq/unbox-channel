@@ -92,6 +92,11 @@ export interface BreakdownRunInput {
    * The CLI does not set it. The extension sets it so Clear data cannot be undone by a run already going.
    */
   isCurrent?: () => boolean;
+  /**
+   * The CLI omits this and keeps the org links. The extension sets false so its report has none.
+   * The HTML string is otherwise the same.
+   */
+  orgLinks?: boolean;
   /** Preview-frame labels the caller already decided, keyed by video id. The CLI does not take a flag for them. */
   visualLabels?: Readonly<Record<string, readonly VisualLabelInput[]>>;
   /**
@@ -427,7 +432,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   const keep = reportLines(result.keep);
   const change = reportLines(result.change);
   const report = buildReport(teardown, { keep, change, transcriptBreakdown: true, transcriptsRead: { read: result.readable, of: result.selected } });
-  const saved = saveReport(report, renderHtml(report, { markdown: renderMarkdown(teardown), lang: input.lang === "vi" ? "vi" : "en", nextVideoIdeas: { ideas: nextVideoIdeas, breakdown: result } }), input.html ? { copyTo: input.html } : {});
+  const saved = saveReport(report, renderHtml(report, { markdown: renderMarkdown(teardown), lang: input.lang === "vi" ? "vi" : "en", nextVideoIdeas: { ideas: nextVideoIdeas, breakdown: result }, ...(input.orgLinks === false ? { orgLinks: false } : {}) }), input.html ? { copyTo: input.html } : {});
   emitErr(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
   let cardPath: string | undefined;
   if (chat) {

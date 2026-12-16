@@ -4,6 +4,17 @@ import { existsSync, mkdirSync, statSync, unlinkSync, writeFileSync } from "node
 
 const lock = "dist-extension/.building";
 const panel = "dist-extension/chromium/panel.js";
+const sources = [
+  "scripts/build-extension.js",
+  "src/report/html.ts",
+  "src/report/unlock.ts",
+  "extension/run.ts",
+  "src/breakdown-run.ts",
+  "design/store/icon-16.png",
+  "design/store/icon-32.png",
+  "design/store/icon-48.png",
+  "design/store/icon-128.png",
+];
 
 function waitFor(path: string): void {
   const started = Date.now();
@@ -14,8 +25,8 @@ function waitFor(path: string): void {
 }
 
 export function ensureExtensionBuild(): void {
-  const script = "scripts/build-extension.js";
-  if (existsSync(panel) && statSync(panel).mtimeMs >= statSync(script).mtimeMs) return;
+  const newest = Math.max(...sources.map((path) => statSync(path).mtimeMs));
+  if (existsSync(panel) && statSync(panel).mtimeMs >= newest) return;
   mkdirSync("dist-extension", { recursive: true });
   try {
     writeFileSync(lock, String(process.pid), { flag: "wx" });
@@ -24,7 +35,7 @@ export function ensureExtensionBuild(): void {
     return;
   }
   try {
-    execFileSync(process.execPath, [script], { stdio: "inherit" });
+    execFileSync(process.execPath, ["scripts/build-extension.js"], { stdio: "inherit" });
   } finally {
     unlinkSync(lock);
   }

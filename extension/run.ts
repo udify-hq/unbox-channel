@@ -3,6 +3,7 @@
  * The extension's transcript path is the background tab, not the CLI's Chrome reader.
  */
 import { readFileSync } from "node:fs";
+import { withoutOrgLinks } from "../src/report/unlock.ts";
 import { runBreakdownCommand, type BreakdownRunInput } from "../src/breakdown-run.ts";
 import type { BreakdownTranscriptRead } from "../src/ingest/transcripts.ts";
 import { NO_BUTTON } from "../src/ingest/transcripts.ts";
@@ -27,6 +28,8 @@ export interface ExtensionRunInput {
   isCurrent?: () => boolean;
   tabs?: TabApi;
   imageFetcher?: BreakdownRunInput["imageFetcher"];
+  /** The parity test passes the no-button reader. The panel omits it and uses the background tab. */
+  openBrowser?: BreakdownRunInput["openBrowser"];
 }
 
 export interface ExtensionRunResult {
@@ -79,6 +82,8 @@ export async function runExtensionBreakdown(input: ExtensionRunInput): Promise<E
     ...(input.frames !== undefined ? { frames: input.frames } : {}),
     ...(input.comments !== undefined ? { comments: input.comments } : {}),
     ...(input.fetchCache !== undefined ? { fetchCache: input.fetchCache } : {}),
+    ...(input.openBrowser ? { openBrowser: input.openBrowser } : {}),
+    orgLinks: false,
     ...(fetchTranscript ? { fetchTranscript } : {}),
     onProgress: (line) => {
       progress(line);
@@ -102,9 +107,9 @@ export async function runExtensionBreakdown(input: ExtensionRunInput): Promise<E
     stdout: run.stdout,
     stderr: run.stderr,
     reportPath: run.reportPath,
-    html: readFileSync(run.reportPath, "utf8"),
-    markdown: run.stdout,
-    ...(jsonPath ? { json: readFileSync(jsonPath, "utf8") } : {}),
+    html: withoutOrgLinks(readFileSync(run.reportPath, "utf8")),
+    markdown: withoutOrgLinks(run.stdout),
+    ...(jsonPath ? { json: withoutOrgLinks(readFileSync(jsonPath, "utf8")) } : {}),
   };
 }
 
