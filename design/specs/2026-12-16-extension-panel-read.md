@@ -23,14 +23,16 @@ The second-channel sentence already runs when `refs` has two entries, and it run
 
 Read for reference only, and do not push or comment there: [udify-hq/unslop-channel](https://github.com/udify-hq/unslop-channel), `extension/check-options.ts`, `extension/panel.ts`, `extension/paced-fetch.ts`, `extension/relay-fetch.ts`, `extension/page-relay.ts`, `extension/page-relay-core.ts`, `extension/channel-ref.ts`, and `src/ingest/youtube.ts`.
 
-Unslop keeps the same stand-in rule: a passed fetcher means the extra reads are opt-in, so an old test stub is not asked for pages it does not know. The panel is not a stub. `channelFetchOptions` passes the production fetcher (`pacedFetch`) and sets `history`, `frames`, `comments`, and `cache` to true, plus an image fetcher that reads only YouTube's image hosts and sends no cookies. That is how a production fetch is told apart from a test fetcher. This issue copies that opt-in. It does not change the stand-in rule, and it does not edit `src/ingest/youtube.ts`.
+Unslop keeps the same stand-in rule: a passed fetcher means the extra reads are opt-in, so an old test stub is not asked for pages it does not know. The panel is not a stub. `channelFetchOptions` passes the production fetcher (`pacedFetch`) and sets `history`, `frames`, `comments`, and `cache` to true on `FetchOptions`, plus an image fetcher that reads only YouTube's image hosts and sends no cookies. That is how a production fetch is told apart from a test fetcher. This issue copies that opt-in. It does not change the stand-in rule, and it does not edit `src/ingest/youtube.ts`.
+
+Unbox already has `BreakdownRunInput.cache`. That field means the transcript cache and the frame cache (`src/breakdown-run.ts`). The panel already sets it, and `snapshotBreakdownInput` sets it to false. It is not `FetchOptions.cache`. The opt-in uses a new optional field, `fetchCache`, which is the only value forwarded to `fetchChannel`'s `cache`. The existing `cache` field is not forwarded.
 
 Unslop's `channel-ref.ts` takes one candidate from a page path. Unbox's panel also lets the creator type a channel. The CLI already receives each typed channel as its own argument. The panel will split the typed field on whitespace into that same list. Two entries then hit the sentence the run already prints. The page relay, the pace, and the image fetcher stay as they are.
 
 ## Behaviour
 
-- A panel run passes the routed fetcher and sets `history: true`, `frames: true`, `comments: true`, and `cache: true` on the `fetchChannel` call the breakdown already makes. The image fetcher stays the one the panel already passes.
-- Those flags are forwarded only when the caller sets them. A caller that passes a fetcher and omits the flags is still a stand-in. The CLI omits both the fetcher and the flags, so a CLI run is unchanged.
+- A panel run passes the routed fetcher and sets `history: true`, `frames: true`, `comments: true`, and `fetchCache: true` on the `fetchChannel` call the breakdown already makes. `fetchCache` is forwarded as `fetchChannel`'s `cache`. The image fetcher stays the one the panel already passes. The panel's existing `cache` flag stays the transcript and frame cache, and is not that opt-in.
+- `history`, `frames`, `comments`, and `fetchCache` are forwarded only when the caller sets them. A caller that passes a fetcher and omits those four is still a stand-in, including when it sets the existing `cache` field to true or to false. The CLI does not pass a fetcher and does not pass `fetchCache`, so a CLI run is unchanged. A run that sets `cache: false` does not, through this change, turn off the upload-history cache inside `fetchChannel`.
 - With the flags set, the page fetcher is asked for the same public pages as the CLI's no-key breakdown: the channel page when the ref needs it, `https://www.youtube.com/feeds/videos.xml?channel_id=…`, the uploads playlist `https://www.youtube.com/playlist?list=UU…`, continuation POSTs to `/youtubei/v1/browse` and `/youtubei/v1/next` when a page asks for them, watch pages, storyboard sheets, and the first comment page. Thumbnails stay on the image fetcher. Once the uploads playlist is merged, the snapshot source is `public-pages`, not `rss`.
 - Continuation POSTs still go through the page relay. Other requests stay direct, 500 ms apart, with no cookies and no retry. A refusal still stops the run with the sentence the breakdown already prints.
 - Transcripts stay the background-tab reader. The page fetcher is not asked to download a transcript. For a selected video, the tab reader is still asked.
@@ -39,6 +41,7 @@ Unslop's `channel-ref.ts` takes one candidate from a page path. Unbox's panel al
 ## What this must not produce
 
 - A change to `standIn = opts.fetcher !== undefined`, or a test stub that is suddenly asked for the uploads playlist, watch pages, frames, or comments.
+- Forwarding the existing `cache` field into `fetchChannel`. That field stays the transcript cache and the frame cache.
 - A second sentence for two channels. The PRD sentence is the one above.
 - A split on commas, or a split of one URL into more than one ref.
 - A new signal, a new threshold, or an edit to `src/explain.ts` or `src/config.ts`.
@@ -50,11 +53,11 @@ Unslop's `channel-ref.ts` takes one candidate from a page path. Unbox's panel al
 
 | File | Change |
 |---|---|
-| `extension/check-options.ts` | New. `panelFetchOptions` returns the routed fetcher, the panel image fetcher, and `history`, `frames`, `comments`, and `cache` set to true. |
+| `extension/check-options.ts` | New. `panelFetchOptions` returns the routed fetcher, the panel image fetcher, and `history`, `frames`, `comments`, and `fetchCache` set to true. It does not set the existing `cache` field. |
 | `extension/channel-ref.ts` | `panelChannelRefs` splits a typed field on whitespace. |
-| `extension/panel.ts` | The submit path uses those two functions. It no longer sends the whole field as one ref, and it no longer passes a bare fetcher. |
-| `extension/run.ts` | Forwards `history`, `frames`, `comments`, and the fetch `cache` flag when the caller set them. |
-| `src/breakdown-run.ts` | Passes those four through to the existing `fetchChannel` call. Omitted flags are not passed, so today's stand-in behaviour stays. This is a pass-through of flags `FetchOptions` already has. It does not change a computation. |
+| `extension/panel.ts` | The submit path uses those two functions. It no longer sends the whole field as one ref, and it no longer passes a bare fetcher. The existing `cache: true` on the run stays. |
+| `extension/run.ts` | Forwards `history`, `frames`, `comments`, and `fetchCache` when the caller set them. It does not forward `cache` to `fetchChannel`. |
+| `src/breakdown-run.ts` | Adds optional `fetchCache`. Passes `history`, `frames`, `comments`, and `fetchCache` through to the existing `fetchChannel` call, and only when set. `fetchCache` is passed as that call's `cache`. The existing `cache` field is not passed. Omitted flags leave today's stand-in behaviour. This is a pass-through. It does not change a computation. |
 | `test/extension-panel-read.test.ts` | The tests in the plan. New file. |
 | `docs/PRD.md` | Already updated in this pull request, under R12 Input and Reads. |
 
@@ -67,6 +70,6 @@ On fictional fixtures only. No network. The plan names each test, the fixture, a
 ## Decisions closed
 
 1. The stand-in rule stays. The panel opts in, as unslop's `channelFetchOptions` does. `src/ingest/youtube.ts` is not edited.
-2. The four flags are `history`, `frames`, `comments`, and `cache`, all true for the panel. Unbox has no `about` flag, so none is added.
+2. The four flags are `history`, `frames`, `comments`, and `fetchCache`, all true for the panel. `fetchCache` is a new field. It is `FetchOptions.cache`. It is not the existing `cache` field, which stays the transcript cache and the frame cache. Unbox has no `about` flag, so none is added.
 3. The typed field splits on whitespace only. Two or more pieces use the sentence the run already prints, and nothing is read.
 4. Transcripts stay the tab reader. `src/explain.ts` and `src/config.ts` are not touched.

@@ -10,17 +10,17 @@ Channel ids in the tests are fictional and match `UC` plus 22 characters, for ex
 
 Fixture: one fictional channel id. The fetcher records each URL and returns a short Atom feed of three long-form videos for `feeds/videos.xml`, and an empty page for anything else. No `history`, `frames`, or `comments` flag is passed. `cache` is not passed.
 
-Test: `test/extension-panel-read.test.ts`, through `runExtensionBreakdown` with that fetcher and `refs: [id]`. The recorded URLs include `feeds/videos.xml`. They do not include `playlist?list=UU`, `youtubei/v1/browse`, `youtubei/v1/next`, `/watch?`, or a comment request. This is the case that must stay quiet. It passes on today's code and fails if the stand-in rule is removed.
+Test: `test/extension-panel-read.test.ts`, through `runExtensionBreakdown` with that fetcher and `refs: [id]`. The recorded URLs include `feeds/videos.xml`. They do not include `playlist?list=UU`, `youtubei/v1/browse`, `youtubei/v1/next`, `/watch?`, or a comment request. The same fetcher is then called with `cache: true`, and again with `cache: false`, still without `history`, `frames`, `comments`, or `fetchCache`. Those two calls also omit the playlist, browse, next, watch, and comment URLs. The existing `cache` field does not turn the extra reads on. This is the case that must stay quiet. All three calls pass on today's code, because `cache` is not sent to `fetchChannel`. They fail if an implementation forwards that field and a `cache: true` stand-in starts the extra reads.
 
-Files if it fails: none. The stand-in rule in `src/ingest/youtube.ts` stays.
+Files if it fails: none for the omitted-flag call. The stand-in rule in `src/ingest/youtube.ts` stays. If a `cache: true` or `cache: false` call requests the playlist, `src/breakdown-run.ts` is forwarding the existing `cache` field and that forward is removed.
 
 ## 2. The panel options ask for the uploads playlist
 
-Fixture: the same recording fetcher. `panelFetchOptions` does not exist yet, so the test fails on the import. The options it will return set `history`, `frames`, `comments`, and `cache` to true and carry the recording fetcher as `fetcher`.
+Fixture: the same recording fetcher. `panelFetchOptions` does not exist yet, so the test fails on the import. The options it will return set `history`, `frames`, `comments`, and `fetchCache` to true and carry the recording fetcher as `fetcher`. They do not set the existing `cache` field. `fetchCache` is a new optional field on the breakdown run input. It is passed to `fetchChannel` as `cache`. The existing `cache` field is not.
 
-Test: `test/extension-panel-read.test.ts`. `runExtensionBreakdown` is called with those options and one ref. The recorded URLs include `https://www.youtube.com/playlist?list=UU` plus the channel id without the `UC` prefix. The feed URL is still requested. A second call with the same fetcher and without the four flags does not request the playlist, which is step 1 again.
+Test: `test/extension-panel-read.test.ts`. `runExtensionBreakdown` is called with those options and one ref. The recorded URLs include `https://www.youtube.com/playlist?list=UU` plus the channel id without the `UC` prefix. The feed URL is still requested. A second call with the same fetcher and without the four flags does not request the playlist, which is step 1 again. A third call sets only `cache: true` and the fetcher, and does not request the playlist.
 
-Files if it fails: `extension/check-options.ts` (new), `extension/run.ts`, `src/breakdown-run.ts` (pass the four flags through to the existing `fetchChannel` call only when set).
+Files if it fails: `extension/check-options.ts` (new), `extension/run.ts`, `src/breakdown-run.ts` (pass `history`, `frames`, `comments`, and `fetchCache` through to the existing `fetchChannel` call only when set; pass `fetchCache` as that call's `cache`).
 
 ## 3. Watch pages, comments, and frames follow when the pages name them
 
