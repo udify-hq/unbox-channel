@@ -4,8 +4,8 @@
  */
 import { API_KEY_STORAGE_KEY, readApiKey, SAVED_REPORT_KEY } from "./api-key.ts";
 import { activeTabUrl, extensionApi, onActiveTabChange, type ExtensionApi } from "./browser.ts";
-import { extractChannelRef } from "./channel-ref.ts";
-import { createRoutedFetch } from "./paced-fetch.ts";
+import { extractChannelRef, panelChannelRefs } from "./channel-ref.ts";
+import { panelFetchOptions } from "./check-options.ts";
 import { runGuard } from "./run-guard.ts";
 import { runExtensionBreakdown } from "./run.ts";
 import { cacheWriter, clearExtensionData, fillCacheMap, installMemoryCache } from "./storage-cache.ts";
@@ -135,20 +135,11 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       fillCacheMap(store, all);
       installMemoryCache(store, writer.persist);
       const result = await runExtensionBreakdown({
-        refs: [channel],
-        fetcher: createRoutedFetch(),
+        refs: panelChannelRefs(channel),
+        ...panelFetchOptions(),
         ...(readApiKey(all) ? { apiKey: readApiKey(all) } : {}),
         lang: "en",
         cache: true,
-        imageFetcher: async (url) => {
-          try {
-            const res = await fetch(url, { credentials: "omit" });
-            if (!res.ok) return null;
-            return new Uint8Array(await res.arrayBuffer());
-          } catch {
-            return null;
-          }
-        },
         isCurrent: current,
         tabs: api,
         onProgress: (line) => {

@@ -77,8 +77,16 @@ export interface BreakdownRunInput {
   /** Labels and keep flags are caller input. The command does not invent them, and the CLI does not take a flag for them. */
   labels?: BreakdownLabels;
   keepFlags?: readonly BreakdownKeepFlag[];
-  /** False skips the transcript cache and the frame cache. The breakdown JSON is still written. */
+  /** False skips the transcript cache and the frame cache. The breakdown JSON is still written. Not forwarded to fetchChannel. */
   cache?: boolean;
+  /**
+   * Opt in to the extra public-page reads when a fetcher is passed. Omitted, a passed fetcher stays a stand-in.
+   * fetchCache is fetchChannel's cache. It is not `cache`.
+   */
+  history?: boolean;
+  frames?: boolean;
+  comments?: boolean;
+  fetchCache?: boolean;
   /**
    * When this returns false, the run stops opening further reads and does not write its report.
    * The CLI does not set it. The extension sets it so Clear data cannot be undone by a run already going.
@@ -288,6 +296,10 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
         ...(input.fetcher ? { fetcher: input.fetcher } : {}),
         ...(input.imageFetcher !== undefined ? { imageFetcher: input.imageFetcher } : {}),
         ...(input.now !== undefined ? { now: input.now } : {}),
+        ...(input.history !== undefined ? { history: input.history } : {}),
+        ...(input.frames !== undefined ? { frames: input.frames } : {}),
+        ...(input.comments !== undefined ? { comments: input.comments } : {}),
+        ...(input.fetchCache !== undefined ? { cache: input.fetchCache } : {}),
       });
     } catch (err) {
       if (err instanceof Refused) return fail(`YouTube stopped answering (${err.message}). Nothing was retried.\n`);
