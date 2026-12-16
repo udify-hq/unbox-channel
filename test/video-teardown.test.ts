@@ -204,10 +204,10 @@ test("5. quotes are selectQuotes' quotes, and a position survives the cap", () =
     ],
   });
   assert.deepEqual(result.quotes, expected);
-  assert.equal(result.quotes.length, 1);
-  assert.equal(result.quotes[0]?.text, S1);
-  assert.equal(result.quotes[0]?.startSeconds, 0);
-  assert.equal(JSON.stringify(result).includes("narrator"), false);
+  assert.equal(result.quotes.find((quote) => quote.role === "hook")?.text, S1);
+  assert.equal(result.quotes.find((quote) => quote.role === "hook")?.startSeconds, 0);
+  assert.equal(result.quotes.some((quote) => quote.text === S3), true);
+  assert.equal(hasKey(result, "transcript"), false);
   assert.equal(beatOf(result, "body")?.share, 40 / 120);
   assert.equal(beatOf(result, "ending")?.share, 90 / 120);
 
@@ -418,6 +418,28 @@ test("11. an opening technique cannot carry five tokens of the transcript", () =
   assert.equal(absent.openingTechnique, undefined);
 });
 
+test("a 26-word hook sentence is quoted whole, and the teardown does not apply a second cap", () => {
+  const sentence = "Monday brings one blue kettle that whistles at noon while the quiet street stays empty and the little corner shop stays fully shut today indeed now.";
+  const rest = "Then the shop opens its door.";
+  assert.equal(words(sentence).length, 26);
+  const result = buildVideoTeardown({
+    videoId: VIDEO,
+    durationSeconds: 120,
+    transcript: `${sentence} ${rest}`,
+    segments: [
+      { startSeconds: 4, text: "Monday brings one blue kettle" },
+      { startSeconds: 40, text: "that whistles at noon while the quiet street stays empty and the little corner shop stays fully shut today indeed now." },
+      { startSeconds: 48, text: rest },
+    ],
+  });
+  assert.equal(result.quotes[0]?.role, "hook");
+  assert.equal(result.quotes[0]?.text, sentence);
+  assert.equal(result.quotes[0]?.startSeconds, 4);
+  assert.equal(result.quotes.some((quote) => quote.text === rest), false);
+  const source = readFileSync(new URL("../src/signals/video-teardown.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /QUOTE_CAP/);
+});
+
 test("12. breakdown quotes stay empty, and the video command does not write a breakdown file", async () => {
   const video = { id: VIDEO, title: TITLE, durationSeconds: 600, views: 10, publishedAt: "2026-05-01T00:00:00.000Z" };
   const snapshot: ChannelSnapshot = {
@@ -474,7 +496,7 @@ test("13. wording stays inside the rules, and description and frames stay out", 
   assert.match(markdown, /10\.0%/);
   assert.match(markdown, /33\.3%/);
   assert.match(markdown, /75\.0%/);
-  assert.equal(markdown.includes("narrator"), false);
+  assert.equal(markdown.split(S3).length - 1, 1);
   assert.doesNotMatch(markdown, /youtube\.com|watch\?v=/);
 });
 
@@ -653,9 +675,10 @@ test("the video command reads a fictional fixture and does not call YouTube", as
     const body = JSON.parse(cli.stdout) as VideoTeardown;
     assert.equal(body.hook?.words, 16);
     assert.equal(body.hook?.mainQuestionSeconds, 12);
-    assert.equal(body.quotes[0]?.text, S1);
+    assert.equal(body.quotes.find((quote) => quote.role === "hook")?.text, S1);
+    assert.equal(body.quotes.some((quote) => quote.text === S3), true);
     assert.equal(body.medians?.hookWords, 14);
-    assert.equal(cli.stdout.includes("narrator"), false);
+    assert.equal(cli.stdout.includes(S3), true);
     const saved = readFileSync(join(dir, "video-teardowns", CHANNEL, `${VIDEO}.json`), "utf8");
     assert.equal(saved.includes("narrator"), false);
     assert.equal(saved.includes("blue kettle whistles at noon"), false);

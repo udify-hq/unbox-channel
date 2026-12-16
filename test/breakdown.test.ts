@@ -154,7 +154,8 @@ test("config and explain record the floor, the cuts, empty quotes, and that the 
   assert.match(text, /provisional/);
   assert.match(text, /5-word/);
   assert.match(text, /stopwords/);
-  assert.match(text, /Breakdown quotes stay empty until a caller attaches one/);
+  assert.match(text, /not a line to reuse/);
+  assert.doesNotMatch(text, /Breakdown quotes stay empty/);
   assert.match(text, /does not read/);
   assert.match(text, /does not call a model/);
   assert.match(text, /policy section/);
@@ -477,6 +478,94 @@ test("quotes stay empty and the five-token window is absent from the markdown, t
     assert.equal(hasKey(parsed, "segments"), false);
     quotesEmpty(parsed);
     assert.equal(runResult.stdout.includes(PHRASE), false);
+  });
+});
+
+test("a Keep line carries the hook sentence, and a Change line and a What not to copy line do not", async () => {
+  const sentence = "Monday brings one blue kettle that whistles at noon while the quiet street stays empty and the little corner shop stays fully shut today indeed now.";
+  const rest = "Then the shop opens its door.";
+  const videos = Array.from({ length: 6 }, (_, index) => video(index + 1));
+  const ids = videos.map((item) => item.id);
+  const inputs: BreakdownVideoInput[] = videos.map((item, index) => {
+    if (index === 0) {
+      return {
+        videoId: item.id,
+        segments: [
+          { startSeconds: 4, text: "Monday brings one blue kettle" },
+          { startSeconds: 40, text: "that whistles at noon while the quiet street stays empty and the little corner shop stays fully shut today indeed now." },
+          { startSeconds: 48, text: rest },
+        ],
+      };
+    }
+    if (index < 3) return { videoId: item.id, text: `${PHRASE} ${filler(item.id, 20)}` };
+    return { videoId: item.id, text: filler(item.id, 24) };
+  });
+  const values = Object.fromEntries(ids.map((id) => [id, true]));
+  const keepFlags = [{ name: "questionEarly", text: "Main question early", kind: "measured" as const, values, hook: true as const }];
+  const labels = { beatOrder: Object.fromEntries(ids.slice(0, 3).map((id) => [id, "question then turn"])) };
+  const result = run(videos, { videos: inputs, keepFlags, labels });
+  const keep = findId(result, "keep:questionEarly");
+  assert.ok(keep);
+  assert.equal(keep.seen, 6);
+  assert.equal(keep.of, 6);
+  assert.equal(keep.recurrence, "high");
+  assert.equal(keep.quotes.length, 1);
+  assert.equal(keep.quotes[0]?.text, sentence);
+  assert.equal(keep.quotes[0]?.role, "hook");
+  assert.equal(keep.quotes[0]?.videoId, ids[0]);
+  assert.equal(keep.quotes[0]?.startSeconds, 4);
+  assert.equal(keep.text.includes(sentence), false);
+  assert.doesNotMatch(keep.text, /reuse/);
+  const markdown = renderBreakdownParts(result);
+  assert.equal(markdown.split(sentence).length - 1, 1);
+  assert.match(markdown, new RegExp(`${ids[0]} at 4s`));
+  assert.equal(markdown.includes(rest), false);
+  const change = result.change.find((line) => line.id.startsWith("script-skeleton-"));
+  assert.ok(change);
+  assert.deepEqual(change.quotes, []);
+  const leave = findId(result, "catchphrase-1");
+  assert.ok(leave);
+  assert.deepEqual(leave.quotes, []);
+  assert.equal(leave.text.includes(PHRASE), false);
+  assert.equal(markdown.includes(PHRASE), false);
+  assert.equal(JSON.stringify(result).includes(rest), false);
+
+  await withCache(async () => {
+    const runResult = await runBreakdownCommand({
+      files: [],
+      refs: [],
+      drop: [],
+      add: [],
+      confirm: false,
+      snapshot: snap(videos),
+      now: NOW,
+      keepFlags,
+      labels,
+      fetchTranscript: async (item) => {
+        const input = inputs.find((entry) => entry.videoId === item.id);
+        if (input && "segments" in input) return { kind: "segments", segments: input.segments };
+        if (input && "text" in input) return { kind: "text", text: input.text };
+        return { kind: "status", status: "no captions" };
+      },
+      imageFetcher: null,
+    });
+    assert.equal(runResult.status, 0, runResult.stderr);
+    assert.equal(runResult.stdout.split(sentence).length - 1, 1);
+    assert.match(runResult.stdout, new RegExp(`${ids[0]} at 4s`));
+    assert.equal(runResult.stdout.includes(rest), false);
+    assert.match(runResult.stdout, /Direction: an agent writes this sentence\. This command does not\./);
+    const reportLine = runResult.stderr.split("\n").find((line) => line.startsWith("Report: "));
+    assert.ok(reportLine);
+    const html = readFileSync(reportLine.slice("Report: ".length), "utf8");
+    assert.equal(html.includes(sentence), true);
+    assert.match(html, new RegExp(`href="https://www.youtube.com/watch\\?v=${ids[0]}&amp;t=4s"`));
+    assert.match(html, /rel="noopener noreferrer"/);
+    assert.equal(html.includes("<img"), false);
+    assert.equal(html.includes(rest), false);
+    const saved = readFileSync(join(process.env.UNBOX_CACHE_DIR ?? "", "breakdowns", "UCfictional0000000000000.json"), "utf8");
+    assert.equal(saved.includes(sentence), true);
+    assert.equal(saved.includes(rest), false);
+    assert.equal(saved.includes(PHRASE), false);
   });
 });
 

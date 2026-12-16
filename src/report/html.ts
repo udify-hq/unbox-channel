@@ -5,7 +5,7 @@ import type { BreakdownResult } from "../signals/breakdown.ts";
 import { renderNextVideoIdeas, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { outperformerLabel, type ChannelTeardown, type VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
-import { leadWithCount, type Figure, type Report, type ReportLine } from "./build.ts";
+import { leadWithCount, watchUrl, type Figure, type Report, type ReportLine } from "./build.ts";
 import { reportedTrait, TEMPLATES_VI } from "./headline.ts";
 import { timelineSvg } from "./timeline-svg.ts";
 import { unlockVi, type NotMeasuredCode } from "./unlock.ts";
@@ -90,7 +90,7 @@ function englishWhenMissing(id: string, err: unknown, english: string): string {
   throw err;
 }
 
-function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown): string {
+function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown, quotes: BreakdownResult["keep"][number]["quotes"] = []): string {
   const vi = lang === "vi";
   let text = l.text;
   let note = l.note;
@@ -110,10 +110,11 @@ function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown)
   }
   const count = l.count ? `${dots(l.count, cls)} <b>${l.count[0]} ${vi ? "trên" : "of"} ${l.count[1]}</b>${note ? ` <span class="note">${esc(note)}</span>` : ""}` : "";
   const mark = OUTPERFORMER.provisional ? "outperformer (provisional)" : "outperformer";
+  const quoted = quotes.map((quote) => `<li>${esc(quote.text)} ${link(watchUrl(quote.videoId, quote.startSeconds), esc(`at ${quote.startSeconds}s`))}</li>`).join("");
   const evidence =
     l.evidence
       .map((e) => `<li>${link(e.url, esc(e.title))}${e.ratio !== undefined ? ` · ${e.ratio.toFixed(1)}×${e.outperformer ? ` · ${mark}` : ""}` : ""}</li>`)
-      .join("") + (l.more ? `<li>${vi ? "và còn" : "and"} ${l.more} ${vi ? "nữa" : "more"}</li>` : "");
+      .join("") + quoted + (l.more ? `<li>${vi ? "và còn" : "and"} ${l.more} ${vi ? "nữa" : "more"}</li>` : "");
   const tag = l.kind === "judgment" ? ` <span class="tag">${vi ? "nhận định" : "judgment"}</span>` : "";
   return `<details class="line"><summary><span class="text">${esc(text)}</span>${tag}<br>${count}</summary><ul class="evidence">${evidence}</ul></details>`;
 }
@@ -506,7 +507,8 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const meta = vi
     ? `Unbox · mổ xẻ kênh · ${esc(r.channel.title)} · ${r.videos} video dài${r.readDate ? ` · đọc ${esc(r.readDate)}` : ""}`
     : `Unbox channel breakdown · ${esc(r.channel.title)} · ${r.videos} long-form videos${r.readDate ? ` · read ${esc(r.readDate)}` : ""}`;
-  const keepBody = r.keep.length ? r.keep.map((l) => line(l, "keep", lang, r.teardown)).join("") : `<p class="empty">${vi ? EMPTY_VI.keep : "No clear pattern among top videos yet."}</p>`;
+  const quoteById = new Map((opts.nextVideoIdeas?.breakdown.keep ?? []).map((item) => [item.id, item.quotes]));
+  const keepBody = r.keep.length ? r.keep.map((l) => line(l, "keep", lang, r.teardown, quoteById.get(l.id) ?? [])).join("") : `<p class="empty">${vi ? EMPTY_VI.keep : "No clear pattern among top videos yet."}</p>`;
   const changeBody = r.change.length ? r.change.map((l) => line(l, "change", lang, r.teardown)).join("") : `<p class="empty">${vi ? EMPTY_VI.change : "Nothing found that would make your channel look like this one, in what this version measures."}</p>`;
   const nextBody = r.next.length
     ? r.next.map((n) => `<p>${esc(vi ? nextVi(n.text, r) : n.text)}</p>${n.command ? `<code>${esc(n.command)}</code>` : ""}`).join("")

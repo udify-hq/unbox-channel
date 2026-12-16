@@ -33,17 +33,6 @@ export const BREAKDOWN_LINES = {
 } as const;
 
 /**
- * Short evidence quotes (principle 8; spec: design/specs/2026-12-08-quote-cap.md).
- * These are the principle 8 cap, not a calibrated threshold.
- * Changing a number is a new spec, not a calibration run.
- */
-export const QUOTE_CAP = {
-  maxWords: 25,
-  maxQuotes: 5,
-  maxShare: 0.10,
-} as const;
-
-/**
  * Video teardown (R4; spec: design/specs/2026-12-09-video-teardown.md).
  * hookSeconds is the first 30 seconds R4 states. minCompared is section 9's floor of 5 other videos.
  * Neither is a calibrated threshold. provisional is not set.
@@ -91,7 +80,7 @@ export const TOP_VS_REST = { minTop: 3, minRest: 10, minTopWithTrait: 3, minDiff
  * The comparison thresholds stay in TOP_VS_REST. This call passes minRest below.
  * The keyword share stays TOPICS.maxShare. A name is not a threshold.
  */
-export const COMMENT_THEMES = { minComments: 20, minTop: 3, minRest: 5, minSharedComments: 2, minVideos: 2, maxExcerptWords: 10, maxExcerpts: 2 } as const;
+export const COMMENT_THEMES = { minComments: 20, minTop: 3, minRest: 5, minSharedComments: 2, minVideos: 2 } as const;
 
 /** Length (same spec, Part 2): periods are quarters when at least 80% of videos are dated, else blocks of 10 by upload order. */
 export const LENGTH = { minVideos: 10, datedShareForQuarters: 0.8, blockSize: 10, minPerPeriod: 3 } as const;

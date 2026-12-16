@@ -52,13 +52,6 @@ const section = (md: string): string => {
   return md.slice(start, next === -1 ? undefined : next);
 };
 
-const grams = (text: string, n: number): string[] => {
-  const tokens = words(text);
-  const out: string[] = [];
-  for (let i = 0; i + n <= tokens.length; i++) out.push(tokens.slice(i, i + n).join(" "));
-  return out;
-};
-
 const authorPayload = (body: string) => ({
   frameworkUpdates: {
     entityBatchUpdate: {
@@ -87,8 +80,8 @@ test("explain lists comment-themes after top-vs-rest and prints the floors", () 
   assert.equal(COMMENT_THEMES.minRest, 5);
   assert.equal(COMMENT_THEMES.minSharedComments, 2);
   assert.equal(COMMENT_THEMES.minVideos, 2);
-  assert.equal(COMMENT_THEMES.maxExcerptWords, 10);
-  assert.equal(COMMENT_THEMES.maxExcerpts, 2);
+  assert.equal("maxExcerptWords" in COMMENT_THEMES, false);
+  assert.equal("maxExcerpts" in COMMENT_THEMES, false);
   assert.equal(TOP_VS_REST.minRest, 10);
   assert.equal(TOPICS.maxShare, 0.4);
   const text = EXPLAIN["comment-themes"];
@@ -99,6 +92,9 @@ test("explain lists comment-themes after top-vs-rest and prints the floors", () 
   assert.match(text, new RegExp(String(COMMENT_THEMES.minComments)));
   assert.match(text, new RegExp(`${COMMENT_THEMES.minTop} top videos and ${COMMENT_THEMES.minRest} others`));
   assert.match(text, /40%/);
+  assert.match(text, /1 to 10 words/);
+  assert.doesNotMatch(text, /at most 10 words/);
+  assert.doesNotMatch(text, /up to 2/);
 });
 
 test("below the minimum: 19 comments and turned-off comments do not count, and no excerpt is printed", () => {
@@ -169,7 +165,7 @@ test("quiet: a shared keyword about as common in both groups is not reported", (
   assert.doesNotMatch(lines, /Unbox estimate/);
 });
 
-test("one theme is more common among top videos, with at most two excerpts of at most ten words", () => {
+test("one theme is more common among top videos, and every kept comment contributes its sentence", () => {
   const parsed = parseComments(authorPayload(LONG), 20);
   assert.deepEqual(parsed, [LONG]);
   assert.equal(parsed.some((comment) => comment.includes("Fictional Author")), false);
@@ -202,16 +198,13 @@ test("one theme is more common among top videos, with at most two excerpts of at
   assert.equal(kettle.differencePoints, 94.1);
   assert.equal(kettle.p, 0.003996003996003996);
   assert.equal(kettle.name, undefined);
-  assert.equal(kettle.excerpts.length, 2);
-  assert.deepEqual(
-    kettle.excerpts.map((excerpt) => excerpt.videoId),
-    ["fict0000010", "fict0000011"],
-  );
+  assert.equal(kettle.excerpts.length, 14);
   assert.equal(kettle.excerpts[0]!.title, "Fictional tape 10");
-  assert.equal(kettle.excerpts[1]!.title, "Fictional tape 11");
-  assert.equal(kettle.excerpts[0]!.text, "kettle alpha bravo charlie delta echo foxtrot golf hotel india");
-  assert.equal(kettle.excerpts[1]!.text, "kettle");
-  assert.ok(kettle.excerpts.every((excerpt) => words(excerpt.text).length <= COMMENT_THEMES.maxExcerptWords));
+  assert.equal(kettle.excerpts[0]!.videoId, "fict0000010");
+  assert.equal(kettle.excerpts[0]!.text, LONG);
+  assert.equal(kettle.excerpts[1]!.text, "the and to make a kettle");
+  assert.ok(kettle.excerpts.every((excerpt) => excerpt.text.includes("kettle")));
+  assert.ok(new Set(kettle.excerpts.map((excerpt) => excerpt.videoId)).size > 2);
   assert.equal(part.tried, 1);
   assert.equal(part.shuffles, 1000);
   assert.equal(part.themes.some((theme) => theme.keyword === "alpha"), false);
@@ -224,8 +217,9 @@ test("one theme is more common among top videos, with at most two excerpts of at
   const limitsAt = md.indexOf("## Limits");
   assert.ok(topAt < themeAt && themeAt < limitsAt);
   assert.match(lines, /- kettle: 14 comments on 4 videos\. 3 of 3 top videos vs 1 of 17 others · more common among top videos \(provisional\)\./);
-  assert.match(lines, /Excerpt: "kettle alpha bravo charlie delta echo foxtrot golf hotel india" — Fictional tape 10 \(fict0000010\)/);
-  assert.match(lines, /Excerpt: "kettle" — Fictional tape 11 \(fict0000011\)/);
+  assert.match(lines, new RegExp(`Excerpt: "${LONG}" — Fictional tape 10 \\(fict0000010\\)`));
+  assert.match(lines, /Excerpt: "the and to make a kettle" — Fictional tape 11 \(fict0000011\)/);
+  assert.ok((lines.match(/Excerpt:/g) ?? []).length > 2);
   assert.match(lines, /1 themes tried, 1 more common among top videos \(significance corrected for 1 tries, 1,000 shuffles\)\./);
   assert.doesNotMatch(lines, /\(judgment\)/);
   assert.doesNotMatch(lines, /viral score|revenue|audience wants|clone|guaranteed|secret|formula/i);
@@ -233,13 +227,9 @@ test("one theme is more common among top videos, with at most two excerpts of at
   const json = JSON.stringify(teardown);
   assert.equal(json.includes('"comments":['), false);
   assert.equal(json.includes("Fictional Author"), false);
-  assert.equal(json.includes(LONG), false);
+  assert.equal(json.includes(LONG), true);
   assert.equal(md.includes("Fictional Author"), false);
-  assert.equal(md.includes(LONG), false);
-  for (const gram of grams(LONG, 11)) {
-    assert.equal(md.includes(gram), false, gram);
-    assert.equal(json.includes(gram), false, gram);
-  }
+  assert.equal(md.includes(LONG), true);
 
   const bare = teardownChannel(
     { ...snapshot, videos: snapshot.videos.map(({ comments: _comments, ...video }) => video) },
@@ -599,6 +589,50 @@ const reportedKettle = (): ChannelSnapshot => {
   };
 };
 
+test("the excerpt is the sentence that carries the theme, and an identifier inside it is shown as @…", () => {
+  const second = "kettle alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november";
+  assert.equal(words(second).length, 15);
+  const themeSentence = `${second}.`;
+  const marked = "The opening stays unread. Ask @someone at https://www.youtube.com/@someone about the kettle later today please.";
+  const watch = "The opening stays unread. The kettle is at https://www.youtube.com/watch?v=abcdefghijk today.";
+  const channelUrl = "The opening stays unread. The kettle page is https://youtube.com/channel/UCfictional0000000000000 and http://www.youtube.com/user/someone today.";
+  const planted = "Fictional Author";
+  const snapshot = reportedKettle();
+  const videos = snapshot.videos.map((video) => {
+    const comments = video.comments ? [...video.comments] : undefined;
+    if (!comments) return video;
+    if (video.id === "fict0000010") {
+      comments[0] = `The opening stays unread. ${themeSentence}`;
+      comments[1] = marked;
+    } else if (video.id === "fict0000011") {
+      comments[0] = "Another opening stays unread. The kettle waits on the shelf.";
+      comments[1] = watch;
+    } else if (video.id === "fict0000012") {
+      comments[0] = "A third opening stays unread. A kettle sits by the door.";
+      comments[1] = channelUrl;
+    }
+    return { ...video, comments };
+  });
+  const teardown = teardownChannel({ ...snapshot, videos }, { now: NOW });
+  const kettle = teardown.commentThemes.themes.find((theme) => theme.keyword === "kettle");
+  assert.ok(kettle);
+  const texts = kettle.excerpts.map((excerpt) => excerpt.text);
+  assert.equal(texts.includes(themeSentence), true);
+  assert.equal(texts.includes("The kettle waits on the shelf."), true);
+  assert.equal(texts.includes("A kettle sits by the door."), true);
+  assert.equal(texts.includes("Ask @\u2026 at @\u2026 about the kettle later today please."), true);
+  assert.equal(texts.includes("The kettle is at https://www.youtube.com/watch?v=abcdefghijk today."), true);
+  assert.equal(texts.includes("The kettle page is @\u2026 and @\u2026 today."), true);
+  assert.equal(texts.some((text) => text.includes("@someone")), false);
+  assert.equal(texts.some((text) => text.includes("youtube.com/@")), false);
+  assert.equal(texts.some((text) => text.includes("/channel/")), false);
+  assert.equal(texts.some((text) => text.includes("/user/")), false);
+  assert.equal(texts.some((text) => text.startsWith("The opening")), false);
+  const dumped = `${renderMarkdown(teardown)}\n${JSON.stringify(teardown)}`;
+  assert.equal(dumped.includes(planted), false);
+  assert.equal(dumped.includes("@someone"), false);
+});
+
 test("done-when: 2 top videos and 5 others with 20 comments stay Not measured", () => {
   const snapshot = belowMinimum();
   const part = commentThemes(snapshot, usualLevel(snapshot, NOW));
@@ -645,25 +679,22 @@ test("done-when: a theme that meets section 7 prints the tried count, and a quie
   assert.match(section(renderMarkdown(quietTear)), new RegExp(`${quietTear.commentThemes.tried} tried`));
 });
 
-test("done-when: Markdown and JSON hold at most 10 consecutive comment words, 2 excerpts, and no author name", () => {
+test("done-when: Markdown and JSON hold the theme sentence, every kept comment, and no author name", () => {
   const parsed = parseComments(authorPayload(LONG), 20);
   assert.equal(words(LONG).length, 15);
   assert.equal(parsed.some((comment) => comment.includes("Fictional Author")), false);
   const teardown = teardownChannel(reportedKettle(), { now: NOW });
   const kettle = teardown.commentThemes.themes.find((theme) => theme.keyword === "kettle");
   assert.ok(kettle);
-  assert.ok(kettle.excerpts.length <= 2);
-  assert.ok(kettle.excerpts.length >= 1);
-  assert.ok(kettle.excerpts.every((excerpt) => words(excerpt.text).length <= 10));
+  assert.ok(kettle.excerpts.length > 2);
+  assert.equal(kettle.excerpts.some((excerpt) => excerpt.text === LONG), true);
   const md = renderMarkdown(teardown);
   const json = JSON.stringify(teardown);
   assert.equal(md.includes("Fictional Author"), false);
   assert.equal(json.includes("Fictional Author"), false);
   assert.equal(json.includes('"comments":['), false);
-  for (const gram of grams(LONG, 11)) {
-    assert.equal(md.includes(gram), false, gram);
-    assert.equal(json.includes(gram), false, gram);
-  }
+  assert.equal(md.includes(LONG), true);
+  assert.equal(json.includes(LONG), true);
 });
 
 test("done-when: the channel Markdown has the heading and the teardown JSON has commentThemes", () => {
