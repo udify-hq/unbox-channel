@@ -146,6 +146,11 @@ test("config and explain record the floor, the cuts, empty quotes, and that the 
   assert.equal(BREAKDOWN_LINES.recurrenceMedium, 0.65);
   assert.equal(BREAKDOWN_LINES.recurrenceLow, 0.5);
   assert.equal(BREAKDOWN_LINES.provisional, true);
+  assert.equal(BREAKDOWN_LINES.minSeriesVideos, 3);
+  assert.deepEqual(
+    Object.keys(BREAKDOWN_LINES).sort(),
+    ["minSeriesVideos", "provisional", "readableFloor", "recurrenceHigh", "recurrenceLow", "recurrenceMedium"].sort(),
+  );
   const text = EXPLAIN.breakdown;
   assert.match(text, new RegExp(String(BREAKDOWN_LINES.readableFloor)));
   assert.match(text, /0\.8/);
@@ -158,6 +163,8 @@ test("config and explain record the floor, the cuts, empty quotes, and that the 
   assert.doesNotMatch(text, /Breakdown quotes stay empty/);
   assert.match(text, /does not read/);
   assert.match(text, /does not call a model/);
+  assert.match(text, /at least 3 videos/);
+  assert.doesNotMatch(text, /Series names are not measured/);
   assert.match(text, /policy section/);
   assert.match(text, /evidence level/);
   assert.match(text, /--confirm/);
@@ -188,7 +195,7 @@ test("quiet: ten readable videos and no shared pattern", () => {
   assert.match(markdown, /## What not to copy/);
   assert.match(markdown, /No signature element found\./);
   assert.match(markdown, /Not measured: a trend shared by many channels\. This breakdown is one channel\./);
-  assert.match(markdown, /Not measured: series names\. A named phrase is not defined\./);
+  assert.doesNotMatch(markdown, /A named phrase is not defined/);
   assert.match(markdown, /Not measured: channel name and handle\. This command does not take --mine\./);
   assert.match(markdown, /Not measured: characters, mascots, art style, logo and palette\. No signature labels were supplied\. Visual style does not label them\./);
   assert.doesNotMatch(markdown, /recurrence/);
@@ -799,11 +806,11 @@ test("one channel is not a trend, and a supplied label does not become one", () 
   assert.match(renderBreakdownParts(result), /Not measured: a trend shared by many channels\. This breakdown is one channel\./);
 });
 
-test("series names, the channel name and unlabelled signature visuals are not measured, and a signature is not also a layout", () => {
+test("the channel name and unlabelled signature visuals are not measured, and a signature is not also a layout", () => {
   const videos = Array.from({ length: 6 }, (_, index) => video(index + 1));
   const ids = videos.map((item) => item.id);
   const bare = run(videos, { videos: readableOf(ids) });
-  assert.ok(bare.notMeasured.includes("Not measured: series names. A named phrase is not defined."));
+  assert.equal(bare.notMeasured.some((sentence) => sentence.includes("A named phrase is not defined")), false);
   assert.ok(bare.notMeasured.includes("Not measured: channel name and handle. This command does not take --mine."));
   assert.ok(bare.notMeasured.includes("Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them."));
   assert.equal(bare.notToCopy.some((line) => line.id.startsWith("signature-")), false);
@@ -1245,4 +1252,130 @@ test("the command allows --json, pauses on --confirm, and reads a fictional snap
   const rejected = cli(["breakdown", "--from", file, "--top", "3"]);
   assert.equal(rejected.status, 2);
   assert.match(rejected.stderr, /breakdown takes a channel or --from, and --drop, --add, --more, --confirm, --json, --format, --mine, --lang, --html, --no-open and --agent-labels/);
+});
+
+test("three numbered titles are one series line, and the selection need not include them", () => {
+  const videos = [
+    video(1, { title: "Hidden History #12" }),
+    video(2, { title: "hidden history #4" }),
+    video(3, { title: "HIDDEN HISTORY #7" }),
+    video(4, { title: "Amber lantern anchor 4" }),
+    video(5, { title: "Cedar hinge anchor 5" }),
+  ];
+  const result = run(videos, { videos: [] }, selectionOf(videos, { order: [idOf(4), idOf(5)] }));
+  const line = findId(result, "series-1");
+  assert.ok(line);
+  assert.equal(result.notToCopy.filter((item) => item.id.startsWith("series-")).length, 1);
+  assert.equal(line.part, "not-to-copy");
+  assert.equal(line.seen, 3);
+  assert.equal(line.of, 5);
+  assert.equal(line.ofWhat, "titles");
+  assert.equal(line.text, `Series name "Hidden History", seen in 3 of 5 titles. ${COPIES} Hidden History.`);
+  assert.doesNotMatch(line.text, /#12/);
+  assertPolicy(line, ["Generic or Repetitive Content"], "creators' reports", "measured");
+  assert.deepEqual(
+    line.evidence.map((item) => item.videoId).sort(),
+    [idOf(1), idOf(2), idOf(3)].sort(),
+  );
+  assert.deepEqual(
+    line.evidence.map((item) => item.title).sort(),
+    ["Hidden History #12", "hidden history #4", "HIDDEN HISTORY #7"].sort(),
+  );
+  assert.equal(line.evidence.every((item) => item.startSeconds === undefined), true);
+  const markdown = renderBreakdownParts(result);
+  assert.equal(markdown.split(line.text).length - 1, 1);
+  assert.doesNotMatch(markdown, /A named phrase is not defined/);
+  assert.equal(JSON.stringify(result).includes("Hidden History #12"), true);
+  assert.equal(result.notMeasured.some((sentence) => sentence.includes("series names")), false);
+});
+
+test("a series line counts as a signature element once transcripts are measured", () => {
+  const videos = [
+    video(1, { title: "Hidden History #12" }),
+    video(2, { title: "Hidden History #4" }),
+    video(3, { title: "Hidden History #7" }),
+    ...[4, 5, 6].map((n) => video(n)),
+  ];
+  const ids = videos.map((item) => item.id);
+  const result = run(videos, { videos: readableOf(ids) });
+  assert.equal(result.transcriptsNotMeasured, undefined);
+  assert.ok(findId(result, "series-1"));
+  assert.doesNotMatch(renderBreakdownParts(result), /No signature element found/);
+  assert.doesNotMatch(renderBreakdownParts(result), /A named phrase is not defined/);
+});
+
+test("two numbered titles stay quiet", () => {
+  const videos = [
+    video(1, { title: "Hidden History #12" }),
+    video(2, { title: "Hidden History #4" }),
+    video(4, { title: "Amber lantern anchor 4" }),
+    video(5, { title: "Cedar hinge anchor 5" }),
+  ];
+  const result = run(videos, { videos: [] });
+  assert.equal(result.notToCopy.some((line) => line.id.startsWith("series-")), false);
+  assert.doesNotMatch(renderBreakdownParts(result), /Hidden History/);
+  assert.doesNotMatch(renderBreakdownParts(result), /A named phrase is not defined/);
+});
+
+test("a bracket label in three titles is one series line, and repeated ordinary words are not", () => {
+  const videos = [
+    video(1, { title: "Monday [Deep Dive] kettle" }),
+    video(2, { title: "Tuesday [Deep Dive] valve" }),
+    video(3, { title: "Friday [deep dive] fuse" }),
+    video(4, { title: "Fixing a kettle switch" }),
+    video(5, { title: "Fixing a kettle switch again" }),
+  ];
+  const result = run(videos, { videos: [] });
+  const series = result.notToCopy.filter((line) => line.id.startsWith("series-"));
+  assert.equal(series.length, 1);
+  assert.equal(series[0]?.text, `Series name "[Deep Dive]", seen in 3 of 5 titles. ${COPIES} [Deep Dive].`);
+  assert.doesNotMatch(series[0]?.text ?? "", /Fixing a kettle/);
+});
+
+test("the same numbered stem in three opening lines is one series line, and the rest of the transcript stays out", () => {
+  const rest = "Then the kettle cools on the quiet street today indeed.";
+  const fourth = "Fourth marker stays unread in this fictional line.";
+  const videos = [1, 2, 3].map((n) => video(n, { title: `Amber lantern anchor ${n}` }));
+  const input = {
+    videos: videos.map((item, index) => ({
+      videoId: item.id,
+      segments: [
+        { startSeconds: 4, text: `Hidden History #${index + 3}.` },
+        { startSeconds: 40, text: `${rest} ${filler(item.id, 16)} ${fourth}` },
+      ],
+    })),
+  };
+  const result = run(videos, input);
+  const line = findId(result, "series-1");
+  assert.ok(line);
+  assert.equal(result.notToCopy.some((item) => item.id.startsWith("catchphrase-")), false);
+  assert.equal(line.ofWhat, "readable videos");
+  assert.equal(line.seen, 3);
+  assert.equal(line.of, 3);
+  assert.equal(line.text, `Series name "Hidden History", seen in 3 of 3 readable videos. ${COPIES} Hidden History.`);
+  assert.deepEqual(line.quotes, []);
+  assert.equal(line.evidence.every((item) => item.startSeconds === 4), true);
+  const markdown = renderBreakdownParts(result);
+  const saved = JSON.stringify(result);
+  assert.equal(markdown.includes("Hidden History"), true);
+  assert.equal(markdown.includes(rest), false);
+  assert.equal(markdown.includes(fourth), false);
+  assert.equal(saved.includes(rest), false);
+  assert.equal(saved.includes(fourth), false);
+  assert.doesNotMatch(line.text, /blue kettle|whistles at noon/);
+});
+
+test("one numbered title and a stopword stem stay quiet", () => {
+  const one = run([video(1, { title: "Hidden History #12" }), video(2, { title: "Amber lantern anchor 2" })], { videos: [] });
+  assert.equal(one.notToCopy.some((line) => line.id.startsWith("series-")), false);
+  const stopwords = run(
+    [1, 2, 3].map((n) => video(n, { title: `The #${n}` })),
+    { videos: [] },
+  );
+  assert.equal(stopwords.notToCopy.some((line) => line.id.startsWith("series-")), false);
+  const functionWords = run(
+    [1, 2, 3].map((n) => video(n, { title: `The And #${n}` })),
+    { videos: [] },
+  );
+  assert.equal(functionWords.notToCopy.some((line) => line.id.startsWith("series-")), false);
 });
