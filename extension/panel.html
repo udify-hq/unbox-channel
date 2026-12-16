@@ -2,38 +2,107 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Unbox Channel</title>
   <style>
-    body { font: 14px/1.4 system-ui, sans-serif; margin: 12px; color: #1a1a1a; }
-    h1 { font-size: 16px; margin: 0 0 4px; }
-    form { display: flex; gap: 8px; margin: 12px 0; }
-    input { flex: 1; }
-    #note, #status { color: #444; }
-    #progress { white-space: pre-wrap; background: #f6f6f6; padding: 8px; min-height: 1.4em; }
-    #actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-    iframe { width: 100%; height: 480px; border: 1px solid #ccc; }
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f6f4ef, #161411);
+      --card: light-dark(#ffffff, #221f1b);
+      --ink: light-dark(#1c2433, #f4efe8);
+      --mut: light-dark(#5c6578, #b7aea4);
+      --line: light-dark(#e6dfd6, #3a342e);
+      --btn: light-dark(#1c2433, #f4efe8);
+      --btnink: light-dark(#ffffff, #161411);
+      --err: light-dark(#8f1d1d, #ffb4a8);
+      --errbg: light-dark(#fde8e8, #3a2422);
+      --focus: light-dark(#1d4fa8, #9eb6ff);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    .hd { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    h1 { margin: 0; font-size: 15px; font-weight: 600; }
+    main { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .lede { margin: 0; color: var(--mut); font-size: 13px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 13px; font-weight: 600; }
+    input[type="text"] {
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+    }
+    .btn {
+      height: 44px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--btn);
+      color: var(--btnink);
+      font-weight: 600;
+      font-size: 14.5px;
+    }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    #note { margin: 0; color: var(--mut); font-size: 12.5px; }
+    #progress {
+      margin: 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      white-space: pre-wrap;
+      font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    #progress:empty { display: none; }
+    #status { margin: 0; font-size: 13px; color: var(--mut); }
+    #status:empty { display: none; }
+    #status.error { color: var(--err); background: var(--errbg); padding: 8px 10px; border-radius: 8px; }
+    #actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .langs { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--card); }
+    .langs button { border: 0; background: none; color: var(--mut); font: 600 13px/1 system-ui, sans-serif; padding: 8px 12px; border-radius: 999px; }
+    .langs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+    .lk { height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-weight: 600; font-size: 13px; }
+    #report { flex: 1; min-height: 280px; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .ft { display: flex; padding: 12px 16px; border-top: 1px solid var(--line); }
+    .text-btn { border: 0; background: none; padding: 8px 0; color: var(--mut); font-size: 13px; }
   </style>
 </head>
 <body>
-  <h1>Unbox Channel</h1>
-  <p>Break down one YouTube channel from public data. Every number is computed on this machine.</p>
-  <form id="ask">
-    <label for="channel">Channel</label>
-    <input id="channel" type="text" autocomplete="off" spellcheck="false">
-    <button id="run" type="submit">Break down</button>
-  </form>
-  <p id="note">If you are signed in to YouTube, a background tab uses your YouTube session and may add the videos to your watch history.</p>
-  <pre id="progress"></pre>
-  <p id="status"></p>
-  <div id="actions" hidden>
-    <button type="button" id="lang-en-btn">EN</button>
-    <button type="button" id="lang-vi-btn">VI</button>
-    <button type="button" id="open">Open full report</button>
-    <button type="button" id="md">.md</button>
-    <button type="button" id="json">.json</button>
-  </div>
-  <iframe id="report" title="Report" hidden sandbox=""></iframe>
-  <p><button type="button" id="clear">Clear data</button></p>
+  <header class="hd"><h1>Unbox Channel</h1></header>
+  <main>
+    <p class="lede">Break down one YouTube channel from public data. Every number is computed on this machine.</p>
+    <form id="ask" class="field">
+      <label for="channel">Channel</label>
+      <input id="channel" type="text" autocomplete="off" spellcheck="false">
+      <button id="run" class="btn" type="submit">Break down</button>
+    </form>
+    <p id="note">If you are signed in to YouTube, a background tab uses your YouTube session and may add the videos to your watch history.</p>
+    <pre id="progress"></pre>
+    <p id="status"></p>
+    <div id="actions" hidden>
+      <div class="langs" role="group" aria-label="Language">
+        <button type="button" id="lang-en-btn" aria-pressed="true">EN</button>
+        <button type="button" id="lang-vi-btn" aria-pressed="false">VI</button>
+      </div>
+      <button type="button" class="lk" id="open">Open full report</button>
+      <button type="button" class="lk" id="md">.md</button>
+      <button type="button" class="lk" id="json">.json</button>
+    </div>
+    <iframe id="report" title="Report" hidden sandbox=""></iframe>
+  </main>
+  <footer class="ft"><button type="button" class="text-btn" id="clear">Clear data</button></footer>
   <script type="module" src="panel.js"></script>
 </body>
 </html>

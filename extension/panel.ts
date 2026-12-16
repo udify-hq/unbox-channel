@@ -87,11 +87,24 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     delete input.dataset.filled;
   });
 
+  const pressLang = (next: "en" | "vi"): void => {
+    doc.querySelector("#lang-en-btn")?.setAttribute("aria-pressed", next === "en" ? "true" : "false");
+    doc.querySelector("#lang-vi-btn")?.setAttribute("aria-pressed", next === "vi" ? "true" : "false");
+  };
+  const setStatus = (message: string, kind: "error" | "note"): void => {
+    status.className = kind === "error" ? "error" : "";
+    status.textContent = message;
+  };
+
   doc.querySelector("#lang-en-btn")?.addEventListener("click", () => {
-    if (saved) show(saved, "en");
+    if (!saved) return;
+    pressLang("en");
+    show(saved, "en");
   });
   doc.querySelector("#lang-vi-btn")?.addEventListener("click", () => {
-    if (saved) show(saved, "vi");
+    if (!saved) return;
+    pressLang("vi");
+    show(saved, "vi");
   });
   doc.querySelector("#open")?.addEventListener("click", () => {
     if (!saved) return;
@@ -113,7 +126,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       frame.srcdoc = "";
       actions.hidden = true;
       progress.textContent = "";
-      status.textContent = "Cleared on this machine.";
+      setStatus("Cleared on this machine.", "note");
       if (!active?.()) runButton.disabled = false;
     });
   });
@@ -122,14 +135,14 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     event.preventDefault();
     const channel = input.value.trim();
     if (!channel) {
-      status.textContent = "Type a channel, or open a channel or video page.";
+      setStatus("Type a channel, or open a channel or video page.", "note");
       return;
     }
     const current = guard.start();
     active = current;
     runButton.disabled = true;
     progress.textContent = "";
-    status.textContent = "";
+    setStatus("", "note");
     const lines: string[] = [];
     void api.storage.local.get(null).then(async (all) => {
       fillCacheMap(store, all);
@@ -149,7 +162,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       });
       if (!current()) return;
       if (result.status !== 0 || !result.html || !result.json) {
-        status.textContent = result.stderr || result.stdout;
+        setStatus(result.stderr || result.stdout, "error");
         return;
       }
       const report: SavedReport = { html: result.html, markdown: result.markdown ?? "", json: result.json, channel };
