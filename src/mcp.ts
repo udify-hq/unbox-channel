@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { agentLabelsOrError } from "./agent-labels.ts";
 import { runBreakdownCommand } from "./breakdown-run.ts";
 import { runChannelCommand } from "./channel-run.ts";
 import { probeInstalledChrome } from "./checks.ts";
@@ -46,11 +47,19 @@ export function createMcpServer(): McpServer {
         noOpen: z.boolean().optional().describe("Ignored. This tool never opens a browser."),
         lang: z.enum(["en", "vi"]).optional().describe("Which language is checked when a person opens the file. Default en."),
         html: z.string().optional().describe("Also write a copy of the HTML report to this file."),
+        agentLabels: z
+          .unknown()
+          .optional()
+          .describe(
+            'The same object as --agent-labels: {"labels":{"beatOrder":{"<video id>":"<string>"},"premise":{"<video id>":"<string>"},"signature":{"<video id>":"<string>"}},"keepFlags":[{"name":"<name>","text":"<text>","kind":"measured" or "judgment","values":{"<video id>":true or false},"hook":true}]}. A keep flag may set hook to true. The tool counts them. It does not invent a label.',
+          ),
       },
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     async (args, extra) => {
       try {
+        const parsedLabels = args.agentLabels === undefined ? undefined : agentLabelsOrError(args.agentLabels, "agentLabels");
+        if (typeof parsedLabels === "string") return textResult(parsedLabels, true);
         const pending: Promise<void>[] = [];
         let step = 0;
         const run = await runBreakdownCommand({
@@ -79,6 +88,8 @@ export function createMcpServer(): McpServer {
           },
           write: () => {},
           writeError: () => {},
+          ...(parsedLabels?.labels ? { labels: parsedLabels.labels } : {}),
+          ...(parsedLabels?.keepFlags ? { keepFlags: parsedLabels.keepFlags } : {}),
         });
         await Promise.all(pending);
         if (run.status !== 0) return textResult(run.stderr || run.stdout, true);
