@@ -1,6 +1,6 @@
 # PRD: Unbox, Channel Teardown
 
-> **v0.1, approved 2026-12-07**, including the name "Unbox: Channel Teardown" and the proposals in section 14. Where this document says "proposed", that is the approved option. **Amended 2026-12-07** (section 14, items 7–11): preview frames may be cached locally, labels may be shown before calibration when marked "provisional", short quotes are allowed as evidence, and patterns carry a recurrence level. **Amended again 2026-12-07** (section 14, items 12–15): one sentence with a channel gets a report that opens by itself (R2 no longer waits for confirmation), a one-screen summary with evidence and share card (R8), and the user's own channel next to the reference (R9); visual style moves into v0.1 as part of the video teardown (R6, item 16); next video ideas (R7), viewer comment themes (R10) and thumbnail patterns of top videos (R11) join v0.1, and the inflection point leads the summary when there is one; a separate "What not to copy" part lists the reference channel's signature elements; up to 5 channels per run (items 17–22). Every threshold is Unbox's own, not YouTube's, and is marked "provisional" until calibration (section 10) supports it. Open questions are in section 14.
+> **v0.1, approved 2026-12-07**, including the name "Unbox: Channel Teardown" and the proposals in section 14. Where this document says "proposed", that is the approved option. **Amended 2026-12-07** (section 14, items 7–11): preview frames may be cached locally, labels may be shown before calibration when marked "provisional", short quotes are allowed as evidence, and patterns carry a recurrence level. **Amended again 2026-12-07** (section 14, items 12–15): one sentence with a channel gets a report that opens by itself (R2 no longer waits for confirmation), a one-screen summary with evidence and share card (R8), and the user's own channel next to the reference (R9); visual style moves into v0.1 as part of the video teardown (R6, item 16); next video ideas (R7), viewer comment themes (R10) and thumbnail patterns of top videos (R11) join v0.1, and the inflection point leads the summary when there is one; a separate "What not to copy" part lists the reference channel's signature elements; up to 5 channels per run (items 17–22). Every threshold is Unbox's own, not YouTube's, and is marked "provisional" until calibration (section 10) supports it. **Amended 2026-12-16:** R12, a Chrome extension. It is a requirement, it is not part of v0.1, it reuses the engine, and it does not include `watch`. Its open questions are item 25. Open questions are in section 14.
 
 Status: living document. The maintainer's Notion page is the source of truth; this English copy follows it. The order of work is in [ROADMAP.md](../ROADMAP.md).
 
@@ -14,7 +14,7 @@ Getting there takes one sentence: the creator types or pastes a channel, and the
 
 Promise: **"Learn from top channels without becoming a copy."** Tagline: **"Learn the system, change what makes you a copy."**
 
-Unbox is an open-source, free engine that runs on the creator's machine, used through a CLI, an MCP server and agent skills. It is a sister tool to Unslop (a channel check against monetization risk): Unbox says what to learn, Unslop says not to copy so closely that the channel reads as repetitive. Numbers are computed by code. An agent only explains and answers the judgment parts; it never creates or changes a number.
+Unbox is an open-source, free engine that runs on the creator's machine, used through a CLI, an MCP server and agent skills. It is a sister tool to Unslop (a channel check against monetization risk): Unbox says what to learn, Unslop says not to copy so closely that the channel reads as repetitive. Numbers are computed by code. An agent only explains and answers the judgment parts; it never creates or changes a number. A Chrome extension is a further surface (R12). It is not built, and it is not part of v0.1.
 
 **Name:** Unbox: Channel Teardown. npm package `unbox-channel`, MCP Registry name `io.github.udify-hq/unbox-channel`.
 
@@ -58,6 +58,7 @@ Not a target user: someone who wants to imitate another channel, or wants a tool
 - Rating policy risk or "health" of someone else's channel. The "change" part is about *your* channel looking like the reference channel; it never says the reference channel breaks a rule.
 - Downloading video or audio. Signing in. Faking verification tokens, solving CAPTCHAs, rotating proxies. When blocked, stop and switch to the fallback.
 - Background scanning or scheduled channel tracking. (An opt-in `watch` command that the user runs by hand is a candidate for a later version; see section 14.)
+- Using a Chrome extension to compute new numbers, to run in the background, or to send data off the machine. R12 asks the existing engine for the one-channel report, and only when the creator asks.
 - Estimating another channel's RPM or revenue; guessing another channel's monetization status.
 - Writing titles, scripts or thumbnails for the creator. Next video ideas (R7) give a direction (topic, angle, hook type) with its evidence, never a finished title or script.
 - Public rankings or leaderboards of other people's channels.
@@ -94,6 +95,7 @@ Binding. A change that breaks a principle is not merged.
 | R9 | Your channel next to the reference channels (`--mine`) | Yes |
 | R10 | Viewer comment themes: top videos vs the rest | Yes |
 | R11 | Thumbnail patterns: top videos vs the rest | Yes |
+| R12 | Chrome extension | No (added 2026-12-16) |
 
 ### R1. Channel teardown
 
@@ -295,6 +297,60 @@ From the public comments of the channel's videos (most relevant first, no author
 
 From the public thumbnails, code measures for each video: thumbnail family (perceptual hash, R3), brightness and contrast, dominant colours, share of the image with large text, and the share of the picture taken by its largest shape. The agent labels what is shown (a face, a product, a before/after split, a map, an arrow or circle) as judgment, and code counts it. Each trait is compared between top videos and the rest with the rule of section 7 ("more common among top videos", provisional until calibration: at least 3 top videos, 20 points of difference, permutation test), and the report prints how many traits were tried. A thumbnail family used across most videos is also a "change" line (R3). Thumbnails are read, measured and cached locally; no report contains a thumbnail image.
 
+### R12. Chrome extension
+
+The maintainer decided on 2026-12-16 that Unbox gets a Chrome extension. The requirement is written here before any spec or code. It is not part of v0.1. It is not built.
+
+Earlier specs left a browser extension out of their own scope. Those specs stay as they are. This requirement covers the extension only. It does not reopen them, and it does not change the CLI, the MCP server, the skills or the plugin.
+
+The extension is another way to ask for a report the engine already computes. The engine is the same pure functions the CLI and the MCP server already call: a snapshot in, numbers and evidence out (principles 1 and 2, G2). Which process runs that code is an open question. The extension adds no signal, no threshold and no number. It never produces a number of its own. A judgment line stays marked judgment.
+
+**Input.** One public channel, in a form the default breakdown already accepts: an `@handle`, a channel ID (`UC…`), a channel link, or a link to one of its videos. One channel, because that command takes one channel. A second channel is refused with the sentence that command already prints (`The breakdown takes one channel. A second channel was given, and nothing was read.`) and nothing is read. Whether the creator types that channel, or a YouTube page supplies it, is open (question 3 below). Either way it is one channel in a form the CLI already accepts.
+
+**What the creator sees.** The HTML report the default breakdown already writes for that channel. The same file: the headline, the key figures, the timeline, Keep, Change to stand apart, Do this next, the evidence, and Not measured, in English and Vietnamese. `--lang` still chooses which block is checked when the file opens. The extension adds no line, no column and no figure. Next video ideas and the `--mine` column stay out of that file, as they do today. What not to copy stays in the breakdown text and the breakdown JSON, and it is not added as a column.
+
+Every count is the engine's count, "seen in N of M". A label or level shown before calibration stays "provisional", next to the count. A figure relative to the usual level still carries "Unbox estimate · not YouTube data". Below a minimum, the line is still "Not measured", with the engine's reason. When no pattern passes, the report still says "No clear pattern". Wording stays correlation. The extension does not predict views, revenue or RPM, and it has no viral score.
+
+The extension says what it will read before it reads it, and it reads only because the creator asked for this run (principle 9). It does not run in the background. Before transcripts are read, the breakdown still names the videos it will read, as it does today. Progress stays the two lines the breakdown already prints: `Read transcript K of M. About N transcript reads left.` and `Read preview frames N of M`. There is no clock and no timeout.
+
+The reads are the reads that breakdown already does. No new read. Transcripts still use the sources in section 8, in that order. The last of those is the "Show transcript" panel, read with the installed Chrome, hidden, with a temporary profile. This requirement does not change that reader, and it does not add a transcript source. A YouTube refusal stops the read and says so. Nothing is retried. When the run stops before a snapshot exists, the sentence is the one the breakdown already prints: `YouTube stopped answering (<message>). Nothing was retried.` No video or audio is downloaded. There is no sign-in, no faked token and no proxy rotation (section 11).
+
+What is read stays on the user's machine, for the durations in section 11. The report still holds no image read from YouTube. A quote stays within principle 8. Nothing is uploaded. There is no telemetry and no account (G6). A run contacts only the hosts the README already lists. The extension does not post, edit or change anything on YouTube (principle 11).
+
+**First version.** That one-channel breakdown and the HTML report it already writes, asked for from Chrome. Long-form only. Shorts stay out. The CLI, the MCP server, the skills and the plugin remain the way to do everything else.
+
+**Not in this version.**
+
+- `watch` (section 14 item 11, issue #30). No background scan, no schedule, and no report of what is new since the last run (item 15).
+- A new signal, a new threshold, a new label, or a new computation. `explain` gains nothing.
+- Selection controls. `--drop`, `--add`, `--more` and `--confirm` stay flags on the CLI. The breakdown's own selection, the 5 and the 5, still applies when it runs.
+- Several channels in one view. `channel` already compares up to 5 and does not open a browser.
+- A video HTML report. `video` already measures one video and writes no HTML report.
+- A title check, `--mine`, viewer comment themes, and a share action added by the extension. `diff` and `share` stay commands. The HTML file is the file the breakdown writes, including only what that file already contains.
+- Other browsers.
+- A title, a script or a thumbnail written for the creator. A public ranking. A rating of another channel's policy risk.
+
+**Acceptance.** The extension is acceptable when all of the following hold. This section adds no test. The tests come with the spec.
+
+| # | Bar |
+| --- | --- |
+| 1 | On a fictional snapshot the breakdown already accepts, the HTML report that is written is the report `breakdown --from` writes for that snapshot. Same numbers, same "seen in N of M", same Not measured sentences, same provisional marks, same "Unbox estimate · not YouTube data" labels. No line the engine did not produce. |
+| 2 | Below a minimum, the part stays "Not measured" with the engine's reason. A pattern that does not pass stays quiet, including "No clear pattern". |
+| 3 | A page the existing cache already serves is not read again. Durations stay those in section 11. Nothing from a read is uploaded. A report still contains no image read from YouTube and no quote over the principle 8 cap. |
+| 4 | A run contacts only the hosts the README already lists, and only after the creator asks. There is no telemetry. A refusal stops the read and nothing is retried. When the run stops before a snapshot exists, the sentence is `YouTube stopped answering (<message>). Nothing was retried.` |
+| 5 | There is no `watch`, no schedule, and no read the creator did not ask for. The extension does not post or change anything on YouTube, and it does not analyse Shorts. |
+
+**Open questions.** Not decided. A spec does not pick an answer.
+
+1. Where the analysis runs.
+2. Whether the extension talks to a local CLI or bundles the engine.
+3. Which YouTube pages it appears on, and whether the creator names the channel or the page supplies it.
+4. Which permissions it asks for.
+5. Whether it is published on the Chrome Web Store.
+6. Whether a later change leaves the CLI's hidden Chrome transcript reader as it is, or joins that reader to the extension.
+7. Whether a transcript may be read from a YouTube page the creator already has open, beyond the sources in section 8.
+8. How the HTML report is shown: the file the breakdown already writes, opened on the machine, or the same report drawn in the extension. The report's contents stay the engine's either way.
+
 ### Surfaces (proposed names)
 
 | Surface | What it is |
@@ -304,6 +360,7 @@ From the public thumbnails, code measures for each video: thumbnail family (perc
 | Agent skills | `channel-breakdown` and `video-teardown`, with `references/` (judgment rubric, allowed and banned wording). In 0.3.0, the skills only word a result that code returned. `channel-breakdown` calls `break_down_channel` and returns the summary unchanged. For one video's teardown, `channel-breakdown` and `video-teardown` call `teardown_video`. For a draft-title differentiation check, both call `check_differentiation`. `video-teardown` does not call `break_down_channel`. `break_down_channel` is in 0.3.0. |
 | Claude Code plugin | Marketplace manifest that installs the skills and the MCP server. On main, the server is started with `npx -y github:udify-hq/unbox-channel mcp`. 0.3.0 includes the `mcp` command. This release leaves that start line unchanged and does not pin `unbox-channel@0.3.0`. |
 | Library | `import` from `unbox-channel` |
+| Chrome extension | R12. Not built. Asks the existing engine for the one-channel breakdown and shows the HTML report that breakdown already writes. No new number. Open questions are listed under R12. |
 
 Output: Markdown, JSON, self-contained HTML, and the chat summary (R8) for agents. The chat summary is in 0.3.0. It is in 0.3.0. In 0.3.0, the breakdown's HTML report opens by itself at the end of a run (`--no-open` to skip; `--json` writes the file and does not open). `channel` does not open a browser. On `channel`, that HTML file holds English and Vietnamese (no script); `--lang` only chooses which block is checked. In an agent, the plugin or MCP server is installed once and every later report takes one sentence. Release 0.3.0 is on npm and listed on the MCP Registry (`io.github.udify-hq/unbox-channel`); calibration (#17) is still open.
 
@@ -380,6 +437,7 @@ Goal: before removing the "provisional" mark from the "outperformer" label, the 
 - Sharing is the user's choice: nothing is uploaded. The share card hides the reference channel's name by default and carries no numbers about its performance (R8).
 - No telemetry. The README's "Your data" section lists every host contacted and everything stored, where and for how long.
 - Terms risk: reading public pages outside the API is a documented and accepted risk, as in Unslop. The README says so plainly.
+- The Chrome extension (R12) follows this section. A run adds no host and no upload. Anything it keeps stays on the user's machine for the same durations.
 
 ## 12. Prior art and the gap
 
@@ -445,3 +503,4 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 22. **Channels per run and input.** Decided 2026-12-07: several channels are compared in the summary when there are 2 or more; input is a handle, channel ID, channel link or video link, several at once. Limit: 5 channels per run (confirmed by the maintainer), because each channel adds about 10 videos of spaced requests. On `channel`, a pattern is listed in that summary only when it passes that signal's own rule in at least 2 channels; the same channel id given more than once is rejected after the inputs resolve; two channels that only share a display title still compare, and the column header names the channel id; saved HTML stays one channel per file.
 23. **Title check output (R5).** Decided 2026-12-07: similarity as a percentage with the matching video, the measured title traits the draft follows, and 2–3 directions to stand apart, never a rewritten title; Unslop as an optional deeper check.
 24. **Chat summary inside agents (R8).** Decided by the maintainer on 2026-12-07. The summary in an agent chat is a fixed output of Unbox with one format per surface: a terminal screen, a card in chat apps that show MCP Apps results (Markdown otherwise), and Markdown in editor agents. The agent writes no number of its own. In 0.3.0, the summary is Markdown on every surface, including when `--lang vi` is set. No MCP App widget was added. The picture in the README is a mock on a fictional channel. The summary is in 0.3.0.
+25. **Chrome extension (R12).** Decided by the maintainer on 2026-12-16, before any spec or code. Unbox gets a Chrome extension. It is not part of v0.1. The extension asks the existing engine for the one-channel breakdown and shows the HTML report that breakdown already writes. It adds no signal and no number. It does not include `watch` (item 11). Earlier specs left a browser extension out of their own scope. Those specs stay as they are. This decision covers R12 only. Where the analysis runs, whether the extension talks to a local CLI or bundles the engine, which YouTube pages it appears on, which permissions it asks for, whether it is published on the Chrome Web Store, how it relates to the hidden Chrome transcript reader, whether a transcript may be read from a page the creator already has open, and how the report is shown are open. The list is under R12. A spec does not pick an answer.
