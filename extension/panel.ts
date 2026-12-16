@@ -58,9 +58,14 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   let lang: "en" | "vi" = "en";
   let active: (() => boolean) | undefined;
 
+  const pressLang = (next: "en" | "vi"): void => {
+    doc.querySelector("#lang-en-btn")?.setAttribute("aria-pressed", next === "en" ? "true" : "false");
+    doc.querySelector("#lang-vi-btn")?.setAttribute("aria-pressed", next === "vi" ? "true" : "false");
+  };
   const show = (report: SavedReport, next: "en" | "vi" = lang): void => {
     saved = report;
     lang = next;
+    pressLang(next);
     frame.hidden = false;
     actions.hidden = false;
     frame.srcdoc = htmlWithLang(report.html, lang);
@@ -87,24 +92,16 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     delete input.dataset.filled;
   });
 
-  const pressLang = (next: "en" | "vi"): void => {
-    doc.querySelector("#lang-en-btn")?.setAttribute("aria-pressed", next === "en" ? "true" : "false");
-    doc.querySelector("#lang-vi-btn")?.setAttribute("aria-pressed", next === "vi" ? "true" : "false");
-  };
   const setStatus = (message: string, kind: "error" | "note"): void => {
     status.className = kind === "error" ? "error" : "";
     status.textContent = message;
   };
 
   doc.querySelector("#lang-en-btn")?.addEventListener("click", () => {
-    if (!saved) return;
-    pressLang("en");
-    show(saved, "en");
+    if (saved) show(saved, "en");
   });
   doc.querySelector("#lang-vi-btn")?.addEventListener("click", () => {
-    if (!saved) return;
-    pressLang("vi");
-    show(saved, "vi");
+    if (saved) show(saved, "vi");
   });
   doc.querySelector("#open")?.addEventListener("click", () => {
     if (!saved) return;
