@@ -1,5 +1,8 @@
 # Plan: Chrome extension
 
+> **Note, 2026-12-16 (#152).** The maintainer dropped every numeric limit on a quote or an excerpt: the transcript limits (25 words, 5 per video, 10% of the transcript, consecutive sections), the R10 limit of 10 consecutive words, the limit of 2 excerpts, and the limit of 10 consecutive words on a description excerpt. A quote is one whole sentence. For a transcript, that is the sentence containing the hook or the section's opening line. For a comment or a description, that is the sentence that carries the theme. There is no model and no number. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. Only a Keep line carries a transcript quote. A comment shows no author name. An @handle or a URL to a user's channel inside the comment is shown as "@…". A theme name is still 1 to 10 words. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](../specs/2026-12-16-evidence-quotes.md).
+
+
 Spec: [design/specs/2026-12-16-chrome-extension.md](../specs/2026-12-16-chrome-extension.md). Issue: #147. PRD: R12.
 
 The eight questions are closed. The maintainer's answers are in the spec. This pull request writes the spec, this plan, and the R12 rewrite in `docs/PRD.md`. It does not write code. It does not edit `src/`, `package.json`, README, ROADMAP, or a version.

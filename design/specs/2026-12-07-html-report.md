@@ -1,5 +1,8 @@
 # Spec: HTML report, summary screen, evidence, Not measured, share card
 
+> **Note, 2026-12-16 (#152).** The maintainer dropped every numeric limit on a quote or an excerpt: the transcript limits (25 words, 5 per video, 10% of the transcript, consecutive sections), the R10 limit of 10 consecutive words, the limit of 2 excerpts, and the limit of 10 consecutive words on a description excerpt. A quote is one whole sentence. For a transcript, that is the sentence containing the hook or the section's opening line. For a comment or a description, that is the sentence that carries the theme. There is no model and no number. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. Only a Keep line carries a transcript quote. A comment shows no author name. An @handle or a URL to a user's channel inside the comment is shown as "@…". A theme name is still 1 to 10 words. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](2026-12-16-evidence-quotes.md).
+
+
 - Issues: #33 (summary screen, evidence in one click, how to unlock), #34 (share card and HTML export)
 - PRD: R8 (first screen, evidence in one click, how to unlock, share card, report order, several channels), G8, G9, principles 4–8, section 11, section 13 (risk: a shared report becomes a verdict)
 - Uses: [outperformer label](2026-12-07-outperformer-label.md), [top vs rest and length](2026-12-07-top-vs-rest-and-length.md), [title forms](2026-12-07-title-forms.md), [thumbnail patterns](2026-12-07-thumbnail-patterns.md), [topic groups](2026-12-07-topic-groups.md), [inflection point](2026-12-07-inflection-point.md); later R3 (#11), R4 (#12), R7 (#38), R9 (#35) when they land

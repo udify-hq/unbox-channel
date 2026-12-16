@@ -1,5 +1,8 @@
 # Plan: breakdown, keep and change to stand apart
 
+> **Note, 2026-12-16 (#152).** The maintainer dropped every numeric limit on a quote or an excerpt: the transcript limits (25 words, 5 per video, 10% of the transcript, consecutive sections), the R10 limit of 10 consecutive words, the limit of 2 excerpts, and the limit of 10 consecutive words on a description excerpt. A quote is one whole sentence. For a transcript, that is the sentence containing the hook or the section's opening line. For a comment or a description, that is the sentence that carries the theme. There is no model and no number. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. Only a Keep line carries a transcript quote. A comment shows no author name. An @handle or a URL to a user's channel inside the comment is shown as "@…". A theme name is still 1 to 10 words. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](../specs/2026-12-16-evidence-quotes.md).
+
+
 Spec: [design/specs/2026-12-08-breakdown-keep-change.md](../specs/2026-12-08-breakdown-keep-change.md), approved on PR #89. The nine recommendations are the decisions (1 A, 2 A, 3 B, 4 C, 5 A, 6 A, 7 A, 8 A, 9 A). Issue: #11.
 
 Each step is test first, on fictional fixtures. The selection rules stay as they are. Quotes stay empty. No R4 teardown, no `break_down_channel`, no skill edit, no version bump.

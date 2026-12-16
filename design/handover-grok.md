@@ -18,7 +18,7 @@ Issues are still labelled `agent:claude` from before the handover. Change the la
 3. #4 R1: upload cadence and first upload (needs a spec).
 4. #15 MCP server, then #16 agent skills and Claude Code plugin (after #15).
 5. #10 R2 channel breakdown, then #11 R3 keep and change (each needs a spec).
-6. #28 transcript quote cap, then #12 R4 video teardown (the cap's spec comes first).
+6. #28 transcript quote cap, then #12 R4 video teardown (the cap's spec comes first). Amended 2026-12-16 (#152): every numeric limit on a quote or an excerpt is dropped, including 10 consecutive words of a description and the limit of 2 excerpts. A quote is one whole sentence. See [design/specs/2026-12-16-evidence-quotes.md](specs/2026-12-16-evidence-quotes.md).
 7. #13 R5, #29 R6, #38 R7, #35 R9, #39 R10, #32 one sentence to a report, #41 chat summary (each needs a spec; follow ROADMAP order).
 8. #17 calibration: the maintainer runs it on their machine; Grok prepares the command and reads the numbers they paste.
 9. #30 `watch`: a question, not decided. Leave it.
