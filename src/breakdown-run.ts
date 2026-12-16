@@ -408,7 +408,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   const keep = reportLines(result.keep);
   const change = reportLines(result.change);
   const report = buildReport(teardown, { keep, change, transcriptBreakdown: true, transcriptsRead: { read: result.readable, of: result.selected } });
-  const saved = saveReport(report, renderHtml(report, { markdown: renderMarkdown(teardown), lang: input.lang === "vi" ? "vi" : "en" }), input.html ? { copyTo: input.html } : {});
+  const saved = saveReport(report, renderHtml(report, { markdown: renderMarkdown(teardown), lang: input.lang === "vi" ? "vi" : "en", nextVideoIdeas: { ideas: nextVideoIdeas, breakdown: result } }), input.html ? { copyTo: input.html } : {});
   emitErr(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
   let cardPath: string | undefined;
   if (chat) {

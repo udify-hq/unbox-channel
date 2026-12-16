@@ -2,7 +2,7 @@
 
 Spec: [design/specs/2026-12-16-html-next-video-ideas.md](../specs/2026-12-16-html-next-video-ideas.md). Issue: #141.
 
-The questions in the spec are open. No option is chosen. Steps 1–4 lock what #141 and the PRD already say. Step 8 is the wiring #141 names in `src/breakdown-run.ts`. It is written with steps 1–4 unless question 9 is option B. Steps 5–7 are written only after the maintainer answers, and only for an option that changes the assertion. Each test is written first, on a fictional fixture built in the test, and watched fail before any edit. No test contacts YouTube. No README, ROADMAP, PRD, or Vietnamese README edit. No version bump.
+The maintainer chose 1A, 2A, 3A, 4A, 5A, 6B, 7A, 8A, and 9A with #142 waiting. Steps 1–8 are in `test/report-next-video-ideas.test.ts`. Each test was written first, on a fictional fixture built in the test, and watched fail before any edit. No test contacts YouTube. No README, ROADMAP, PRD, or Vietnamese README edit. No version bump. `src/explain.ts` stays unchanged.
 
 Do not edit `src/signals/next-video-ideas.ts`, `src/cli.ts`, `src/mcp.ts`, or `src/signals/breakdown.ts`. Do not edit `src/report/chat.ts` or `src/report/card.ts`. Do not edit `src/explain.ts` or `src/config.ts` unless step 7 says so. The only edit in `src/breakdown-run.ts` is step 8.
 

@@ -1,6 +1,8 @@
 import { INFLECTION, LENGTH, OUTPERFORMER, REPORT, THUMBNAILS, TOP_VS_REST, TOPICS, USUAL_LEVEL } from "../config.ts";
 import { ratioShown } from "../stats.ts";
 import { cadenceLines } from "../signals/cadence.ts";
+import type { BreakdownResult } from "../signals/breakdown.ts";
+import { renderNextVideoIdeas, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { outperformerLabel, type ChannelTeardown, type VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
 import { leadWithCount, type Figure, type Report, type ReportLine } from "./build.ts";
@@ -473,7 +475,32 @@ function evidenceBlock(title: string, body: string): string {
   return `<details class="section evidence-block"><summary><h2>${title}</h2></summary>${body}</details>`;
 }
 
-function sheet(r: Report, lang: "en" | "vi", markdown?: string): string {
+/**
+ * Ideas for one HTML render. They sit beside `markdown` and `lang` and are not stored on the report,
+ * so the saved report JSON does not gain a field. `breakdown` resolves the stand-apart text
+ * `renderNextVideoIdeas` already prints.
+ */
+export interface NextVideoIdeasRender {
+  ideas: NextVideoIdeas;
+  breakdown: BreakdownResult;
+}
+
+/** The Markdown section, without the heading, the idea id, or the Kind line. */
+function nextVideoIdeasBody(input: NextVideoIdeasRender): string {
+  return renderNextVideoIdeas(input.ideas, input.breakdown)
+    .split("\n")
+    .filter((line) => line !== "## Next video ideas" && !/^### \S+$/.test(line) && !/^Kind: (?:measured|judgment|measured\+judgment)\.$/.test(line))
+    .join("\n")
+    .trim();
+}
+
+function nextVideoIdeasSection(input: NextVideoIdeasRender | undefined, lang: "en" | "vi"): string {
+  if (input === undefined) return "";
+  const heading = lang === "vi" ? (NOT_IN_THIS_VERSION_VI["next video ideas"] ?? "Next video ideas") : "Next video ideas";
+  return `<section class="section next-ideas"><h2>${esc(heading)}</h2><pre>${esc(nextVideoIdeasBody(input))}</pre></section>`;
+}
+
+function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVideoIdeas?: NextVideoIdeasRender } = {}): string {
   const vi = lang === "vi";
   const h = r.headline;
   const meta = vi
@@ -492,7 +519,8 @@ function sheet(r: Report, lang: "en" | "vi", markdown?: string): string {
       return `<li><b>${esc(part)}</b>: ${esc(why)}. ${esc(action)}</li>`;
     })
     .join("");
-  const later = vi ? r.notInThisVersion.map((item) => NOT_IN_THIS_VERSION_VI[item] ?? item) : r.notInThisVersion;
+  const shownLater = opts.nextVideoIdeas ? r.notInThisVersion.filter((item) => item !== "next video ideas") : r.notInThisVersion;
+  const later = vi ? shownLater.map((item) => NOT_IN_THIS_VERSION_VI[item] ?? item) : shownLater;
   const lead = vi ? leadVi(r) : r.lead;
   const headlineText = vi ? headlineVi(r) : h.text;
   const cols = vi ? COL_VI : { keep: { title: "Keep", sub: "the system" }, change: { title: "Change", sub: "to stand apart" }, next: { title: "Do this next", sub: "your moves" } };
@@ -512,7 +540,8 @@ ${column(cols.change.title, cols.change.sub, "change", changeBody)}
 ${column(cols.next.title, cols.next.sub, "next", nextBody)}
 </div>
 ${r.oneChannel ? `<p class="small">${vi ? ONE_CHANNEL_VI : "These are this channel's patterns, which may be its own style. Add 2–4 channels of the same niche to see what they share."}</p>` : ""}
-${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown)) : markdown ? evidenceBlock("Evidence", `<pre>${esc(markdown)}</pre>`) : ""}
+${nextVideoIdeasSection(opts.nextVideoIdeas, lang)}
+${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown)) : opts.markdown ? evidenceBlock("Evidence", `<pre>${esc(opts.markdown)}</pre>`) : ""}
 <section class="section"><h2>Not measured</h2><ul>${notMeasured}</ul></section>
 <footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${link("https://github.com/udify-hq/unbox-channel", "Unbox")} ${esc(VERSION)}.</p></footer>`;
 }
@@ -553,7 +582,7 @@ body{background:#fff;color:#000}details,details>*{display:block !important}.char
 }
 `;
 
-export function renderHtml(r: Report, opts: { markdown?: string; lang?: "en" | "vi" } = {}): string {
+export function renderHtml(r: Report, opts: { markdown?: string; lang?: "en" | "vi"; nextVideoIdeas?: NextVideoIdeasRender } = {}): string {
   const lang = opts.lang ?? "en";
   return `<!DOCTYPE html>
 <html lang="en">
@@ -570,8 +599,8 @@ export function renderHtml(r: Report, opts: { markdown?: string; lang?: "en" | "
 <input type="radio" name="unbox-lang" id="lang-vi"${lang === "vi" ? " checked" : ""}>
 <div class="lang-switch"><label for="lang-en">English</label><label for="lang-vi">Tiếng Việt</label></div>
 <div class="report">
-<div class="en" lang="en">${sheet(r, "en", opts.markdown)}</div>
-<div class="vi" lang="vi">${sheet(r, "vi")}</div>
+<div class="en" lang="en">${sheet(r, "en", opts)}</div>
+<div class="vi" lang="vi">${sheet(r, "vi", { nextVideoIdeas: opts.nextVideoIdeas })}</div>
 </div>
 </body>
 </html>
