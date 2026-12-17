@@ -96,7 +96,7 @@ export interface Report {
   notMeasured: NotMeasuredLine[];
   /** Parts this version does not compute yet, listed once in the footer. */
   notInThisVersion: string[];
-  /** Set when the usual level was not measured and at least one fact can be said. */
+  /** "What we can already tell", when at least one of those facts exists. On every channel. */
   fewVideo?: { en: string; vi: string }[];
   teardown: ChannelTeardown;
 }

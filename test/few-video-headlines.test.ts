@@ -1,5 +1,6 @@
 // Channels and videos are invented. No real channel or video is named.
 // Spec: design/specs/2026-12-17-few-video-headlines.md
+// Layout: design/specs/2026-12-17-one-report-layout.md
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -58,6 +59,7 @@ test("a channel under the eligible minimum leads with rhythm and the top video, 
   assert.match(html, /Những gì đã thấy được/);
   assert.match(html, /Fictional linen notes 11/);
   assert.match(html, /Các lần đăng cách nhau 7 ngày/);
+  assert.equal(html.includes("normal views of the"), false);
   assert.equal(html.includes("No clear pattern:"), false);
 });
 
@@ -74,16 +76,33 @@ test("one video stays quiet: no breakout and no invented median", () => {
   assert.equal(bullets.includes("3×"), false);
 });
 
-test("a measured flat channel leads with the breakout count, and has no few-video section", () => {
+test("a measured channel leads with the breakout count, and shows what we can already tell above the usual level", () => {
   const snap = channel(40, (j) => Math.round(5_000 * (1 + (((j * 37) % 11) - 5) / 100)));
   const r = buildReport(teardownChannel(snap, { now: NOW }));
   assert.equal(r.teardown.usualLevel.measured, true);
+  assert.ok(r.teardown.usualLevel.eligible >= USUAL_LEVEL.minEligible);
   assert.equal(r.headline.template, "H6");
   assert.match(r.headline.text, /^None of the \d+ videos got 3× this channel's normal views/);
-  assert.equal(r.fewVideo, undefined);
+  const bullets = (r.fewVideo ?? []).map((b) => b.en).join(" ");
+  assert.match(bullets, /median gap between uploads is 7 days/);
+  assert.match(bullets, /median views of the others/);
+  assert.match(bullets, /Typical length is 12 minutes/);
   const html = renderHtml(r);
-  assert.equal(html.includes("What we can already tell"), false);
+  const sectionAt = html.indexOf("What we can already tell");
+  const usualAt = html.indexOf("normal views of the");
+  assert.ok(sectionAt >= 0 && usualAt > sectionAt);
+  assert.match(html, /Những gì đã thấy được/);
+  assert.match(html, /lượt xem thường của/);
   assert.match(html, /Không video nào trong \d+ video có lượt xem gấp 3 lần/);
+});
+
+test("a measured channel leaves out a title frame when none repeats", () => {
+  const snap = channel(40, (j) => 4_000 + j * 10, (j) => ({ title: `Solo${j} phrase${j} distinct${j}` }));
+  const r = buildReport(teardownChannel(snap, { now: NOW }));
+  assert.equal(r.teardown.usualLevel.measured, true);
+  const bullets = (r.fewVideo ?? []).map((b) => b.en).join(" ");
+  assert.match(bullets, /median gap between uploads/);
+  assert.equal(bullets.includes("Title frame"), false);
 });
 
 test("counts are singular for 1 and plural above that, in English and in Vietnamese", () => {
