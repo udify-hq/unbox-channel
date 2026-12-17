@@ -71,6 +71,12 @@ export const USUAL_LEVEL = {
   minUsualLevel: 100,
 } as const;
 
+/**
+ * Few-video report (spec: design/specs/2026-12-17-few-video-headlines.md).
+ * The mode is on when the usual level is not measured. That gate is this minimum.
+ */
+export const FEW_VIDEO = { minEligible: USUAL_LEVEL.minEligible } as const;
+
 /** "Outperformer" label (spec: design/specs/2026-12-07-outperformer-label.md). Provisional until calibration (#17). */
 export const OUTPERFORMER = { ratio: 3, provisional: true } as const;
 

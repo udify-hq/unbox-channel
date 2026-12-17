@@ -1,7 +1,7 @@
 import { OUTPERFORMER, REPORT, THUMBNAILS, TITLE_FRAMES, USUAL_LEVEL } from "../config.ts";
 import { median, ratioShown, uploadGapsDays } from "../stats.ts";
 import type { ChannelTeardown } from "../teardown.ts";
-import { headline, type Headline } from "./headline.ts";
+import { fewVideoBullets, headline, type Headline } from "./headline.ts";
 import { unlock, type NotMeasuredCode } from "./unlock.ts";
 
 /**
@@ -96,6 +96,8 @@ export interface Report {
   notMeasured: NotMeasuredLine[];
   /** Parts this version does not compute yet, listed once in the footer. */
   notInThisVersion: string[];
+  /** Set when the usual level was not measured and at least one fact can be said. */
+  fewVideo?: { en: string; vi: string }[];
   teardown: ChannelTeardown;
 }
 
@@ -312,6 +314,7 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   if (c.mine) next.push({ text: "Put your own channel next to this one.", command: "unbox @this-channel --mine @yourchannel" });
 
   const h = headline(t, { frame: f });
+  const fewVideo = fewVideoBullets(t);
   const lead: string[] = [];
   if (!("notMeasured" in cad) && t.firstUpload) lead.push(cadenceLead(cad.big, t.firstUpload));
   if (fromBreakdown) {
@@ -327,6 +330,7 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
     videos: t.videos,
     ...(t.readAt ? { readDate: t.readAt.slice(0, 10) } : {}),
     headline: h,
+    ...(fewVideo.length ? { fewVideo } : {}),
     lead,
     figures,
     timeline: { axis, points, log, ...(t.inflection.found ? { inflectionAt: t.inflection.videoId! } : {}) },

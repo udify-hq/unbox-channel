@@ -38,17 +38,18 @@ test("test 1: headline order: inflection (H2) leads over a trait (H3); a trait a
   assert.equal(buildReport(teardownChannel(step, { now: NOW })).headline.template, "H2");
   const r = buildReport(teardownChannel(withTop, { now: NOW }));
   assert.equal(r.headline.template, "H3");
-  assert.match(r.headline.text, /^6 of the 6 videos furthest above this channel's usual level are longer than the channel's median length, vs \d+ of 44 others \(provisional\)$/);
+  assert.match(r.headline.text, /^6 of the 6 videos furthest above this channel's usual level are longer than the channel's median length, vs \d+ of 44 others$/);
   assert.equal(r.headline.estimate, true);
 });
 
-test("test 2: no clear pattern on the flat channel (H6) and on a small one (H7, with its reason)", () => {
+test("test 2: a flat channel leads with the breakout count (H6) and a small one does not lead with a failure (H7)", () => {
   const flat = buildReport(teardownChannel(channel(40, (j) => Math.round(5_000 * wob(j))), { now: NOW }));
   assert.equal(flat.headline.template, "H6");
-  assert.match(flat.headline.text, /^No clear pattern yet: \d+ long-form videos, 0 at 3\.0× or more \(provisional\)$/);
+  assert.match(flat.headline.text, /^None of the \d+ videos got 3× this channel's normal views\. They share no title trait we can see yet\.$/);
   const small = buildReport(teardownChannel(example("small-channel"), { now: NOW }));
-  assert.equal(small.headline.template, "H7");
-  assert.match(small.headline.text, /^No clear pattern: .*needed$/);
+  assert.ok(small.headline.template === "H7" || small.headline.template === "H8");
+  assert.equal(small.headline.text.includes("No clear pattern"), false);
+  assert.equal(small.headline.text.includes("needed"), false);
 });
 
 test("test 3: every template is free of banned words and carries its marks", () => {
@@ -60,10 +61,11 @@ test("test 3: every template is free of banned words and carries its marks", () 
     TEMPLATES.H4("Fault named before 0:25", 8, 9),
     TEMPLATES.H5(14, 27, "[-ing word] a […]"),
     TEMPLATES.H6(27, 0),
-    TEMPLATES.H7("19 eligible long-form videos older than 28 days, 20 needed"),
+    TEMPLATES.H7(true),
+    TEMPLATES.H7(false),
   ];
   for (const s of all) assert.doesNotMatch(s, BANNED, s);
-  for (const s of [TEMPLATES.H2("3.3", "x"), TEMPLATES.H3(4, 5, "x", 6, 22), TEMPLATES.H4("x", 8, 9), TEMPLATES.H6(27, 1)]) assert.match(s, /\(provisional\)/, s);
+  for (const s of [TEMPLATES.H2("3.3", "x"), TEMPLATES.H3(4, 5, "x", 6, 22), TEMPLATES.H4("x", 8, 9), TEMPLATES.H6(27, 1), TEMPLATES.H7(true)]) assert.equal(s.includes("provisional"), false, s);
 });
 
 test("test 4: Do this next lists only commands this version has, with the unlock action first", () => {
@@ -333,11 +335,11 @@ test("test 6: a known trait id uses the glossary; a missing id fails", () => {
   assert.equal(lineLabel("length-above-median"), "Dài hơn thời lượng đứng giữa của kênh");
   assert.equal(
     TEMPLATES_VI.H3(3, 5, h3Phrase("words-short"), 1, 8),
-    "Trong 5 video đứng xa nhất so với mức thường ngày của kênh, 3 video có tiêu đề từ 6 từ trở xuống, so với 1 trên 8 video còn lại (provisional)",
+    "Trong 5 video đứng xa nhất so với mức thường ngày của kênh, 3 video có tiêu đề từ 6 từ trở xuống, so với 1 trên 8 video còn lại",
   );
   assert.equal(
     TEMPLATES_VI.H3(3, 5, h3Phrase("length-below-q25"), 1, 8),
-    "Trong 5 video đứng xa nhất so với mức thường ngày của kênh, 3 video nằm trong một phần tư video ngắn nhất của kênh, so với 1 trên 8 video còn lại (provisional)",
+    "Trong 5 video đứng xa nhất so với mức thường ngày của kênh, 3 video nằm trong một phần tư video ngắn nhất của kênh, so với 1 trên 8 video còn lại",
   );
   const report = buildReport(teardownChannel(withTop, { now: NOW }));
   assert.match(blocks(renderHtml(report)).vi, /Dài hơn thời lượng đứng giữa của kênh/);
