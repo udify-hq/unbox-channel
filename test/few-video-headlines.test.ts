@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { FEW_VIDEO, USUAL_LEVEL } from "../src/config.ts";
 import { buildReport } from "../src/report/build.ts";
-import { TEMPLATES, TEMPLATES_VI } from "../src/report/headline.ts";
+import { rhythmEn, rhythmVi, TEMPLATES, TEMPLATES_VI, topVersusEn, topVersusVi } from "../src/report/headline.ts";
 import { renderHtml } from "../src/report/html.ts";
 import { teardownChannel } from "../src/teardown.ts";
 import type { ChannelSnapshot, Video } from "../src/types.ts";
@@ -57,7 +57,7 @@ test("a channel under the eligible minimum leads with rhythm and the top video, 
   assert.match(html, /What we can already tell/);
   assert.match(html, /Những gì đã thấy được/);
   assert.match(html, /Fictional linen notes 11/);
-  assert.match(html, /Khoảng cách trung vị giữa các lần đăng là 7 ngày/);
+  assert.match(html, /Các lần đăng cách nhau 7 ngày/);
   assert.equal(html.includes("No clear pattern:"), false);
 });
 
@@ -84,6 +84,59 @@ test("a measured flat channel leads with the breakout count, and has no few-vide
   const html = renderHtml(r);
   assert.equal(html.includes("What we can already tell"), false);
   assert.match(html, /Không video nào trong \d+ video có lượt xem gấp 3 lần/);
+});
+
+test("counts are singular for 1 and plural above that, in English and in Vietnamese", () => {
+  assert.equal(rhythmEn({ gapDays: 0 }), "The median gap between uploads is under 1 day.");
+  assert.equal(rhythmEn({ gapDays: 1 }), "The median gap between uploads is 1 day.");
+  assert.equal(rhythmEn({ gapDays: 7 }), "The median gap between uploads is 7 days.");
+  assert.equal(rhythmEn({ gapDays: 14, perMonth: 1 }), "The median gap between uploads is 14 days, about 1 upload a month.");
+  assert.equal(rhythmEn({ gapDays: 7, perMonth: 4.7 }), "The median gap between uploads is 7 days, about 4.7 uploads a month.");
+  assert.equal(rhythmVi({ gapDays: 0 }), "Các lần đăng cách nhau chưa đầy 1 ngày.");
+  assert.equal(rhythmVi({ gapDays: 1 }), "Các lần đăng cách nhau 1 ngày.");
+  assert.equal(rhythmVi({ gapDays: 7 }), "Các lần đăng cách nhau 7 ngày.");
+  assert.equal(rhythmVi({ gapDays: 1, perMonth: 1 }), "Các lần đăng cách nhau 1 ngày, khoảng 1 lần đăng một tháng.");
+  assert.equal(TEMPLATES.H4("A question", 1, 1), "A question, seen in 1 of 1 video");
+  assert.equal(TEMPLATES.H4("A question", 8, 10), "A question, seen in 8 of 10 videos");
+  assert.equal(TEMPLATES.H5(1, 1, "how X"), '1 of 1 title shares one title frame: "how X"');
+  assert.equal(TEMPLATES.H5(11, 27, "how X"), '11 of 27 titles share one title frame: "how X"');
+  assert.equal(TEMPLATES.H6(1, 0), "The 1 video did not get 3× this channel's normal views. It shares no title trait we can see yet.");
+  assert.equal(TEMPLATES.H6(1, 1), "1 of 1 video got 3× or more this channel's normal views. It shares no title trait we can see yet.");
+  assert.equal(TEMPLATES_VI.H6(1, 0), "Video này không có lượt xem gấp 3 lần mức thường của kênh. Chưa thấy điểm chung ở tiêu đề.");
+  assert.equal(TEMPLATES_VI.H6(1, 1), "Video này có lượt xem gấp 3 lần trở lên so với mức thường của kênh. Chưa thấy điểm chung ở tiêu đề.");
+  const one = { title: "Fictional amber notes", views: 1, median: 1, times: 9, others: 1 };
+  assert.equal(topVersusEn(one, false), "The most viewed video has 9× the median views of the other video.");
+  assert.match(topVersusEn(one, true), /\(1 view,/);
+  assert.equal(topVersusEn({ ...one, views: 9_000, others: 11 }, false), "The most viewed video has 9× the median views of the others.");
+  assert.match(topVersusEn({ ...one, views: 9_000, others: 11 }, true), /9,000 views/);
+  assert.match(topVersusVi(one, false), /video còn lại\./);
+  assert.match(topVersusVi({ ...one, others: 11 }, false), /các video còn lại\./);
+});
+
+test("a one-day gap stays singular in the report", () => {
+  const base = channel(10, (j) => (j === 9 ? 9_000 : 1_000));
+  const snap: ChannelSnapshot = {
+    ...base,
+    videos: base.videos.map((v, i) => ({ ...v, publishedAt: new Date(NOW - (40 + i) * DAY).toISOString() })),
+  };
+  const r = buildReport(teardownChannel(snap, { now: NOW }));
+  assert.match(r.headline.text, /is 1 day\./);
+  assert.equal(r.headline.text.includes("1 days"), false);
+  const html = renderHtml(r);
+  assert.match(html, /Các lần đăng cách nhau 1 ngày/);
+  assert.match(html, /Typical length is 12 minutes/);
+  assert.match(html, /Độ dài thường gặp là 12 phút/);
+  assert.match(html, /Some labels may be tuned as we learn more\./);
+  assert.equal(html.includes("Labels marked provisional"), false);
+  assert.match(html, /Một số cách gọi có thể được chỉnh khi chúng tôi biết thêm\./);
+});
+
+test("two videos name the other video", () => {
+  const r = buildReport(teardownChannel(channel(2, (j) => (j === 1 ? 8_000 : 1_000)), { now: NOW }));
+  const bullets = (r.fewVideo ?? []).map((b) => b.en).join(" ");
+  assert.match(bullets, /the other video/);
+  assert.equal(bullets.includes("the others"), false);
+  assert.match((r.fewVideo ?? []).map((b) => b.vi).join(" "), /video còn lại/);
 });
 
 test("the example small channel does not lead with the failure reason", () => {

@@ -226,7 +226,7 @@ export const EMPTY_VI = {
 
 export const ONE_CHANNEL_VI = "Đây là mẫu của riêng kênh này, có thể chỉ là phong cách của kênh. Thêm 2–4 kênh cùng ngách để thấy chúng giống nhau ở điểm nào.";
 
-export const FOOTER_VI = "Số đếm lấy từ dữ liệu công khai. Ước tính của Unbox, không phải số của YouTube. Các mẫu là tương quan, không phải nguyên nhân. Không dự đoán lượt xem hay doanh thu.";
+export const FOOTER_VI = "Số đếm lấy từ dữ liệu công khai. Ước tính của Unbox, không phải số của YouTube. Một số cách gọi có thể được chỉnh khi chúng tôi biết thêm. Các mẫu là tương quan, không phải nguyên nhân. Không dự đoán lượt xem hay doanh thu.";
 
 export const NOT_IN_THIS_VERSION_VI: Record<string, string> = {
   "channel breakdown from transcripts (Keep, Change, What not to copy)": "phân tích kênh từ transcript (Giữ lại, Thay đổi để khác biệt, Không được chép)",

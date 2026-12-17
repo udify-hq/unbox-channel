@@ -32,7 +32,7 @@ The mode is on when `usualLevel.measured` is false. That is the existing gate: f
 
 When the mode is on, the HTML report adds a section "What we can already tell" / "Những gì đã thấy được" after the headline. A bullet is included only when the number exists:
 
-- Upload rhythm, from the cadence part already computed: the median gap in days, uploads a month when the span is long enough, and the busiest weekday when it meets `REPORT.weekdayShare`.
+- Upload rhythm, from the cadence part already computed: the median gap in days, uploads a month when the span is long enough, and the busiest weekday when it meets `REPORT.weekdayShare`. A count of 1 takes the singular in English (`1 day`, `1 upload`, `1 video`, `1 title`, `1 minute`). A gap that rounds to 0 is "under 1 day". Vietnamese does not pluralise the noun: `1 ngày`, `7 ngày`, and a gap under a day is `chưa đầy 1 ngày`.
 - The most-viewed long-form video against the median views of the other long-form videos that have a public view count. This is the one new stat. It needs at least two such videos. It is views divided by that median. It is labelled with the estimate sentence the report already prints once. It is not a usual-level ratio and it does not predict views.
 - A title form, and a title frame, from the title-form part already computed.
 - Typical length, from the median duration already on the teardown.

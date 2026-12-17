@@ -17,7 +17,7 @@ export interface FewVideoFacts {
   gapDays?: number;
   perMonth?: number;
   weekday?: { day: number; seen: number; of: number };
-  top?: { title: string; views: number; median: number; times: number };
+  top?: { title: string; views: number; median: number; times: number; others: number };
   minutes?: number;
   titleStyle?: { label: string; seen: number; of: number };
   frame?: { pattern: string; n: number; of: number };
@@ -40,17 +40,23 @@ export function timesShown(n: number): string {
 
 const countShown = (n: number) => (Number.isInteger(n) ? n.toLocaleString("en-US") : n.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 }));
 
+/** "1 day", "7 days". A gap of 0 is worded separately, as "under 1 day". */
+const noun = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 /** Every template, so tests can run them all with every phrase. */
 export const TEMPLATES = {
-  H1: (n: number, m: number, phrase: string) => `${n} of ${m} channels share this: ${phrase}`,
+  H1: (n: number, m: number, phrase: string) => `${n} of ${noun(m, "channel", "channels")} ${n === 1 ? "shares" : "share"} this: ${phrase}`,
   H2: (rise: string, where: string) => `This channel's usual level rose about ${rise}× around ${where} and stayed there`,
-  H3: (a: number, b: number, phrase: string, c: number, d: number) => `${a} of the ${b} videos furthest above this channel's usual level ${phrase}, vs ${c} of ${d} others`,
-  H4: (phrase: string, n: number, m: number) => `${phrase}, seen in ${n} of ${m} videos`,
-  H5: (n: number, m: number, pattern: string) => `${n} of ${m} titles share one title frame: "${pattern}"`,
-  H6: (m: number, k: number) =>
-    k === 0
-      ? `None of the ${m} videos got ${OUTPERFORMER.ratio}× this channel's normal views. They share no title trait we can see yet.`
-      : `${k} of ${m} videos got ${OUTPERFORMER.ratio}× or more this channel's normal views. They share no title trait we can see yet.`,
+  H3: (a: number, b: number, phrase: string, c: number, d: number) => `${a} of the ${noun(b, "video", "videos")} furthest above this channel's usual level ${phrase}, vs ${c} of ${noun(d, "other", "others")}`,
+  H4: (phrase: string, n: number, m: number) => `${phrase}, seen in ${n} of ${noun(m, "video", "videos")}`,
+  H5: (n: number, m: number, pattern: string) => `${n} of ${noun(m, "title", "titles")} ${n === 1 ? "shares" : "share"} one title frame: "${pattern}"`,
+  H6: (m: number, k: number) => {
+    const group = noun(m, "video", "videos");
+    const they = m === 1 ? "It shares" : "They share";
+    if (k === 0 && m === 1) return `The 1 video did not get ${OUTPERFORMER.ratio}× this channel's normal views. It shares no title trait we can see yet.`;
+    if (k === 0) return `None of the ${group} got ${OUTPERFORMER.ratio}× this channel's normal views. ${they} no title trait we can see yet.`;
+    return `${k} of ${group} got ${OUTPERFORMER.ratio}× or more this channel's normal views. ${they} no title trait we can see yet.`;
+  },
   H7: (hasFacts: boolean) => (hasFacts ? "Too new to compare views yet. Here's what we can already tell." : "Too new to compare views yet."),
 } as const;
 
@@ -61,10 +67,12 @@ export const TEMPLATES_VI = {
   H3: (a: number, b: number, phrase: string, c: number, d: number) => `Trong ${b} video đứng xa nhất so với mức thường ngày của kênh, ${a} video ${phrase}, so với ${c} trên ${d} video còn lại`,
   H4: (phrase: string, n: number, m: number) => `${phrase}, thấy ở ${n} trên ${m} video đã đọc`,
   H5: (n: number, m: number, pattern: string) => `${n} trên ${m} tiêu đề dùng cùng một khung tiêu đề: "${pattern}"`,
-  H6: (m: number, k: number) =>
-    k === 0
-      ? `Không video nào trong ${m} video có lượt xem gấp ${OUTPERFORMER.ratio} lần mức thường của kênh. Chưa thấy điểm chung ở tiêu đề.`
-      : `${k} trên ${m} video có lượt xem gấp ${OUTPERFORMER.ratio} lần trở lên so với mức thường của kênh. Chưa thấy điểm chung ở tiêu đề.`,
+  H6: (m: number, k: number) => {
+    if (m === 1 && k === 0) return `Video này không có lượt xem gấp ${OUTPERFORMER.ratio} lần mức thường của kênh. Chưa thấy điểm chung ở tiêu đề.`;
+    if (m === 1) return `Video này có lượt xem gấp ${OUTPERFORMER.ratio} lần trở lên so với mức thường của kênh. Chưa thấy điểm chung ở tiêu đề.`;
+    if (k === 0) return `Không video nào trong ${m} video có lượt xem gấp ${OUTPERFORMER.ratio} lần mức thường của kênh. Chưa thấy điểm chung ở tiêu đề.`;
+    return `${k} trên ${m} video có lượt xem gấp ${OUTPERFORMER.ratio} lần trở lên so với mức thường của kênh. Chưa thấy điểm chung ở tiêu đề.`;
+  },
   H7: (hasFacts: boolean) => (hasFacts ? "Kênh còn ít video để so lượt xem. Đây là những gì đã thấy được." : "Kênh còn ít video để so lượt xem."),
 } as const;
 
@@ -89,7 +97,7 @@ export function topVersusMedian(videos: { id: string; title: string; views?: num
   const top = sorted[0]!;
   const rest = median(sorted.slice(1).map((v) => v.views));
   if (rest === undefined || rest <= 0) return undefined;
-  return { title: top.title, views: top.views, median: rest, times: top.views / rest };
+  return { title: top.title, views: top.views, median: rest, times: top.views / rest, others: sorted.length - 1 };
 }
 
 /** What a small channel can already say. Undefined when the usual level was measured, or when nothing can be said. */
@@ -112,16 +120,57 @@ export function fewVideoFacts(t: ChannelTeardown): FewVideoFacts | undefined {
   return facts.gapDays !== undefined || facts.top || facts.minutes !== undefined || facts.titleStyle || facts.frame ? facts : undefined;
 }
 
+function gapEn(days: number): string {
+  return days <= 0 ? "under 1 day" : noun(days, "day", "days");
+}
+
+function uploadsEn(perMonth: number): string {
+  const shown = timesShown(perMonth);
+  return shown === "1" ? "about 1 upload a month" : `about ${shown} uploads a month`;
+}
+
 export function rhythmEn(facts: FewVideoFacts): string {
-  const rate = facts.perMonth !== undefined ? `, about ${timesShown(facts.perMonth)} uploads a month` : "";
+  const rate = facts.perMonth !== undefined ? `, ${uploadsEn(facts.perMonth)}` : "";
   const day = facts.weekday ? ` ${WEEKDAYS_EN[facts.weekday.day]} is the busiest day (${facts.weekday.seen} of ${facts.weekday.of}).` : "";
-  return `The median gap between uploads is ${facts.gapDays} days${rate}.${day}`;
+  return `The median gap between uploads is ${gapEn(facts.gapDays ?? 0)}${rate}.${day}`;
+}
+
+function gapVi(days: number): string {
+  if (days <= 0) return "Các lần đăng cách nhau chưa đầy 1 ngày";
+  if (days === 1) return "Các lần đăng cách nhau 1 ngày";
+  return `Các lần đăng cách nhau ${days} ngày`;
 }
 
 export function rhythmVi(facts: FewVideoFacts): string {
   const rate = facts.perMonth !== undefined ? `, khoảng ${timesShown(facts.perMonth)} lần đăng một tháng` : "";
   const day = facts.weekday ? ` ${WEEKDAYS_VI[facts.weekday.day]} là ngày đăng nhiều nhất (${facts.weekday.seen} trên ${facts.weekday.of}).` : "";
-  return `Khoảng cách trung vị giữa các lần đăng là ${facts.gapDays} ngày${rate}.${day}`;
+  return `${gapVi(facts.gapDays ?? 0)}${rate}.${day}`;
+}
+
+function otherVideosEn(others: number): string {
+  return others === 1 ? "the other video" : "the others";
+}
+
+export function topVersusEn(top: NonNullable<FewVideoFacts["top"]>, withTitle: boolean): string {
+  const times = timesShown(top.times);
+  const who = otherVideosEn(top.others);
+  if (!withTitle) return `The most viewed video has ${times}× the median views of ${who}.`;
+  const views = `${countShown(top.views)} ${top.views === 1 ? "view" : "views"}`;
+  return `The most viewed video, "${top.title}", has ${times}× the median views of ${who} (${views}, median of ${who} ${countShown(top.median)}).`;
+}
+
+export function topVersusVi(top: NonNullable<FewVideoFacts["top"]>, withTitle: boolean): string {
+  const times = timesShown(top.times);
+  const views = countShown(top.views);
+  const mid = countShown(top.median);
+  if (top.others === 1) {
+    return withTitle
+      ? `Video được xem nhiều nhất, "${top.title}", có lượt xem gấp ${times} lần video còn lại (${views} lượt xem, video còn lại ${mid}).`
+      : `Video được xem nhiều nhất có lượt xem gấp ${times} lần video còn lại.`;
+  }
+  return withTitle
+    ? `Video được xem nhiều nhất, "${top.title}", có lượt xem gấp ${times} lần mức giữa của các video còn lại (${views} lượt xem, mức giữa ${mid}).`
+    : `Video được xem nhiều nhất có lượt xem gấp ${times} lần mức giữa của các video còn lại.`;
 }
 
 /** Bullets for the few-video section. Empty when the mode is off or nothing can be said. */
@@ -130,31 +179,29 @@ export function fewVideoBullets(t: ChannelTeardown): { en: string; vi: string }[
   if (!facts) return [];
   const rows: { en: string; vi: string }[] = [];
   if (facts.gapDays !== undefined) rows.push({ en: rhythmEn(facts), vi: rhythmVi(facts) });
-  if (facts.top) {
-    const times = timesShown(facts.top.times);
-    const views = countShown(facts.top.views);
-    const mid = countShown(facts.top.median);
-    rows.push({
-      en: `The most viewed video, "${facts.top.title}", has ${times}× the median views of the others (${views} views, median of the others ${mid}).`,
-      vi: `Video được xem nhiều nhất, "${facts.top.title}", có lượt xem gấp ${times} lần mức trung vị của các video còn lại (${views} lượt xem, trung vị phần còn lại ${mid}).`,
-    });
-  }
+  if (facts.top) rows.push({ en: topVersusEn(facts.top, true), vi: topVersusVi(facts.top, true) });
   if (facts.titleStyle) {
     const s = facts.titleStyle;
-    rows.push({ en: `Title style: ${s.label}, in ${s.seen} of ${s.of} titles.`, vi: `Kiểu tiêu đề: ${s.label}, ${s.seen} trên ${s.of} tiêu đề.` });
+    rows.push({
+      en: `Title style: ${s.label}, in ${s.seen} of ${noun(s.of, "title", "titles")}.`,
+      vi: `Kiểu tiêu đề "${s.label}" có ở ${s.seen} trên ${s.of} tiêu đề.`,
+    });
   }
   if (facts.frame) {
     const f = facts.frame;
-    rows.push({ en: `Title frame "${f.pattern}", in ${f.n} of ${f.of} titles.`, vi: `Khung tiêu đề "${f.pattern}", ${f.n} trên ${f.of} tiêu đề.` });
+    rows.push({
+      en: `Title frame "${f.pattern}", in ${f.n} of ${noun(f.of, "title", "titles")}.`,
+      vi: `Khung tiêu đề "${f.pattern}" có ở ${f.n} trên ${f.of} tiêu đề.`,
+    });
   }
-  if (facts.minutes !== undefined) rows.push({ en: `Typical length is ${facts.minutes} minutes.`, vi: `Độ dài thường gặp là ${facts.minutes} phút.` });
+  if (facts.minutes !== undefined) rows.push({ en: `Typical length is ${noun(facts.minutes, "minute", "minutes")}.`, vi: `Độ dài thường gặp là ${facts.minutes} phút.` });
   return rows;
 }
 
 function findingHeadline(facts: FewVideoFacts): Headline | undefined {
   const bits: string[] = [];
   if (facts.gapDays !== undefined) bits.push(rhythmEn(facts));
-  if (facts.top) bits.push(`The most viewed video has ${timesShown(facts.top.times)}× the median views of the others.`);
+  if (facts.top) bits.push(topVersusEn(facts.top, false));
   if (!bits.length) return undefined;
   return { template: "H8", text: bits.join(" "), estimate: facts.top !== undefined, few: facts };
 }

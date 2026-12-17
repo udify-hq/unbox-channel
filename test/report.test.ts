@@ -155,7 +155,9 @@ test("test 7: the HTML has no script, no external source, no image data; hostile
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;&quot;&gt;&lt;img src=x onerror=alert\(2\)&gt;/);
   assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">/);
   for (const href of html.match(/href="[^"]*"/g) ?? []) assert.match(href, /^href="https:\/\/(www\.youtube\.com\/watch\?v=|github\.com\/udify-hq\/unbox-channel)/, href);
-  assert.match(html, /Patterns are correlations, not causes\. No view or revenue prediction\./);
+  assert.match(html, /Some labels may be tuned as we learn more\. Patterns are correlations, not causes\. No view or revenue prediction\./);
+  assert.equal(html.includes("Labels marked provisional"), false);
+  assert.match(html, /Một số cách gọi có thể được chỉnh khi chúng tôi biết thêm\./);
 });
 
 test("test 9: the same inputs give byte-identical HTML", async () => {

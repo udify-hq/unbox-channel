@@ -151,11 +151,11 @@ The three column headings are printed once, as the heading, in this form and no 
 
 English, unchanged in the English view:
 
-"Counts from public data. Views ÷ usual level is an Unbox estimate · not YouTube data. Labels marked provisional wait for calibration. Patterns are correlations, not causes. No view or revenue prediction."
+"Counts from public data. Views ÷ usual level is an Unbox estimate · not YouTube data. Some labels may be tuned as we learn more. Patterns are correlations, not causes. No view or revenue prediction."
 
 Vietnamese view, the same claims:
 
-"Số đếm lấy từ dữ liệu công khai. Lượt xem chia cho mức thường ngày là Unbox estimate · not YouTube data. Nhãn ghi provisional chờ hiệu chỉnh. Các mẫu là tương quan, không phải nguyên nhân. Không dự đoán lượt xem hay doanh thu."
+"Số đếm lấy từ dữ liệu công khai. Ước tính của Unbox, không phải số của YouTube. Một số cách gọi có thể được chỉnh khi chúng tôi biết thêm. Các mẫu là tương quan, không phải nguyên nhân. Không dự đoán lượt xem hay doanh thu."
 
 "Not in this version yet" items:
 
