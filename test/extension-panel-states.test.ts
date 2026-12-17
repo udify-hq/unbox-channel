@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { inflateSync } from "node:zlib";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import type { ExtensionApi } from "../extension/browser.ts";
 import { advanceProgress, assignReportFrame, bootPanel, cancelReportPaint, panelStep, PARTIAL_BANNER, plainRunError, reportWasPartial } from "../extension/panel.ts";
@@ -183,6 +183,11 @@ describe("panel states", () => {
     assert.equal(panel.includes("position: absolute"), true);
     assert.equal(panel.includes("#partial { border-color: var(--err);"), false);
     assert.equal(panel.includes('class="text-btn" id="cancel"'), true);
+    const statusAt = panel.indexOf('id="status"');
+    const againAt = panel.indexOf('id="try-again"');
+    const detailsAt = panel.indexOf('id="details"');
+    const progressAt = panel.indexOf('id="progress"');
+    assert.ok(statusAt < againAt && againAt < detailsAt && detailsAt < progressAt);
     assert.equal(panel.includes('id="retry"'), true);
     assert.equal(panel.includes("icon-32.png"), true);
     assert.equal(/udify/i.test(panel), false);
@@ -190,15 +195,28 @@ describe("panel states", () => {
 });
 
 describe("extension icon", () => {
-  it("ships a transparent-corner icon and a toolbar default", () => {
-    const manifest = JSON.parse(readFileSync("extension/manifest.json", "utf8")) as { action: { default_icon: Record<string, string> } };
+  it("ships concept B at every manifest size", () => {
+    const manifest = JSON.parse(readFileSync("extension/manifest.json", "utf8")) as {
+      icons: Record<string, string>;
+      action: { default_icon: Record<string, string> };
+    };
+    assert.deepEqual(manifest.icons, {
+      "16": "icon-16.png",
+      "32": "icon-32.png",
+      "48": "icon-48.png",
+      "128": "icon-128.png",
+    });
     assert.deepEqual(manifest.action.default_icon, { "16": "icon-16.png", "32": "icon-32.png" });
-    for (const size of [16, 32, 48, 128]) {
-      const png = readPng(readFileSync(`design/store/icon-${size}.png`));
-      assert.equal(png.width, size);
-      assert.equal(png.height, size);
-      assert.equal(png.corners.every((pixel) => pixel[3] === 0), true, `icon-${size}.png corner`);
-      assert.equal(png.lightRim, true, `icon-${size}.png light ring`);
+    const files = new Set([...Object.values(manifest.icons), ...Object.values(manifest.action.default_icon)]);
+    for (const file of files) {
+      const path = `design/store/${file}`;
+      assert.equal(existsSync(path), true, path);
+      const png = readPng(readFileSync(path));
+      const size = Number(file.match(/\d+/)?.[0]);
+      assert.equal(png.width, size, file);
+      assert.equal(png.height, size, file);
+      assert.equal(png.corners.every((pixel) => pixel[3] === 0), true, `${file} corner`);
+      assert.equal(png.breakout, true, `${file} gold bar`);
     }
   });
 });
@@ -251,7 +269,7 @@ function paeth(left: number, up: number, upLeft: number): number {
   return upLeft;
 }
 
-function readPng(bytes: Buffer): { width: number; height: number; corners: number[][]; lightRim: boolean } {
+function readPng(bytes: Buffer): { width: number; height: number; corners: number[][]; breakout: boolean } {
   let pos = 8;
   let width = 0;
   let height = 0;
@@ -290,19 +308,12 @@ function readPng(bytes: Buffer): { width: number; height: number; corners: numbe
     rows.push(Buffer.from(row));
   }
   const at = (x: number, y: number) => [...rows[y]!.subarray(x * 4, x * 4 + 4)];
-  let lightRim = false;
-  for (let y = 0; y < height && !lightRim; y++) {
+  let breakout = false;
+  for (let y = 0; y < height && !breakout; y++) {
     for (let x = 0; x < width; x++) {
       const pixel = at(x, y);
-      if (pixel[3]! < 200 || pixel[0]! < 230) continue;
-      const neighbor = [
-        [x - 1, y],
-        [x + 1, y],
-        [x, y - 1],
-        [x, y + 1],
-      ].some(([nx, ny]) => nx! < 0 || ny! < 0 || nx! >= width || ny! >= height || at(nx!, ny!)[3] === 0);
-      if (neighbor) lightRim = true;
+      if (pixel[3]! > 200 && pixel[0]! > 200 && pixel[1]! > 140 && pixel[1]! < 210 && pixel[2]! < 120) breakout = true;
     }
   }
-  return { width, height, corners: [at(0, 0), at(width - 1, 0), at(0, height - 1), at(width - 1, height - 1)], lightRim };
+  return { width, height, corners: [at(0, 0), at(width - 1, 0), at(0, height - 1), at(width - 1, height - 1)], breakout };
 }
