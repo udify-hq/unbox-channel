@@ -350,7 +350,6 @@ function topicsVi(t: ChannelTeardown): string {
   if (!r.measured) return `${head}<p>Chưa đo được: ${t.videos} video dài, cần ${TOPICS.minLongForm}.</p>`;
   if (!r.groups.length) return `${head}<p>Chưa thấy nhóm rõ: không từ khóa nào có trong ${TOPICS.minVideos} video trở lên.</p>`;
   const inGroups = t.videos - r.other;
-  const prov = "";
   const rows = r.groups
     .map((g) => {
       const views = g.medianViews !== undefined ? grouped(Math.round(g.medianViews)) : "không có";
@@ -359,7 +358,7 @@ function topicsVi(t: ChannelTeardown): string {
       return `<tr><td>${esc(g.keywords.join(" · "))}</td><td>${g.videos.length}</td><td>${views}</td><td>${ratio}</td><td>${outs}</td></tr>`;
     })
     .join("");
-  return `${head}<p>Nhóm theo từ khóa chung trong tiêu đề. ${t.videos} video dài: ${inGroups} video trong ${r.groups.length} nhóm, ${r.other} video còn lại.</p><p>Tỷ lệ đứng giữa: ${ESTIMATE_VI}.</p><table><thead><tr><th>Nhóm (từ khóa)</th><th>Video</th><th>Lượt xem đứng giữa</th><th>Tỷ lệ đứng giữa</th><th>video bứt phá${prov}</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `${head}<p>Nhóm theo từ khóa chung trong tiêu đề. ${t.videos} video dài: ${inGroups} video trong ${r.groups.length} nhóm, ${r.other} video còn lại.</p><p>Tỷ lệ đứng giữa: ${ESTIMATE_VI}.</p><table><thead><tr><th>Nhóm (từ khóa)</th><th>Video</th><th>Lượt xem đứng giữa</th><th>Tỷ lệ đứng giữa</th><th>video bứt phá</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function inflectionVi(t: ChannelTeardown): string {
@@ -495,7 +494,7 @@ function cadenceBlockVi(t: ChannelTeardown): string {
   const rate = c.videosPerMonth !== undefined ? `${ratioShown(c.videosPerMonth).toFixed(1)} lần đăng một tháng` : `${c.dated} video có ngày`;
   out.push(`<p>${rate}, ${c.dated} video có ngày trên ${ratioShown(c.spanDays).toFixed(1)} ngày, trong ${c.longForm} video dài.</p>`);
   const gap = Math.round(c.medianGapDays);
-  out.push(`<p>Khoảng cách đứng giữa: ${gap} ${gap === 1 ? "ngày" : "ngày"}, trên ${c.gaps} khoảng cách.</p>`);
+  out.push(`<p>Khoảng cách đứng giữa: ${gap} ngày, trên ${c.gaps} khoảng cách.</p>`);
   for (const day of c.weekdays ?? []) out.push(`<p>${WEEKDAYS_VI[day.day]}: ${day.seen} trên ${day.of} video.</p>`);
   if (c.quarters?.length) {
     const rows = c.quarters
@@ -632,7 +631,7 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
       ? `<li><b>${vi ? "Transcript" : "Transcripts"}</b>: ${vi ? "chưa đọc transcript" : esc(transcriptGap.notMeasured)}.</li>`
       : "";
   const shownLater = opts.nextVideoIdeas ? r.notInThisVersion.filter((item) => item !== "next video ideas") : r.notInThisVersion;
-  const later = vi ? shownLater.map((item) => NOT_IN_THIS_VERSION_VI[item] ?? "mục này") : shownLater;
+  const later = vi ? shownLater.map((item) => NOT_IN_THIS_VERSION_VI[item] ?? "phần này chưa có câu tiếng Việt") : shownLater;
   const lead = vi ? leadVi(r) : r.lead;
   const headlineText = vi ? headlineVi(r) : h.text;
   const cols = vi ? COL_VI : { keep: { title: "What works here", sub: "" }, change: { title: "What to avoid copying", sub: "" }, next: { title: "Try next", sub: "" } };
@@ -657,7 +656,9 @@ ${nextVideoIdeasSection(opts.nextVideoIdeas, lang, surface)}
 ${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown)) : opts.markdown ? evidenceBlock("Evidence", `<pre>${esc(opts.markdown)}</pre>`) : ""}
 <details class="section"><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${transcriptNote}</ul></details>
 <footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${brand} ${esc(VERSION)}.</p></footer>`;
-  return vi ? html.replaceAll(" (provisional)", "").replaceAll(", provisional", "") : html;
+  // Headline sentences and chart labels still carry the calibration mark. Those files are out of this issue.
+  // Strip only a mark that ends a text node, so a title that mentions the word in the middle stays.
+  return vi ? html.replace(/ \(provisional\)(?=<\/)/g, "") : html;
 }
 
 const CSS = `

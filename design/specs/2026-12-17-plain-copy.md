@@ -32,7 +32,7 @@ The Not measured list moves under "About these numbers" and does not print a "No
 
 "No clear inflection." is not shown when none was found.
 
-The line object still stores `provisional: true` while calibration is open. The sentence does not print the word. The chart file `src/report/timeline-svg.ts` is outside this issue; the Vietnamese sheet drops the mark " (provisional)" from the chart text it already received.
+The line object still stores `provisional: true` while calibration is open. The sentence does not print the word. The chart file `src/report/timeline-svg.ts` and the headline file are outside this issue. The Vietnamese sheet drops a mark only when ` (provisional)` ends a text node, so a title that uses the word in the middle stays.
 
 ## What it must not do
 

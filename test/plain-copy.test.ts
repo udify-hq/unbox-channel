@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { buildReport } from "../src/report/build.ts";
 import { renderHtml } from "../src/report/html.ts";
+import { NOT_IN_THIS_VERSION_VI } from "../src/report/wording.ts";
 import type { BreakdownResult } from "../src/signals/breakdown.ts";
 import type { NextVideoIdeas } from "../src/signals/next-video-ideas.ts";
 import { teardownChannel } from "../src/teardown.ts";
@@ -98,6 +99,10 @@ test("the Vietnamese block has no English fallback from the word list", () => {
     const vi = viOf(html);
     for (const word of ["Not measured", "provisional", "Titles", "Up to", "needed"]) {
       assert.equal(vi.includes(word), false, `${name} still has ${word}`);
+    }
+    const report = buildReport(teardownChannel(example(name), { now: NOW }));
+    for (const item of report.notInThisVersion) {
+      assert.equal(typeof NOT_IN_THIS_VERSION_VI[item], "string", `${name} has no Vietnamese line for ${item}`);
     }
   }
 });
