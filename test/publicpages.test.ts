@@ -9,7 +9,7 @@ import jpeg from "jpeg-js";
 import { Refused, findAll, jsonAfter, paced, pageConfig } from "../src/ingest/pages.ts";
 import { fetchUploads, fetchUploadsCached, parseClock, parseUploads, parseViewCount } from "../src/ingest/uploads.ts";
 import { parseComments, parseWatchPage } from "../src/ingest/watch.ts";
-import { fetchChannel } from "../src/ingest/youtube.ts";
+import { fetchChannel, uploadHistoryWasPartial } from "../src/ingest/youtube.ts";
 import { isHash } from "../src/phash.ts";
 
 const CH = "UCfictional0000000000000";
@@ -148,7 +148,9 @@ test("when YouTube refuses, reading stops there, nothing is retried and the repo
   const blocked = await fetchChannel(CH, { fetcher: stub({ "/playlist": () => ({ status: 403, body: "" }) }).fetcher, history: true, frames: false, comments: false, imageFetcher: null });
   assert.equal(blocked.source, "rss");
   assert.equal(blocked.videos.length, 3);
-  assert.match(blocked.notes![0]!, /upload history could not be read/);
+  assert.match(blocked.notes![0]!, /The upload history could not be read \(YouTube answered HTTP 403/);
+  assert.equal(uploadHistoryWasPartial(blocked), true);
+  assert.equal(uploadHistoryWasPartial(snap), false);
 });
 
 test("the readers can be turned off, and requests are spaced out", async () => {

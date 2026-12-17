@@ -305,6 +305,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
         ...(input.frames !== undefined ? { frames: input.frames } : {}),
         ...(input.comments !== undefined ? { comments: input.comments } : {}),
         ...(input.fetchCache !== undefined ? { cache: input.fetchCache } : {}),
+        onProgress: (message) => input.onProgress?.(message.endsWith("\n") ? message : `${message}\n`),
       });
     } catch (err) {
       if (err instanceof Refused) return fail(`YouTube stopped answering (${err.message}). Nothing was retried.\n`);
@@ -366,7 +367,6 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
       const video = byId.get(id);
       const filed = video ? usableFileTranscript(video) : undefined;
       const cached = !filed && video && useCache ? cachedBreakdownTranscript(video.id, readNow) : undefined;
-      const left = readsLeft(order, index, byId, readNow, useCache);
       let entry: BreakdownVideoInput;
       if (filed?.kind === "segments") entry = { videoId: id, segments: filed.segments };
       else if (filed?.kind === "text") entry = { videoId: id, text: filed.text };
@@ -394,6 +394,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
         } else entry = fetchedInput(id, got);
       }
       videos.push(entry);
+      const left = readsLeft(order, index + 1, byId, readNow, useCache);
       note(`Read transcript ${index + 1} of ${order.length}. About ${left} transcript reads left.\n`);
     }
   } finally {

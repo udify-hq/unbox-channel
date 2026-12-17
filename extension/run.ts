@@ -9,7 +9,7 @@ import type { BreakdownTranscriptRead } from "../src/ingest/transcripts.ts";
 import { NO_BUTTON } from "../src/ingest/transcripts.ts";
 import type { PageFetcher } from "../src/ingest/pages.ts";
 import type { ChannelSnapshot } from "../src/types.ts";
-import { openTabReader, TAB_REFUSAL, transcriptProgress, type TabApi } from "./transcript-tab.ts";
+import { openTabReader, TAB_REFUSAL, type TabApi } from "./transcript-tab.ts";
 
 export interface ExtensionRunInput {
   refs?: string[];
@@ -87,8 +87,6 @@ export async function runExtensionBreakdown(input: ExtensionRunInput): Promise<E
     ...(fetchTranscript ? { fetchTranscript } : {}),
     onProgress: (line) => {
       progress(line);
-      const match = /^Read transcript (\d+) of (\d+)/.exec(line);
-      if (match && reader) progress(transcriptProgress(Number(match[1]), Number(match[2])));
     },
   };
 

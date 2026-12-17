@@ -85,7 +85,7 @@ Reading public pages outside the official API is a risk we accept and state open
 
 ## Browser extension
 
-The extension bundles the same engine. It does not call the CLI. A toolbar button opens a side panel. On a YouTube channel or video page the page supplies the one channel; otherwise you type it. The report is shown in the panel, in English or Vietnamese. Open full report opens that same HTML. `.md` and `.json` download the English report. There is no account and no telemetry.
+The extension bundles the same engine. It does not call the CLI. A toolbar button opens a side panel. On a YouTube channel or video page the page supplies the one channel; otherwise you type it. While it reads, the panel shows the current step and a progress bar. When the uploads list cannot be read, it says only the newest videos from the public feed were used and offers another try. The report is shown in the panel, in English or Vietnamese. See full report opens that same HTML. Download holds `.md` and `.json` for the English report. Clear data asks before it removes the cache, the optional key and the saved report. There is no account and no telemetry.
 
 It is built and not published. It is not part of v0.1. To try the unpacked build:
 

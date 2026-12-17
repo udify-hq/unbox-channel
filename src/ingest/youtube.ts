@@ -216,6 +216,14 @@ export function mergeUploads(feed: ChannelSnapshot, uploads: Video[]): ChannelSn
   return { ...feed, source: "public-pages", videos: [...newest, ...uploads.filter((v) => !inFeed.has(v.id))] };
 }
 
+/** The note fetchChannel adds when the uploads list cannot be read. The report shows this sentence unchanged. */
+export const UPLOAD_HISTORY_UNREAD = "The upload history could not be read";
+
+/** True when this snapshot fell back to the public feed because the uploads list failed. */
+export function uploadHistoryWasPartial(snapshot: { notes?: readonly string[] }): boolean {
+  return (snapshot.notes ?? []).some((note) => note.includes(UPLOAD_HISTORY_UNREAD));
+}
+
 /** Plain requests to public pages, spaced out, with nothing that identifies the user. */
 export function defaultPages(): Fetcher {
   return paced((url, init) => fetch(url, { ...init, headers: { "user-agent": "unbox-channel", "accept-language": "en-US,en;q=0.9", ...(init?.headers ?? {}) }, signal: AbortSignal.timeout(30_000) }));
@@ -236,7 +244,7 @@ export async function fetchChannel(input: string, opts: FetchOptions = {}): Prom
       if (history.note) snapshot = { ...snapshot, notes: [...(snapshot.notes ?? []), history.note] };
     } catch (err) {
       if (!(err instanceof Refused)) throw err;
-      snapshot = { ...snapshot, notes: [...(snapshot.notes ?? []), `The upload history could not be read (${err.message}) Only the newest videos from the public feed were checked.`] };
+      snapshot = { ...snapshot, notes: [...(snapshot.notes ?? []), `${UPLOAD_HISTORY_UNREAD} (${err.message}) Only the newest videos from the public feed were checked.`] };
     }
   }
   // With a stand-in page fetcher thumbnails are only read through a stand-in image fetcher. Pass null to skip them.

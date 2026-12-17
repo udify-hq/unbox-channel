@@ -17,6 +17,7 @@
       --err: light-dark(#8f1d1d, #ffb4a8);
       --errbg: light-dark(#fde8e8, #3a2422);
       --focus: light-dark(#1d4fa8, #9eb6ff);
+      --ok: light-dark(#1b7a45, #8dcea8);
     }
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -28,11 +29,12 @@
       color: var(--ink);
       font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
-    button, input { font: inherit; color: inherit; }
-    button { cursor: pointer; }
-    button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    button, input, summary { font: inherit; color: inherit; }
+    button, summary { cursor: pointer; }
+    button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     [hidden] { display: none !important; }
-    .hd { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    .hd { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    .hd img { width: 32px; height: 32px; }
     h1 { margin: 0; font-size: 15px; font-weight: 600; }
     main { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
     .lede { margin: 0; color: var(--mut); font-size: 13px; }
@@ -55,7 +57,24 @@
       font-size: 14.5px;
     }
     .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    #note { margin: 0; color: var(--mut); font-size: 12.5px; }
+    #note, #why-text { margin: 0; color: var(--mut); font-size: 12.5px; }
+    .why { border: 0; background: none; padding: 0; color: var(--ink); font-size: 12.5px; font-weight: 600; }
+    .card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+    }
+    #step, #summary { margin: 0; font-weight: 600; }
+    .track { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+    #bar { height: 100%; width: 0; background: var(--ink); border-radius: 999px; transition: width 180ms ease-out; }
+    #steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    #steps li { padding: 4px 8px; border-radius: 999px; background: var(--bg); color: var(--mut); font-size: 12px; }
+    #steps li[data-on="now"] { color: var(--ink); font-weight: 600; }
+    #steps li[data-on="done"] { color: var(--ok); }
     #progress {
       margin: 0;
       padding: 12px;
@@ -63,46 +82,92 @@
       border-radius: 12px;
       background: var(--card);
       white-space: pre-wrap;
-      font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font: 12.5px/1.45 system-ui, sans-serif;
     }
-    #progress:empty { display: none; }
     #status { margin: 0; font-size: 13px; color: var(--mut); }
     #status:empty { display: none; }
     #status.error { color: var(--err); background: var(--errbg); padding: 8px 10px; border-radius: 8px; }
+    #partial { border-color: var(--err); }
     #actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .langs { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--card); }
     .langs button { border: 0; background: none; color: var(--mut); font: 600 13px/1 system-ui, sans-serif; padding: 8px 12px; border-radius: 999px; }
     .langs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
     .lk { height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-weight: 600; font-size: 13px; }
-    #report { flex: 1; min-height: 280px; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-    .ft { display: flex; padding: 12px 16px; border-top: 1px solid var(--line); }
-    .text-btn { border: 0; background: none; padding: 8px 0; color: var(--mut); font-size: 13px; }
+    #download { position: relative; }
+    #download summary { list-style: none; display: inline-flex; align-items: center; }
+    #download summary::-webkit-details-marker { display: none; }
+    #download .menu { display: flex; gap: 8px; margin-top: 8px; }
+    #report { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .ft { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+    .text-btn { border: 0; background: none; padding: 8px 0; color: var(--mut); font-size: 13px; align-self: flex-start; }
+    #clear-confirm { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+    #clear-confirm p { margin: 0 0 8px; }
+    #clear-confirm .row { display: flex; gap: 8px; }
+    @media (prefers-reduced-motion: reduce) {
+      #bar { transition: none; }
+    }
   </style>
 </head>
-<body>
-  <header class="hd"><h1>Unbox Channel</h1></header>
+<body data-state="idle">
+  <header class="hd"><img src="icon-32.png" width="32" height="32" alt=""><h1>Unbox Channel</h1></header>
   <main>
-    <p class="lede">Break down one YouTube channel from public data. Every number is computed on this machine.</p>
+    <p class="lede">See what works on any channel: rhythm, titles, top videos.</p>
     <form id="ask" class="field">
       <label for="channel">Channel</label>
       <input id="channel" type="text" autocomplete="off" spellcheck="false">
-      <button id="run" class="btn" type="submit">Break down</button>
+      <p id="filled" class="lede" hidden>Filled in from the open tab</p>
+      <button id="run" class="btn" type="submit">Break down this channel</button>
+      <p class="lede">About a minute. You can keep browsing.</p>
     </form>
-    <p id="note">If you are signed in to YouTube, a background tab uses your YouTube session and may add the videos to your watch history.</p>
-    <pre id="progress"></pre>
+    <p id="note">A background tab may use your YouTube session. <button type="button" class="why" id="why">Why?</button></p>
+    <p id="why-text" hidden>If you are signed in to YouTube, a background tab uses your YouTube session and may add the videos to your watch history.</p>
+    <section id="running" class="card" hidden>
+      <p id="step">Reading the channel</p>
+      <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meter"><div id="bar"></div></div>
+      <ol id="steps">
+        <li data-step="channel">Channel</li>
+        <li data-step="history">Upload history</li>
+        <li data-step="captions">Captions</li>
+        <li data-step="frames">Preview frames</li>
+      </ol>
+      <p class="lede">About 1 minute left. You can keep browsing.</p>
+      <button type="button" class="btn" id="cancel">Cancel</button>
+    </section>
+    <p id="summary" hidden></p>
+    <button type="button" class="text-btn" id="details" hidden aria-expanded="false">Show details</button>
+    <pre id="progress" hidden></pre>
+    <section id="partial" class="card" hidden>
+      <p id="partial-text">Only the 15 newest videos could be read. YouTube didn't return the full list.</p>
+      <button type="button" class="btn" id="retry">Try again</button>
+    </section>
     <p id="status"></p>
+    <button type="button" class="btn" id="try-again" hidden>Try again</button>
     <div id="actions" hidden>
       <div class="langs" role="group" aria-label="Language">
         <button type="button" id="lang-en-btn" aria-pressed="true">EN</button>
         <button type="button" id="lang-vi-btn" aria-pressed="false">VI</button>
       </div>
-      <button type="button" class="lk" id="open">Open full report</button>
-      <button type="button" class="lk" id="md">.md</button>
-      <button type="button" class="lk" id="json">.json</button>
+      <button type="button" class="lk" id="open">See full report</button>
+      <details id="download">
+        <summary class="lk">Download</summary>
+        <div class="menu">
+          <button type="button" class="lk" id="md">.md</button>
+          <button type="button" class="lk" id="json">.json</button>
+        </div>
+      </details>
     </div>
     <iframe id="report" title="Report" hidden sandbox=""></iframe>
   </main>
-  <footer class="ft"><button type="button" class="text-btn" id="clear">Clear data</button></footer>
+  <footer class="ft">
+    <div id="clear-confirm" hidden role="dialog" aria-labelledby="clear-ask">
+      <p id="clear-ask">Clear the saved report and cached reads on this machine?</p>
+      <div class="row">
+        <button type="button" class="btn" id="clear-yes">Clear data</button>
+        <button type="button" class="lk" id="clear-no">Cancel</button>
+      </div>
+    </div>
+    <button type="button" class="text-btn" id="clear">Clear data</button>
+  </footer>
   <script type="module" src="panel.js"></script>
 </body>
 </html>

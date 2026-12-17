@@ -157,7 +157,7 @@ test("the breakdown prints R1, then the list, then the requests-left line", asyn
     assert.match(stdoutAtRead, /Selected for a breakdown/);
     assert.ok(stdoutAtRead.indexOf("# Channel teardown:") < stdoutAtRead.indexOf("Selected for a breakdown"));
     assert.doesNotMatch(stdoutAtRead, /## Keep/);
-    assert.match(run.stderr, /Read transcript 1 of 2\. About 1 transcript reads left\./);
+    assert.match(run.stderr, /Read transcript 1 of 2\. About 0 transcript reads left\./);
     assert.match(run.stderr, /Read transcript 2 of 2\. About 0 transcript reads left\./);
     assert.match(run.stdout, /## Keep/);
     assert.match(run.stdout, /seen in 2 of 2/);
