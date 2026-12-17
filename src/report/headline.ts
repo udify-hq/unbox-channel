@@ -12,7 +12,7 @@ import { WEEKDAYS_EN, WEEKDAYS_VI } from "./wording.ts";
 
 export type TemplateId = "H1" | "H2" | "H3" | "H4" | "H5" | "H6" | "H7" | "H8";
 
-/** Facts the few-video section and the H8 headline share. Absent when the usual level was measured. */
+/** Facts in "What we can already tell". The H8 headline uses them only when the usual level was not measured. */
 export interface FewVideoFacts {
   gapDays?: number;
   perMonth?: number;
@@ -100,9 +100,8 @@ export function topVersusMedian(videos: { id: string; title: string; views?: num
   return { title: top.title, views: top.views, median: rest, times: top.views / rest, others: sorted.length - 1 };
 }
 
-/** What a small channel can already say. Undefined when the usual level was measured, or when nothing can be said. */
-export function fewVideoFacts(t: ChannelTeardown): FewVideoFacts | undefined {
-  if (!fewVideoMode(t)) return undefined;
+/** Facts for the section on every channel. Undefined when nothing can be said. */
+function tellFacts(t: ChannelTeardown): FewVideoFacts | undefined {
   const facts: FewVideoFacts = {};
   if (t.cadence.measured && t.cadence.medianGapDays !== undefined) {
     facts.gapDays = Math.round(t.cadence.medianGapDays);
@@ -118,6 +117,12 @@ export function fewVideoFacts(t: ChannelTeardown): FewVideoFacts | undefined {
   const frame = t.titleForms.frames[0];
   if (frame && t.titleForms.titles > 0) facts.frame = { pattern: frame.pattern, n: frame.titles.length, of: t.titleForms.titles };
   return facts.gapDays !== undefined || facts.top || facts.minutes !== undefined || facts.titleStyle || facts.frame ? facts : undefined;
+}
+
+/** Facts for the small-channel headline. Undefined when the usual level was measured, or when nothing can be said. */
+export function fewVideoFacts(t: ChannelTeardown): FewVideoFacts | undefined {
+  if (!fewVideoMode(t)) return undefined;
+  return tellFacts(t);
 }
 
 function gapEn(days: number): string {
@@ -173,9 +178,9 @@ export function topVersusVi(top: NonNullable<FewVideoFacts["top"]>, withTitle: b
     : `Video được xem nhiều nhất có lượt xem gấp ${times} lần mức giữa của các video còn lại.`;
 }
 
-/** Bullets for the few-video section. Empty when the mode is off or nothing can be said. */
+/** Bullets for "What we can already tell". Empty when nothing can be said. Shown on every channel. */
 export function fewVideoBullets(t: ChannelTeardown): { en: string; vi: string }[] {
-  const facts = fewVideoFacts(t);
+  const facts = tellFacts(t);
   if (!facts) return [];
   const rows: { en: string; vi: string }[] = [];
   if (facts.gapDays !== undefined) rows.push({ en: rhythmEn(facts), vi: rhythmVi(facts) });
