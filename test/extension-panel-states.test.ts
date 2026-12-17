@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import type { ExtensionApi } from "../extension/browser.ts";
 import { bootPanel, panelStep, PARTIAL_BANNER, plainRunError, reportWasPartial } from "../extension/panel.ts";
+import { UPLOAD_HISTORY_UNREAD } from "../src/ingest/upload-note.ts";
 
 describe("panel states", () => {
   it("maps engine lines to one step and rewrites a network failure", () => {
@@ -18,7 +19,7 @@ describe("panel states", () => {
     assert.equal(panelStep("Read preview frames 1 of 4\n")?.label, "Reading preview frames · 1 of 4");
     assert.equal(plainRunError("Failed to fetch\n"), "YouTube didn't answer. Check your connection and try again.");
     assert.equal(plainRunError("The breakdown takes one channel. A second channel was given, and nothing was read.\n"), "The breakdown takes one channel. A second channel was given, and nothing was read.");
-    assert.equal(reportWasPartial("<p>The upload history could not be read (HTTP 403) Only the newest videos from the public feed were checked.</p>"), true);
+    assert.equal(reportWasPartial(`<p>${UPLOAD_HISTORY_UNREAD} (HTTP 403) Only the newest videos from the public feed were checked.</p>`), true);
     assert.equal(reportWasPartial("<p>Counts from public data.</p>"), false);
   });
 
@@ -65,6 +66,38 @@ describe("panel states", () => {
     assert.equal(ids.get("status")!.textContent, "Cleared on this machine.");
     assert.equal(ids.get("clear-confirm")!.hidden, true);
     globalThis.fetch = previous;
+  });
+
+  it("shows the partial banner again when a saved report is opened", async () => {
+    const ids = new Map<string, Fake>();
+    for (const id of ["channel", "progress", "status", "actions", "report", "run", "ask", "clear", "clear-confirm", "clear-yes", "filled", "running", "step", "bar", "meter", "details", "summary", "partial", "try-again", "why", "why-text"]) ids.set(id, fake());
+    ids.get("partial")!.hidden = true;
+    const doc = {
+      body: { setAttribute() {} },
+      querySelector(selector: string) {
+        return ids.get(selector.slice(1)) ?? null;
+      },
+      querySelectorAll() {
+        return [];
+      },
+    } as unknown as Document;
+    const api = {
+      storage: {
+        local: {
+          get: async () => ({ savedReport: { html: `<p>${UPLOAD_HISTORY_UNREAD}</p>`, markdown: "", json: "{}", channel: "@fictional" } }),
+          set: async () => undefined,
+          clear: async () => undefined,
+        },
+      },
+      tabs: { query: async () => [], create: async () => ({ id: 1 }), update: async () => ({}), get: async () => ({ status: "complete" }), remove: async () => undefined, sendMessage: async () => ({ reason: "no transcript button" }), onActivated: { addListener() {} }, onUpdated: { addListener() {} } },
+      runtime: { id: "ext", getURL: (path: string) => path, openOptionsPage() {}, onMessage: { addListener() {} } },
+      action: { onClicked: { addListener() {} } },
+    } as unknown as ExtensionApi;
+    bootPanel(doc, api);
+    const until = Date.now() + 2000;
+    while (ids.get("partial")!.hidden && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(ids.get("partial")!.hidden, false);
+    assert.equal(ids.get("summary")!.hidden, false);
   });
 
   it("keeps the partial banner sentence in the panel", () => {

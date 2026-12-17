@@ -4,6 +4,7 @@ import { CATEGORY_NAMES } from "../categories.ts";
 import { enrichSample } from "./enrich.ts";
 import { paced, Refused, type PageFetcher } from "./pages.ts";
 import { attachThumbnailHashes, defaultImageFetcher, type ImageFetcher } from "./thumbnails.ts";
+import { UPLOAD_HISTORY_UNREAD } from "./upload-note.ts";
 import { fetchUploadsCached } from "./uploads.ts";
 
 /**
@@ -206,6 +207,25 @@ export interface FetchOptions {
   onProgress?: (message: string) => void;
   /** The run's clock, in ms. Tests set it. */
   now?: number;
+  /** When this returns false, the next page is not requested. */
+  isCurrent?: () => boolean;
+}
+
+/** The creator cancelled, or a newer run replaced this one. Not a YouTube refusal. */
+export class RunStopped extends Error {
+  constructor() {
+    super("stopped");
+    this.name = "RunStopped";
+  }
+}
+
+/** Skip the next page once the run is no longer the one the creator wants. */
+export function stopWhenStale(fetcher: Fetcher, isCurrent: (() => boolean) | undefined): Fetcher {
+  if (!isCurrent) return fetcher;
+  return async (url, init) => {
+    if (!isCurrent()) throw new RunStopped();
+    return fetcher(url, init);
+  };
 }
 
 /** The feed's videos keep their exact dates; the uploads list adds the older videos and the lengths. */
@@ -216,8 +236,7 @@ export function mergeUploads(feed: ChannelSnapshot, uploads: Video[]): ChannelSn
   return { ...feed, source: "public-pages", videos: [...newest, ...uploads.filter((v) => !inFeed.has(v.id))] };
 }
 
-/** The note fetchChannel adds when the uploads list cannot be read. The report shows this sentence unchanged. */
-export const UPLOAD_HISTORY_UNREAD = "The upload history could not be read";
+export { UPLOAD_HISTORY_UNREAD } from "./upload-note.ts";
 
 /** True when this snapshot fell back to the public feed because the uploads list failed. */
 export function uploadHistoryWasPartial(snapshot: { notes?: readonly string[] }): boolean {
@@ -232,7 +251,7 @@ export function defaultPages(): Fetcher {
 export async function fetchChannel(input: string, opts: FetchOptions = {}): Promise<ChannelSnapshot> {
   const ref = parseChannelRef(input);
   const standIn = opts.fetcher !== undefined;
-  const fetcher: Fetcher = opts.fetcher ?? defaultPages();
+  const fetcher: Fetcher = stopWhenStale(opts.fetcher ?? defaultPages(), opts.isCurrent);
   let snapshot = opts.apiKey ? await fetchFromApi(ref, opts.apiKey, opts.maxVideos ?? 50, fetcher) : await fetchFromFeed(ref, fetcher);
   // With a stand-in page fetcher (tests, adapters) the extra reads are opt-in, so that an old stub is never asked for pages it does not know.
   const wants = (flag: boolean | undefined) => flag ?? !standIn;

@@ -39,7 +39,7 @@ The extension does not add a second transcript line. After a transcript is read,
 
 ## Partial read
 
-When the uploads list cannot be read, `fetchChannel` keeps the existing note and `uploadHistoryWasPartial` is true. The note text in the report does not change. The panel shows: `Only the 15 newest videos could be read. YouTube didn't return the full list.` and **Try again**.
+When the uploads list cannot be read, `fetchChannel` keeps the existing note and `uploadHistoryWasPartial` is true. The note text in the report does not change. The panel looks for the shared sentence `UPLOAD_HISTORY_UNREAD` in that report, including when a saved report is opened again. It shows: `Only the 15 newest videos could be read. YouTube didn't return the full list.` and **Try again**. Fifteen is the public feed size this reader already uses. **Cancel** makes the run stale: the next page is not requested, later transcript reads stop, and the result is not saved. A request already in flight finishes.
 
 ## Tests
 

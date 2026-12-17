@@ -4,7 +4,7 @@ import { CHROME_MISSING, nodeLine, resolvedApiKey } from "./checks.ts";
 import { BREAKDOWN, REPORT } from "./config.ts";
 import { cacheDir } from "./ingest/cache.ts";
 import { loadSnapshot } from "./ingest/files.ts";
-import { fetchChannel, parseChannelRef } from "./ingest/youtube.ts";
+import { fetchChannel, parseChannelRef, RunStopped } from "./ingest/youtube.ts";
 import { paced, Refused, type PageFetcher } from "./ingest/pages.ts";
 import { defaultImageFetcher, type ImageFetcher } from "./ingest/thumbnails.ts";
 import { readVisualStoryboards } from "./ingest/visual-frames.ts";
@@ -306,10 +306,12 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
         ...(input.comments !== undefined ? { comments: input.comments } : {}),
         ...(input.fetchCache !== undefined ? { cache: input.fetchCache } : {}),
         onProgress: (message) => input.onProgress?.(message.endsWith("\n") ? message : `${message}\n`),
+        ...(input.isCurrent ? { isCurrent: input.isCurrent } : {}),
       });
-    } catch (err) {
-      if (err instanceof Refused) return fail(`YouTube stopped answering (${err.message}). Nothing was retried.\n`);
-      const message = err instanceof Error ? err.message : String(err);
+    } catch (caught) {
+      if (caught instanceof RunStopped) return { status: 0, stdout: out.join(""), stderr: err.join("") };
+      if (caught instanceof Refused) return fail(`YouTube stopped answering (${caught.message}). Nothing was retried.\n`);
+      const message = caught instanceof Error ? caught.message : String(caught);
       return fail(message.endsWith("\n") ? message : `${message}\n`);
     }
   }

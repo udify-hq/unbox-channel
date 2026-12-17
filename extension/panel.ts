@@ -2,6 +2,7 @@
  * Side panel. One channel, one run. The numbers are the engine's.
  * See full report is the HTML this panel already built. It does not call the CLI.
  */
+import { UPLOAD_HISTORY_UNREAD } from "../src/ingest/upload-note.ts";
 import { API_KEY_STORAGE_KEY, readApiKey, SAVED_REPORT_KEY } from "./api-key.ts";
 import { activeTabUrl, extensionApi, onActiveTabChange, type ExtensionApi } from "./browser.ts";
 import { extractChannelRef, panelChannelRefs } from "./channel-ref.ts";
@@ -74,9 +75,9 @@ export function plainRunError(raw: string): string {
 
 export const PARTIAL_BANNER = "Only the 15 newest videos could be read. YouTube didn't return the full list.";
 
-/** The report still carries the uploads-list note. The panel uses it for the banner. */
+/** The report still carries the uploads-list note. The panel uses the same sentence the reader writes. */
 export function reportWasPartial(html: string): boolean {
-  return html.includes("The upload history could not be read");
+  return html.includes(UPLOAD_HISTORY_UNREAD);
 }
 
 function download(filename: string, body: string, type: string): void {
@@ -133,11 +134,13 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     fillCacheMap(store, all);
     installMemoryCache(store, writer.persist);
     if (isSaved(all[SAVED_REPORT_KEY])) {
-      show(all[SAVED_REPORT_KEY]);
+      const report = all[SAVED_REPORT_KEY];
+      show(report);
       setState("done");
       const summary = doc.querySelector("#summary");
-      if (summary) summary.textContent = `✓ ${all[SAVED_REPORT_KEY].channel}`;
+      if (summary) summary.textContent = `✓ ${report.channel}`;
       showEl("summary", true);
+      showEl("partial", reportWasPartial(report.html));
     }
   });
   fillFromPage();
@@ -306,10 +309,8 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       const videos = report.html.match(/· (\d+) long-form videos/);
       const minutes = Math.max(1, Math.round((Date.now() - started) / 60000));
       const summary = doc.querySelector("#summary");
-      if (summary) summary.textContent = `✓ ${channel}${videos ? ` · ${videos[1]} videos` : ""} · ${minutes} min`;
-      showEl("summary", true);
-      showEl("partial", reportWasPartial(report.html));
       setState("done");
+      if (summary) summary.textContent = `✓ ${channel}${videos ? ` · ${videos[1]} videos` : ""} · ${minutes} min`;
       showEl("summary", true);
       showEl("partial", reportWasPartial(report.html));
       await api.storage.local.set({ [SAVED_REPORT_KEY]: report });
