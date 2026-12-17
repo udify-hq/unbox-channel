@@ -138,7 +138,7 @@ The Not measured section is a few lines at the end: "{part}: {reason}. {unlock}"
 - System font stack; light theme as in the sample. The page stays light when the system prefers dark. Evidence (English) and Bằng chứng (Vietnamese) are closed `<details>`. A print stylesheet opens every `<details>`.
 - Every string from the snapshot (titles, channel name, keywords, agent labels) is HTML-escaped by one function; a test feeds a title containing `<script>` and `"><img src=x>` and checks the output.
 - Links only to `https://www.youtube.com/watch?…` and the project README; all with `rel="noopener noreferrer"`.
-- Footer, always: "Counts from public data. Views ÷ usual level is an Unbox estimate · not YouTube data. Labels marked provisional wait for calibration. Patterns are correlations, not causes. No view or revenue prediction."
+- Footer, always: "Counts from public data. Views ÷ usual level is an Unbox estimate · not YouTube data. Some labels may be tuned as we learn more. Patterns are correlations, not causes. No view or revenue prediction."
 - Where it goes: `<cache dir>/reports/<channel id>-<YYYY-MM-DD>.html`, with the report JSON next to it; the path is printed at the end of the run. It stays on the user's machine. `--html <file>` writes a copy to the given path only when the user asks (PRD R8). Opening it by itself is #32.
 - Size target: under 1 MB for 5 channels of 500 videos.
 

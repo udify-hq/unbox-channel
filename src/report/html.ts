@@ -5,7 +5,7 @@ import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type Nex
 import type { ChannelTeardown, VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
 import { watchUrl, type Figure, type Report, type ReportLine } from "./build.ts";
-import { reportedTrait, TEMPLATES_VI } from "./headline.ts";
+import { reportedTrait, rhythmVi, TEMPLATES_VI, topVersusVi } from "./headline.ts";
 import { timelineSvg } from "./timeline-svg.ts";
 import { unlockVi, withoutOrgLinks, type NotMeasuredCode } from "./unlock.ts";
 import {
@@ -37,7 +37,7 @@ import {
 
 export { esc } from "./wording.ts";
 
-export const FOOTER = "Counts from public data. Views ÷ usual level is an Unbox estimate · not YouTube data. Labels marked provisional wait for calibration. Patterns are correlations, not causes. No view or revenue prediction.";
+export const FOOTER = "Counts from public data. Views ÷ usual level is an Unbox estimate · not YouTube data. Some labels may be tuned as we learn more. Patterns are correlations, not causes. No view or revenue prediction.";
 const ESTIMATE = "Our estimate, not YouTube's numbers.";
 const ESTIMATE_VI = "Ước tính của Unbox, không phải số của YouTube.";
 
@@ -191,7 +191,15 @@ function headlineVi(r: Report): string {
     case "H6":
       return TEMPLATES_VI.H6(t.videos, t.usualLevel.outperformer.count);
     case "H7":
-      return TEMPLATES_VI.H7(usualReasonVi(t));
+      return TEMPLATES_VI.H7(r.headline.few !== undefined);
+    case "H8": {
+      const facts = r.headline.few;
+      if (!facts) throw new Error("no Vietnamese line for H8");
+      const bits: string[] = [];
+      if (facts.gapDays !== undefined) bits.push(rhythmVi(facts));
+      if (facts.top) bits.push(topVersusVi(facts.top, false));
+      return bits.join(" ");
+    }
     case "H1":
     case "H4":
       throw new Error(`no Vietnamese line for ${r.headline.template}`);
@@ -594,6 +602,13 @@ function nextVideoIdeasSection(input: NextVideoIdeasRender | undefined, lang: "e
   return `<section class="section next-ideas"><h2>${esc(heading)}</h2>${prose(ideasText(input, lang, surface))}</section>`;
 }
 
+function fewSection(r: Report, lang: "en" | "vi"): string {
+  const rows = r.fewVideo;
+  if (!rows?.length) return "";
+  const title = lang === "vi" ? "Những gì đã thấy được" : "What we can already tell";
+  return `<section class="few"><h2>${title}</h2><ul>${rows.map((row) => `<li>${esc(lang === "vi" ? row.vi : row.en)}</li>`).join("")}</ul></section>`;
+}
+
 function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVideoIdeas?: NextVideoIdeasRender; orgLinks?: boolean; surface?: Surface } = {}): string {
   const vi = lang === "vi";
   const surface = surfaceOf(opts);
@@ -637,10 +652,11 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const cols = vi ? COL_VI : { keep: { title: "What works here", sub: "" }, change: { title: "What to avoid copying", sub: "" }, next: { title: "Try next", sub: "" } };
   const summary = vi ? "Số liệu" : "Data";
   const brand = opts.orgLinks === false ? "Unbox" : link("https://github.com/udify-hq/unbox-channel", "Unbox");
-  const showEstimate = h.estimate || r.figures.some((f) => !("notMeasured" in f) && f.estimate);
+  const showEstimate = h.estimate || r.figures.some((f) => !("notMeasured" in f) && f.estimate) || (r.fewVideo ?? []).some((row) => row.en.includes("the median views of"));
   const html = `<p class="meta">${meta}</p>
 <h1>${esc(headlineText)}</h1>
 ${lead.length ? `<p class="lead">${lead.map(esc).join(" ")}</p>` : ""}
+${fewSection(r, lang)}
 <div class="figs">${r.figures.map((f) => figure(f, lang, r)).join("")}</div>
 ${showEstimate ? `<p class="est">${vi ? ESTIMATE_VI : ESTIMATE}</p>` : ""}
 <div class="chart">${timelineSvg(r.timeline, lang)}
@@ -656,8 +672,7 @@ ${nextVideoIdeasSection(opts.nextVideoIdeas, lang, surface)}
 ${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown)) : opts.markdown ? evidenceBlock("Evidence", `<pre>${esc(opts.markdown)}</pre>`) : ""}
 <details class="section"><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${transcriptNote}</ul></details>
 <footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${brand} ${esc(VERSION)}.</p></footer>`;
-  // Headline sentences and chart labels still carry the calibration mark. Those files are out of this issue.
-  // Strip only a mark that ends a text node, so a title that mentions the word in the middle stays.
+  // Headlines no longer add the word. Strip a leftover mark that ends a text node, so a title that uses the word in the middle stays.
   return vi ? html.replace(/ \(provisional\)(?=<\/)/g, "") : html;
 }
 
@@ -666,6 +681,7 @@ const CSS = `
 html{color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .en,.vi{max-width:1080px;margin:0 auto;padding:8px 32px 72px}
+.few{margin:4px 0 20px}.few h2{font-size:18px;margin:0 0 8px}.few ul{margin:0;padding-left:1.2em}
 .lang-switch{max-width:1080px;margin:0 auto;padding:28px 32px 0;display:flex;gap:18px;font-size:15px}
 .lang-switch label{cursor:pointer;color:var(--muted)}
 input[name="unbox-lang"]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
