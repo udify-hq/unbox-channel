@@ -35,7 +35,7 @@ Cần Node 22 trở lên. Lệnh này đọc trang công khai và không cần k
 
 `channel` lưu một báo cáo HTML trong thư mục cache và in đường dẫn. `share` vẽ một thẻ từ báo cáo gần nhất, về điều bạn học được. Thẻ không hiện lượt xem hay tỷ lệ.
 
-**Tình trạng: bản 0.3.0, phát hành sớm.** Đây là phần đã nằm trên main sau 0.2.0. Lần hiệu chỉnh đầu trên 5 kênh thật giữ nguyên các ngưỡng. Issue #17 chưa xong. Dấu "provisional" vẫn giữ. Các lệnh nằm trong [tài liệu tham chiếu](../reference.md#status) (tiếng Anh) và trong [ROADMAP.md](../../ROADMAP.md).
+**Tình trạng: bản 0.4.0, phát hành sớm.** Đây là phần đã nằm trên main sau 0.3.0: câu chữ dễ đọc, báo cáo tiếng Việt đầy đủ, chế độ ít video, và tiêu đề dẫn bằng một phát hiện. Chân trang ghi Làm bằng Unbox 0.4.0. Lần hiệu chỉnh đầu trên 5 kênh thật giữ nguyên các ngưỡng. Issue #17 chưa xong. Dấu "provisional" vẫn giữ. Các lệnh nằm trong [tài liệu tham chiếu](../reference.md#status) (tiếng Anh) và trong [ROADMAP.md](../../ROADMAP.md).
 
 **Dự án anh em:** [Unslop: AI Channel Check](https://github.com/udify-hq/unslop-channel) kiểm tra kênh của chính bạn theo chính sách của YouTube về nội dung lặp lại và dùng lại, trước khi bạn đăng. Dùng Unbox để học từ kênh khác, và Unslop để chắc rằng kênh của bạn không bị lặp lại.
 
@@ -110,6 +110,7 @@ Kế hoạch theo thứ tự nằm trong [ROADMAP.md](../../ROADMAP.md), và cá
 - [x] 0.3.0: skill `channel-breakdown` và `video-teardown` (chỉ diễn đạt kết quả; không tạo ra con số), và plugin Claude Code cài chúng cùng máy chủ MCP. `channel-breakdown` gọi `break_down_channel` và trả phần tóm tắt nguyên văn
 - [x] 0.3.0: phần tóm tắt cố định trong chat. `--format chat` trên breakdown mặc định và trên lệnh `breakdown` in nó ra stdout. Giá trị duy nhất được nhận là `chat`. `break_down_channel` trả phần đó, ghi báo cáo HTML và PNG thẻ chia sẻ, và không mở trình duyệt. Phần tóm tắt bằng tiếng Anh, nêu tên kênh, có ý tưởng video tiếp theo, và không có cột `--mine` hay chủ đề bình luận của người xem. Báo cáo HTML vẫn chưa hiện ý tưởng video tiếp theo hay cột `--mine`. Khi không có ý tưởng, câu bắt đầu bằng `No idea with enough evidence`. Markdown trên mọi bề mặt. Không có widget MCP App. Phần này có trong bản 0.3.0
 - [x] 0.3.0: `teardown_video` và `check_differentiation` có trên máy chủ MCP. `teardown_video` trả cùng JSON với `unbox-channel video ... --json`. Mã thoát 2 của lệnh là lỗi MCP kèm stderr của lệnh đó. `--transcript -` không phải đối số của công cụ, vì stdin của máy chủ MCP là giao thức. Đường dẫn `.srt`, `.vtt` hoặc `.txt` thì có. `check_differentiation` trả cùng JSON với `unbox-channel diff ... --json`. Mã thoát 2 của lệnh là lỗi MCP kèm stderr của lệnh đó. Hai công cụ này có trong bản 0.3.0
+- [x] 0.4.0: câu chữ dễ đọc, báo cáo tiếng Việt đầy đủ, chế độ ít video, và tiêu đề dẫn bằng một phát hiện. Chân trang ghi Làm bằng Unbox 0.4.0. Manifest của tiện ích vẫn là 0.4.0
 - [ ] Hiệu chỉnh trên máy của người bảo trì (issue #17) chưa xong. Dấu "provisional" vẫn giữ.
 
 ## Các công cụ có trước
