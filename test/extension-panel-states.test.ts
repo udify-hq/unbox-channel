@@ -3,7 +3,7 @@ import { inflateSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import type { ExtensionApi } from "../extension/browser.ts";
-import { advanceProgress, assignReportFrame, bootPanel, panelStep, PARTIAL_BANNER, plainRunError, reportWasPartial } from "../extension/panel.ts";
+import { advanceProgress, assignReportFrame, bootPanel, cancelReportPaint, panelStep, PARTIAL_BANNER, plainRunError, reportWasPartial } from "../extension/panel.ts";
 import { UPLOAD_HISTORY_UNREAD } from "../src/ingest/upload-note.ts";
 
 describe("panel states", () => {
@@ -162,6 +162,17 @@ describe("panel states", () => {
     queue.shift()?.();
     queue.shift()?.();
     assert.equal(srcdoc, "<h1>Fictional harbour</h1>");
+
+    hidden = true;
+    srcdoc = "";
+    assignReportFrame(frame, "<h1>Later</h1>");
+    assert.equal(srcdoc, "");
+    cancelReportPaint();
+    hidden = true;
+    queue.shift()?.();
+    queue.shift()?.();
+    assert.equal(srcdoc, "");
+    assert.equal(hidden, true);
   });
 
   it("keeps the partial banner sentence in the panel", () => {

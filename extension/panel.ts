@@ -102,6 +102,10 @@ export function advanceProgress(current: ProgressMark, step: PanelStep): Progres
  */
 let reportPaint = 0;
 
+export function cancelReportPaint(): void {
+  reportPaint += 1;
+}
+
 export function assignReportFrame(frame: HTMLIFrameElement, html: string): void {
   const ticket = ++reportPaint;
   const wasHidden = frame.hidden;
@@ -277,6 +281,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     if (saved) download("unbox-breakdown.json", saved.json, "application/json");
   });
   const doClear = (): void => {
+    cancelReportPaint();
     guard.invalidate();
     void clearExtensionData(api, store, writer.settled).then(() => {
       installMemoryCache(store, writer.persist);
@@ -312,6 +317,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   doc.querySelector("#try-again")?.addEventListener("click", again);
   doc.querySelector("#retry")?.addEventListener("click", again);
   doc.querySelector("#new")?.addEventListener("click", () => {
+    cancelReportPaint();
     guard.invalidate();
     active = undefined;
     runButton.disabled = false;
@@ -321,6 +327,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     setStatus("", "note");
   });
   doc.querySelector("#cancel")?.addEventListener("click", () => {
+    cancelReportPaint();
     guard.invalidate();
     active = undefined;
     runButton.disabled = false;
