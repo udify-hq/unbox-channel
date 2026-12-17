@@ -55,9 +55,8 @@ async function bundle(entry, outfile) {
   });
 }
 
-const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
 const manifest = JSON.parse(await readFile(join(root, "extension", "manifest.json"), "utf8"));
-manifest.version = pkg.version;
+// The store version is the manifest's own version. The npm package stays on its own number.
 await mkdir(out, { recursive: true });
 await writeFile(join(out, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 await cp(join(root, "extension", "panel.html"), join(out, "panel.html"));

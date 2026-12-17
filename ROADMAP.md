@@ -58,3 +58,4 @@ Last updated: 2026-12-16. There are no dates here on purpose: items ship when th
 - **Candidate, not decided: `watch`.** Re-runs the teardown of saved reference channels and shows what is new since the last run. Runs only when the user types it; no background process.
 - Draft script check against reference channels.
 - Calling the Unslop engine directly instead of copied code.
+- **Extension 0.4.0.** The unpacked manifest version is 0.4.0. The npm package stays 0.3.0. This upload includes panel states with Cancel and the Download menu, the partial-read notice, the new icon, plain-language copy, the full Vietnamese report, few-video mode, and headlines that lead with a finding. The maintainer uploads it to the Chrome Web Store.
