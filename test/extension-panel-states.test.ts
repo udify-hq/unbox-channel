@@ -3,7 +3,7 @@ import { inflateSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import type { ExtensionApi } from "../extension/browser.ts";
-import { bootPanel, panelStep, PARTIAL_BANNER, plainRunError, reportWasPartial } from "../extension/panel.ts";
+import { advanceProgress, assignReportFrame, bootPanel, panelStep, PARTIAL_BANNER, plainRunError, reportWasPartial } from "../extension/panel.ts";
 import { UPLOAD_HISTORY_UNREAD } from "../src/ingest/upload-note.ts";
 
 describe("panel states", () => {
@@ -21,6 +21,21 @@ describe("panel states", () => {
     assert.equal(plainRunError("The breakdown takes one channel. A second channel was given, and nothing was read.\n"), "The breakdown takes one channel. A second channel was given, and nothing was read.");
     assert.equal(reportWasPartial(`<p>${UPLOAD_HISTORY_UNREAD} (HTTP 403) Only the newest videos from the public feed were checked.</p>`), true);
     assert.equal(reportWasPartial("<p>Counts from public data.</p>"), false);
+    assert.equal(panelStep("Reading thumbnails\n"), undefined);
+
+    let mark = advanceProgress({ index: -1, pct: 0 }, { id: "channel", label: "Reading the channel" });
+    assert.ok(mark);
+    mark = advanceProgress(mark, panelStep("Reading the upload history\n")!);
+    assert.ok(mark);
+    const history = mark.pct;
+    assert.equal(advanceProgress(mark, panelStep("Read video 40 of 40\n")!), undefined);
+    mark = advanceProgress(mark, panelStep("Read transcript 1 of 10. About 9 transcript reads left.\n")!);
+    assert.ok(mark);
+    assert.ok(mark.pct >= history);
+    const captions = mark.pct;
+    mark = advanceProgress(mark, panelStep("Read preview frames 1 of 4\n")!);
+    assert.ok(mark);
+    assert.ok(mark.pct >= captions);
   });
 
   it("shows the running card immediately, confirms clear, and banners a partial read", async () => {
@@ -72,6 +87,7 @@ describe("panel states", () => {
     const ids = new Map<string, Fake>();
     for (const id of ["channel", "progress", "status", "actions", "report", "run", "ask", "clear", "clear-confirm", "clear-yes", "filled", "running", "step", "bar", "meter", "details", "summary", "partial", "try-again", "why", "why-text"]) ids.set(id, fake());
     ids.get("partial")!.hidden = true;
+    ids.get("details")!.hidden = true;
     const doc = {
       body: { setAttribute() {} },
       querySelector(selector: string) {
@@ -84,7 +100,16 @@ describe("panel states", () => {
     const api = {
       storage: {
         local: {
-          get: async () => ({ savedReport: { html: `<p>${UPLOAD_HISTORY_UNREAD}</p>`, markdown: "", json: "{}", channel: "@fictional" } }),
+          get: async () => ({
+            savedReport: {
+              html: `<p>${UPLOAD_HISTORY_UNREAD}</p>`,
+              markdown: "",
+              json: "{}",
+              channel: "@fictional",
+              summary: "✓ @fictional · 4 videos · 2 min",
+              log: "Read transcript 1 of 1.\n",
+            },
+          }),
           set: async () => undefined,
           clear: async () => undefined,
         },
@@ -97,12 +122,56 @@ describe("panel states", () => {
     const until = Date.now() + 2000;
     while (ids.get("partial")!.hidden && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 20));
     assert.equal(ids.get("partial")!.hidden, false);
-    assert.equal(ids.get("summary")!.hidden, false);
+    assert.equal(ids.get("channel")!.value, "@fictional");
+    assert.equal(ids.get("summary")!.textContent, "✓ @fictional · 4 videos · 2 min");
+    assert.equal(ids.get("progress")!.textContent, "Read transcript 1 of 1.\n");
+    assert.equal(ids.get("details")!.hidden, false);
+  });
+
+  it("installs the report after the frame is shown", () => {
+    const queue: Array<() => void> = [];
+    let hidden = true;
+    let srcdoc = "";
+    const frame = {
+      get hidden() {
+        return hidden;
+      },
+      set hidden(value: boolean) {
+        hidden = value;
+      },
+      get srcdoc() {
+        return srcdoc;
+      },
+      set srcdoc(value: string) {
+        if (hidden) throw new Error("srcdoc while hidden");
+        srcdoc = value;
+      },
+      offsetWidth: 360,
+      ownerDocument: {
+        defaultView: {
+          requestAnimationFrame(cb: () => void) {
+            queue.push(cb);
+            return queue.length;
+          },
+        },
+      },
+    } as unknown as HTMLIFrameElement;
+    assignReportFrame(frame, "<h1>Fictional harbour</h1>");
+    assert.equal(hidden, false);
+    assert.equal(srcdoc, "");
+    queue.shift()?.();
+    queue.shift()?.();
+    assert.equal(srcdoc, "<h1>Fictional harbour</h1>");
   });
 
   it("keeps the partial banner sentence in the panel", () => {
     const panel = readFileSync("extension/panel.html", "utf8");
     assert.equal(panel.includes(PARTIAL_BANNER), true);
+    assert.equal(panel.includes("New breakdown"), true);
+    assert.equal(panel.includes('id="intro"'), true);
+    assert.equal(panel.includes("position: absolute"), true);
+    assert.equal(panel.includes("#partial { border-color: var(--err);"), false);
+    assert.equal(panel.includes('class="text-btn" id="cancel"'), true);
     assert.equal(panel.includes('id="retry"'), true);
     assert.equal(panel.includes("icon-32.png"), true);
     assert.equal(/udify/i.test(panel), false);
@@ -118,6 +187,7 @@ describe("extension icon", () => {
       assert.equal(png.width, size);
       assert.equal(png.height, size);
       assert.equal(png.corners.every((pixel) => pixel[3] === 0), true, `icon-${size}.png corner`);
+      assert.equal(png.lightRim, true, `icon-${size}.png light ring`);
     }
   });
 });
@@ -170,7 +240,7 @@ function paeth(left: number, up: number, upLeft: number): number {
   return upLeft;
 }
 
-function readPng(bytes: Buffer): { width: number; height: number; corners: number[][] } {
+function readPng(bytes: Buffer): { width: number; height: number; corners: number[][]; lightRim: boolean } {
   let pos = 8;
   let width = 0;
   let height = 0;
@@ -209,5 +279,19 @@ function readPng(bytes: Buffer): { width: number; height: number; corners: numbe
     rows.push(Buffer.from(row));
   }
   const at = (x: number, y: number) => [...rows[y]!.subarray(x * 4, x * 4 + 4)];
-  return { width, height, corners: [at(0, 0), at(width - 1, 0), at(0, height - 1), at(width - 1, height - 1)] };
+  let lightRim = false;
+  for (let y = 0; y < height && !lightRim; y++) {
+    for (let x = 0; x < width; x++) {
+      const pixel = at(x, y);
+      if (pixel[3]! < 200 || pixel[0]! < 230) continue;
+      const neighbor = [
+        [x - 1, y],
+        [x + 1, y],
+        [x, y - 1],
+        [x, y + 1],
+      ].some(([nx, ny]) => nx! < 0 || ny! < 0 || nx! >= width || ny! >= height || at(nx!, ny!)[3] === 0);
+      if (neighbor) lightRim = true;
+    }
+  }
+  return { width, height, corners: [at(0, 0), at(width - 1, 0), at(0, height - 1), at(width - 1, height - 1)], lightRim };
 }

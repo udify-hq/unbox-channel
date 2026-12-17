@@ -75,6 +75,7 @@
     #steps li { padding: 4px 8px; border-radius: 999px; background: var(--bg); color: var(--mut); font-size: 12px; }
     #steps li[data-on="now"] { color: var(--ink); font-weight: 600; }
     #steps li[data-on="done"] { color: var(--ok); }
+    #steps li[data-on="done"]::before { content: "✓ "; }
     #progress {
       margin: 0;
       padding: 12px;
@@ -87,7 +88,25 @@
     #status { margin: 0; font-size: 13px; color: var(--mut); }
     #status:empty { display: none; }
     #status.error { color: var(--err); background: var(--errbg); padding: 8px 10px; border-radius: 8px; }
-    #partial { border-color: var(--err); }
+    #partial {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
+      border: 1px solid light-dark(#e4d3a4, #6a5a34);
+      border-radius: 10px;
+      background: light-dark(#fbf6ea, #2c261c);
+    }
+    #partial p { margin: 0; font-size: 13px; }
+    #retry { align-self: flex-start; height: auto; padding: 0; border: 0; background: none; color: var(--ink); font-weight: 600; font-size: 13px; }
+    #done-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    #new { padding: 0; color: var(--ink); font-weight: 600; }
+    #run-links { display: flex; gap: 16px; }
+    body[data-state="running"] #intro,
+    body[data-state="done"] #intro,
+    body[data-state="running"] #note,
+    body[data-state="done"] #note { display: none; }
+    body[data-state="done"] #report { flex: 1 1 auto; min-height: 320px; }
     #actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .langs { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--card); }
     .langs button { border: 0; background: none; color: var(--mut); font: 600 13px/1 system-ui, sans-serif; padding: 8px 12px; border-radius: 999px; }
@@ -96,7 +115,21 @@
     #download { position: relative; }
     #download summary { list-style: none; display: inline-flex; align-items: center; }
     #download summary::-webkit-details-marker { display: none; }
-    #download .menu { display: flex; gap: 8px; margin-top: 8px; }
+    #download .menu {
+      position: absolute;
+      z-index: 3;
+      top: calc(100% + 4px);
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 0;
+      padding: 4px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(28, 36, 51, 0.12);
+    }
     #report { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
     .ft { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
     .text-btn { border: 0; background: none; padding: 8px 0; color: var(--mut); font-size: 13px; align-self: flex-start; }
@@ -111,14 +144,16 @@
 <body data-state="idle">
   <header class="hd"><img src="icon-32.png" width="32" height="32" alt=""><h1>Unbox Channel</h1></header>
   <main>
-    <p class="lede">See what works on any channel: rhythm, titles, top videos.</p>
-    <form id="ask" class="field">
-      <label for="channel">Channel</label>
-      <input id="channel" type="text" autocomplete="off" spellcheck="false">
-      <p id="filled" class="lede" hidden>Filled in from the open tab</p>
-      <button id="run" class="btn" type="submit">Break down this channel</button>
-      <p class="lede">About a minute. You can keep browsing.</p>
-    </form>
+    <div id="intro">
+      <p class="lede">See what works on any channel: rhythm, titles, top videos.</p>
+      <form id="ask" class="field">
+        <label for="channel">Channel</label>
+        <input id="channel" type="text" autocomplete="off" spellcheck="false">
+        <p id="filled" class="lede" hidden>Filled in from the open tab</p>
+        <button id="run" class="btn" type="submit">Break down this channel</button>
+        <p class="lede">About a minute. You can keep browsing.</p>
+      </form>
+    </div>
     <p id="note">A background tab may use your YouTube session. <button type="button" class="why" id="why">Why?</button></p>
     <p id="why-text" hidden>If you are signed in to YouTube, a background tab uses your YouTube session and may add the videos to your watch history.</p>
     <section id="running" class="card" hidden>
@@ -131,14 +166,19 @@
         <li data-step="frames">Preview frames</li>
       </ol>
       <p class="lede">About 1 minute left. You can keep browsing.</p>
-      <button type="button" class="btn" id="cancel">Cancel</button>
     </section>
-    <p id="summary" hidden></p>
-    <button type="button" class="text-btn" id="details" hidden aria-expanded="false">Show details</button>
+    <div id="done-line" hidden>
+      <p id="summary"></p>
+      <button type="button" class="text-btn" id="new">New breakdown</button>
+    </div>
+    <div id="run-links">
+      <button type="button" class="text-btn" id="details" hidden aria-expanded="false">Show details</button>
+      <button type="button" class="text-btn" id="cancel" hidden>Cancel</button>
+    </div>
     <pre id="progress" hidden></pre>
-    <section id="partial" class="card" hidden>
+    <section id="partial" hidden>
       <p id="partial-text">Only the 15 newest videos could be read. YouTube didn't return the full list.</p>
-      <button type="button" class="btn" id="retry">Try again</button>
+      <button type="button" class="text-btn" id="retry">Try again</button>
     </section>
     <p id="status"></p>
     <button type="button" class="btn" id="try-again" hidden>Try again</button>

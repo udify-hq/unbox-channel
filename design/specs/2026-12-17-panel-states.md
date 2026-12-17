@@ -11,6 +11,7 @@ The toolbar, the action icon and the panel header use the same art.
 - `action.default_icon` points at `icon-16.png` and `icon-32.png`.
 - The cream square behind the tile is transparent, including the four corners.
 - 16 and 32 are a hinted tile with three bars. 48 and 128 keep the approved art, with the outside background transparent.
+- A light ring sits just outside the tile so the navy tile stays visible on a dark toolbar. The four corners stay transparent.
 - The panel header shows `icon-32.png` beside the title.
 
 ## Panel states
@@ -20,9 +21,9 @@ One primary button per state. The raw log is behind **Show details**. Motion is 
 | State | What the creator sees |
 |---|---|
 | Idle | One promise line, the channel field, **Break down this channel**, and a time hint. A channel taken from the open tab says **Filled in from the open tab**. The watch-history sentence sits behind **Why?**. |
-| Running | One card: the step name, a progress bar, four steps (channel, upload history, captions, preview frames), **About 1 minute left. You can keep browsing.**, **Cancel**, and **Show details**. The card is visible as soon as the run starts. |
-| Done | The log collapses. A one-line summary stays, with **Show details**. The report fills the panel. **See full report** opens it. **.md** and **.json** sit under **Download**. |
-| Error | A plain sentence and **Try again**. `Failed to fetch` and other network failures say `YouTube didn't answer. Check your connection and try again.` The raw text is under **Show details**. |
+| Running | The form is collapsed. One card: the step name, one progress bar that never moves backwards, four steps that only move forward, **About 1 minute left. You can keep browsing.** once, and **Cancel** and **Show details** as text links. A finished step shows ✓. The card is visible as soon as the run starts. |
+| Done | The form stays collapsed. A one-line summary stays (`✓ @channel · N videos · M min`) with **New breakdown**. That line is saved with the report, and the channel field keeps its value. **Show details** opens the saved log, and stays hidden when there is no log. The report fills the panel. Its document is installed after the frame is on screen, so the headline paints without reopening the panel. **See full report** opens it. **.md** and **.json** sit in a floating **Download** menu. |
+| Error | A plain sentence and **Try again**. `Failed to fetch` and other network failures say `YouTube didn't answer. Check your connection and try again.` **Show details** reveals the raw text. |
 
 **Cancel** stops the run the same way Clear data makes it stale. **Clear data** asks first: `Clear the saved report and cached reads on this machine?`
 

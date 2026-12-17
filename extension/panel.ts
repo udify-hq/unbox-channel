@@ -19,6 +19,10 @@ interface SavedReport {
   markdown: string;
   json: string;
   channel: string;
+  /** The one-line done summary, including the video count and the minutes. */
+  summary?: string;
+  /** The progress log. Empty when a saved report has none, so Show details stays hidden. */
+  log?: string;
 }
 
 /** Swap the report's own language control. Does not read YouTube again. */
@@ -62,8 +66,56 @@ export function panelStep(line: string): PanelStep | undefined {
   const videos = /^Read video (\d+) of (\d+)/.exec(text);
   if (videos) return { id: "channel", label: "Reading the channel", done: Number(videos[1]), total: Number(videos[2]) };
   if (text.startsWith("Reading the upload history")) return { id: "history", label: "Reading upload history" };
-  if (text.startsWith("Reading thumbnails")) return { id: "frames", label: "Reading preview frames" };
   return undefined;
+}
+
+const STEP_INDEX: Record<StepId, number> = { channel: 0, history: 1, captions: 2, frames: 3 };
+/** Each step owns a slice of one bar, so a later step cannot start the bar over. */
+const STEP_SPAN: Record<StepId, [number, number]> = {
+  channel: [8, 24],
+  history: [24, 40],
+  captions: [40, 88],
+  frames: [88, 100],
+};
+
+export interface ProgressMark {
+  index: number;
+  pct: number;
+}
+
+/** Move the bar forward. A step that has already passed does not pull the label or the bar back. */
+export function advanceProgress(current: ProgressMark, step: PanelStep): ProgressMark | undefined {
+  const index = STEP_INDEX[step.id];
+  if (index < current.index) return undefined;
+  const [start, end] = STEP_SPAN[step.id];
+  let pct = start;
+  if (step.done !== undefined && step.total && step.total > 0) {
+    const frac = Math.min(1, step.done / step.total);
+    pct = Math.round(start + (end - start) * frac);
+  }
+  return { index, pct: Math.max(current.pct, Math.min(100, pct)) };
+}
+
+/**
+ * Put the report in the frame after the frame is on screen.
+ * Chrome keeps the document in the DOM and paints nothing when srcdoc is set while the frame is display:none.
+ */
+let reportPaint = 0;
+
+export function assignReportFrame(frame: HTMLIFrameElement, html: string): void {
+  const ticket = ++reportPaint;
+  const wasHidden = frame.hidden;
+  frame.hidden = false;
+  const write = (): void => {
+    if (ticket !== reportPaint) return;
+    frame.hidden = false;
+    void frame.offsetWidth;
+    if (frame.srcdoc === html) frame.srcdoc = "";
+    frame.srcdoc = html;
+  };
+  const view = frame.ownerDocument?.defaultView;
+  if (wasHidden && view?.requestAnimationFrame) view.requestAnimationFrame(() => view.requestAnimationFrame(write));
+  else write();
 }
 
 /** Network failures become one sentence. A sentence the engine already wrote stays. */
@@ -113,9 +165,8 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     saved = report;
     lang = next;
     pressLang(next);
-    frame.hidden = false;
     actions.hidden = false;
-    frame.srcdoc = htmlWithLang(report.html, lang);
+    assignReportFrame(frame, htmlWithLang(report.html, lang));
   };
 
   const fillFromPage = (): void => {
@@ -135,12 +186,15 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     installMemoryCache(store, writer.persist);
     if (isSaved(all[SAVED_REPORT_KEY])) {
       const report = all[SAVED_REPORT_KEY];
-      show(report);
+      input.value = report.channel;
+      progress.textContent = report.log ?? "";
       setState("done");
       const summary = doc.querySelector("#summary");
-      if (summary) summary.textContent = `✓ ${report.channel}`;
-      showEl("summary", true);
+      if (summary) summary.textContent = report.summary ?? `✓ ${report.channel}`;
+      showEl("done-line", true);
+      showEl("details", Boolean(report.log?.trim()));
       showEl("partial", reportWasPartial(report.html));
+      show(report);
     }
   });
   fillFromPage();
@@ -166,35 +220,38 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   const setState = (state: "idle" | "running" | "done" | "error"): void => {
     doc.body?.setAttribute("data-state", state);
     showEl("running", state === "running");
-    showEl("details", state === "running" || state === "done");
+    showEl("cancel", state === "running");
+    const log = (progress.textContent ?? "").trim();
+    showEl("details", state === "running" || ((state === "done" || state === "error") && log.length > 0));
     showEl("try-again", state === "error");
+    showEl("done-line", state === "done");
     if (state !== "done") showEl("partial", false);
     if (state === "idle" || state === "running") {
-      showEl("summary", false);
       showEl("actions", false);
       frame.hidden = true;
     }
   };
+  let mark: ProgressMark = { index: -1, pct: 0 };
   const paintStep = (step: PanelStep | undefined): void => {
     if (!step) return;
+    const next = advanceProgress(mark, step);
+    if (!next) return;
+    mark = next;
     const label = doc.querySelector("#step");
     if (label) label.textContent = step.label;
-    const at = STEPS.indexOf(step.id);
     doc.querySelectorAll?.("#steps li").forEach((item) => {
       const id = item.getAttribute("data-step");
       const index = STEPS.indexOf(id as StepId);
-      item.setAttribute("data-on", index < at ? "done" : index === at ? "now" : "");
+      item.setAttribute("data-on", index < next.index ? "done" : index === next.index ? "now" : "");
     });
     const meter = doc.querySelector("#meter");
     const bar = doc.querySelector<HTMLElement>("#bar");
-    if (step.done !== undefined && step.total) {
-      const pct = Math.round((step.done / step.total) * 100);
-      if (bar) bar.style.width = `${pct}%`;
-      meter?.setAttribute("aria-valuenow", String(pct));
-    }
+    if (bar) bar.style.width = `${next.pct}%`;
+    meter?.setAttribute("aria-valuenow", String(next.pct));
   };
   let detailsOpen = false;
   const setDetails = (open: boolean): void => {
+    if (open && !(progress.textContent ?? "").trim()) open = false;
     detailsOpen = open;
     progress.hidden = !open;
     const button = doc.querySelector("#details");
@@ -254,6 +311,15 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   };
   doc.querySelector("#try-again")?.addEventListener("click", again);
   doc.querySelector("#retry")?.addEventListener("click", again);
+  doc.querySelector("#new")?.addEventListener("click", () => {
+    guard.invalidate();
+    active = undefined;
+    runButton.disabled = false;
+    frame.srcdoc = "";
+    setDetails(false);
+    setState("idle");
+    setStatus("", "note");
+  });
   doc.querySelector("#cancel")?.addEventListener("click", () => {
     guard.invalidate();
     active = undefined;
@@ -274,6 +340,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     const started = Date.now();
     runButton.disabled = true;
     progress.textContent = "";
+    mark = { index: -1, pct: 0 };
     setDetails(false);
     setStatus("", "note");
     setState("running");
@@ -304,15 +371,23 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
         setStatus(plainRunError(raw), "error");
         return;
       }
-      const report: SavedReport = { html: result.html, markdown: result.markdown ?? "", json: result.json, channel };
-      show(report, "en");
-      const videos = report.html.match(/· (\d+) long-form videos/);
+      const videos = result.html.match(/· (\d+) long-form videos/);
       const minutes = Math.max(1, Math.round((Date.now() - started) / 60000));
+      const summaryText = `✓ ${channel}${videos ? ` · ${videos[1]} videos` : ""} · ${minutes} min`;
+      const report: SavedReport = {
+        html: result.html,
+        markdown: result.markdown ?? "",
+        json: result.json,
+        channel,
+        summary: summaryText,
+        log: lines.join(""),
+      };
+      progress.textContent = report.log ?? "";
       const summary = doc.querySelector("#summary");
       setState("done");
-      if (summary) summary.textContent = `✓ ${channel}${videos ? ` · ${videos[1]} videos` : ""} · ${minutes} min`;
-      showEl("summary", true);
+      if (summary) summary.textContent = summaryText;
       showEl("partial", reportWasPartial(report.html));
+      show(report, "en");
       await api.storage.local.set({ [SAVED_REPORT_KEY]: report });
     }).finally(() => {
       if (current()) runButton.disabled = false;
