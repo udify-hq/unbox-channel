@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7c46a"/>
+      <stop offset="1" stop-color="#eaa43c"/>
+    </linearGradient>
+  </defs>
+  <rect x="14.5" y="14.5" width="99" height="99" rx="25" fill="none" stroke="#1c2433" stroke-opacity="0.16" stroke-width="2"/>
+  <rect x="16" y="16" width="96" height="96" rx="23" fill="#f4efe8"/>
+  <rect x="16.75" y="16.75" width="94.5" height="94.5" rx="22.25" fill="none" stroke="#1c2433" stroke-opacity="0.10" stroke-width="1.5"/>
+  <!-- baseline -->
+  <rect x="32" y="95" width="64" height="3.5" rx="1.75" fill="#1c2433" fill-opacity="0.22"/>
+  <!-- ordinary videos -->
+  <rect x="35" y="74" width="14" height="20" rx="4" fill="#1c2433"/>
+  <rect x="54" y="64" width="14" height="30" rx="4" fill="#1c2433"/>
+  <!-- breakout video -->
+  <rect x="76" y="40" width="16" height="54" rx="4.5" fill="url(#amber)"/>
+  <!-- sparkle -->
+  <path d="M84 22 Q85.6 28.4 92 30 Q85.6 31.6 84 38 Q82.4 31.6 76 30 Q82.4 28.4 84 22 Z" fill="#eaa43c"/>
+</svg>

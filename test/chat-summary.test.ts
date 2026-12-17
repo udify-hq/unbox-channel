@@ -448,7 +448,7 @@ test("the fourth key figure is transcripts read, and the locked choices stay", a
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /2 of 2\ntranscripts read for the breakdown/);
     assert.doesNotMatch(run.stderr, /elapsed|time so far|\d+ seconds/);
-    assert.match(run.stderr, /Read transcript 1 of 2\. About 2 transcript reads left\./);
+    assert.match(run.stderr, /Read transcript 1 of 2\. About 1 transcript reads left\./);
     const reportPath = run.stdout.split("\n").find((row) => row.startsWith("Report: "))?.slice("Report: ".length);
     assert.ok(reportPath?.startsWith(dir));
     const savedHtml = readFileSync(reportPath!, "utf8");
@@ -576,8 +576,8 @@ test("--format chat prints the summary, writes the card, and a plain run does no
     assert.match(atRead, /Transcript sources, in this order/);
     assert.doesNotMatch(atRead, /Read transcript/);
     assert.ok(atRead.indexOf("Selected for a breakdown") < chat.stderr.indexOf("Read transcript 1 of"));
-    assert.match(chat.stderr, /Read transcript 1 of 2\. About 2 transcript reads left\./);
-    assert.match(chat.stderr, /Read transcript 2 of 2\. About 1 transcript reads left\./);
+    assert.match(chat.stderr, /Read transcript 1 of 2\. About 1 transcript reads left\./);
+    assert.match(chat.stderr, /Read transcript 2 of 2\. About 0 transcript reads left\./);
     assert.match(chat.stderr, /# Channel teardown:/);
     assert.doesNotMatch(chat.stdout, /# Channel teardown:|Read transcript|Read preview frames|Selected for a breakdown|Transcript patterns count|## Your channel/);
     assert.ok(chat.stdout.startsWith(`Unbox channel breakdown · ${TITLE} · `));

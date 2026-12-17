@@ -9,7 +9,8 @@ import jpeg from "jpeg-js";
 import { Refused, findAll, jsonAfter, paced, pageConfig } from "../src/ingest/pages.ts";
 import { fetchUploads, fetchUploadsCached, parseClock, parseUploads, parseViewCount } from "../src/ingest/uploads.ts";
 import { parseComments, parseWatchPage } from "../src/ingest/watch.ts";
-import { fetchChannel } from "../src/ingest/youtube.ts";
+import { runBreakdownCommand } from "../src/breakdown-run.ts";
+import { fetchChannel, RunStopped, stopWhenStale, uploadHistoryWasPartial } from "../src/ingest/youtube.ts";
 import { isHash } from "../src/phash.ts";
 
 const CH = "UCfictional0000000000000";
@@ -148,7 +149,9 @@ test("when YouTube refuses, reading stops there, nothing is retried and the repo
   const blocked = await fetchChannel(CH, { fetcher: stub({ "/playlist": () => ({ status: 403, body: "" }) }).fetcher, history: true, frames: false, comments: false, imageFetcher: null });
   assert.equal(blocked.source, "rss");
   assert.equal(blocked.videos.length, 3);
-  assert.match(blocked.notes![0]!, /upload history could not be read/);
+  assert.match(blocked.notes![0]!, /The upload history could not be read \(YouTube answered HTTP 403/);
+  assert.equal(uploadHistoryWasPartial(blocked), true);
+  assert.equal(uploadHistoryWasPartial(snap), false);
 });
 
 test("the readers can be turned off, and requests are spaced out", async () => {
@@ -388,4 +391,35 @@ test("comments cache: comments turned off since the last run are reported as off
     assert.equal(v1.commentsOff, true);
     assert.equal(v1.comments, undefined);
   });
+});
+
+test("a cancelled run does not request the next page and does not say YouTube refused", async () => {
+  let live = true;
+  const calls: string[] = [];
+  const fetcher = stopWhenStale(async (url) => {
+    calls.push(url);
+    live = false;
+    return { ok: true, status: 200, text: async () => "" };
+  }, () => live);
+  assert.equal((await fetcher("https://example.test/first")).status, 200);
+  await assert.rejects(fetcher("https://example.test/second"), RunStopped);
+  assert.deepEqual(calls, ["https://example.test/first"]);
+
+  const run = await runBreakdownCommand({
+    refs: [CH],
+    files: [],
+    drop: [],
+    add: [],
+    confirm: false,
+    fetcher: async () => ({ ok: true, status: 200, text: async () => "" }),
+    isCurrent: () => false,
+    history: false,
+    frames: false,
+    comments: false,
+    cache: false,
+    now: Date.parse("2026-12-01T00:00:00Z"),
+  });
+  assert.equal(run.status, 0);
+  assert.equal(run.reportPath, undefined);
+  assert.equal(run.stderr.includes("YouTube stopped"), false);
 });

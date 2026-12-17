@@ -4,7 +4,11 @@
   "version": "0.3.0",
   "description": "Break down one YouTube channel from public data. Every number is computed on this machine.",
   "action": {
-    "default_title": "Break down this channel"
+    "default_title": "Break down this channel",
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png"
+    }
   },
   "permissions": ["storage", "sidePanel"],
   "host_permissions": [

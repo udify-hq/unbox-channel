@@ -27,7 +27,7 @@ describe("extension ui markup", () => {
     has(panel, "Break down");
     has(panel, ">EN<");
     has(panel, ">VI<");
-    has(panel, "Open full report");
+    has(panel, "See full report");
     has(panel, ">.md<");
     has(panel, ">.json<");
     has(panel, "Clear data");

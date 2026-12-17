@@ -81,9 +81,9 @@ describe("extension bars", { concurrency: 1 }, () => {
         onProgress: (line) => lines.push(line),
       });
       const progress = lines.join("");
-      assert.match(progress, /Read transcript 1 of 1\. About \d+ transcript reads left\./);
+      assert.match(progress, /Read transcript 1 of 1\. About 0 transcript reads left\./);
       assert.match(progress, /Read preview frames 1 of 1/);
-      assert.match(progress, /Reading transcripts: 1 of 1 \(opens each video in a background tab\)/);
+      assert.equal(progress.includes("opens each video in a background tab"), false);
       assert.equal(/second|minute|12 s|20 s/.test(progress), false);
       const text = `${run.stdout}\n${run.html ?? ""}`;
       assert.match(text, /Not measured/);
@@ -164,7 +164,7 @@ describe("extension bars", { concurrency: 1 }, () => {
     const explain = readFileSync("src/explain.ts", "utf8");
     assert.equal(panel.includes(">EN<"), true);
     assert.equal(panel.includes(">VI<"), true);
-    assert.equal(panel.includes("Open full report"), true);
+    assert.equal(panel.includes("See full report"), true);
     assert.equal(panel.includes(">.md<"), true);
     assert.equal(panel.includes(">.json<"), true);
     assert.equal(panel.includes(TRANSCRIPT_NOTE), true);

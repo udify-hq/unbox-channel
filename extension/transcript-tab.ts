@@ -27,10 +27,6 @@ export function watchTabUrl(videoId: string): string {
   return `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&hl=en`;
 }
 
-export function transcriptProgress(done: number, total: number): string {
-  return `Reading transcripts: ${done} of ${total} (opens each video in a background tab)\n`;
-}
-
 export interface TabReaderOptions {
   isCurrent: () => boolean;
   gapMs?: number;
