@@ -1,4 +1,4 @@
-import { INFLECTION, LENGTH, OUTPERFORMER, REPORT, THUMBNAILS, TOP_VS_REST, TOPICS, USUAL_LEVEL } from "../config.ts";
+import { INFLECTION, LENGTH, REPORT, THUMBNAILS, TOP_VS_REST, TOPICS, USUAL_LEVEL } from "../config.ts";
 import type { ChannelTeardown } from "../teardown.ts";
 import type { NotMeasuredCode } from "./unlock.ts";
 
@@ -116,6 +116,7 @@ export function traitContext(t: ChannelTeardown, id: string): PhraseContext {
 
 /** Vietnamese text of one Keep or Change line, from its id. */
 export function lineText(id: string, english: string, t: ChannelTeardown): string {
+  if (id === "title-you") return 'Tiêu đề nói thẳng với người xem ("you")';
   if (id === "thumb-family") return LINE_LABEL["thumb-family-line"];
   if (id === "frame") {
     const prefix = 'Title frame "';
@@ -149,7 +150,8 @@ export function cadenceBigVi(big: string, gapDays: number): string {
 
 export function cadenceSmallVi(detail: { weekday?: number; sameGaps: number; gaps: number; gapDays: number }): string {
   const day = detail.weekday !== undefined ? `${WEEKDAYS_VI[detail.weekday]}, ` : "";
-  return `${day}${detail.sameGaps} trên ${detail.gaps} khoảng cách giữa các lần đăng là ${detail.gapDays} ngày`;
+  const apart = detail.gapDays === 1 ? "1 ngày" : `${detail.gapDays} ngày`;
+  return `${day}${detail.sameGaps} trên ${detail.gaps} lần đăng gần nhất cách nhau ${apart}`;
 }
 
 /** The two cadence Not measured sentences, from the dated counts already on the teardown. */
@@ -185,7 +187,7 @@ const strippedUsual = (t: ChannelTeardown) => (t.usualLevel.notMeasured ?? "").r
 export function reasonVi(part: string, code: NotMeasuredCode, t: ChannelTeardown): string {
   if (code === "not-english") return 'tiêu đề không phải tiếng Anh, nên câu hỏi, chữ "you" và chữ viết hoa chưa được đo';
   if (code === "needs-agent") return "cần một agent để gắn nhãn";
-  if (code === "calibration") return `ngưỡng outperformer ${OUTPERFORMER.ratio.toFixed(1)}× và quy tắc điểm chuyển đang provisional`;
+  if (code === "calibration") return 'mốc "gấp 3 lần" có thể được tinh chỉnh sau';
   if (code === "few-dated") return cadenceMissingVi(t);
   if (code === "too-recent") return `${t.usualLevel.excluded.tooRecentOrAgeUnknown} video chưa đủ ${USUAL_LEVEL.minAgeDays} ngày, hoặc chưa rõ tuổi, nên chưa được so`;
   if (code === "few-top") return `${t.topVsRest.top} video đứng đầu và ${t.topVsRest.rest} video còn lại, cần ${TOP_VS_REST.minTop} và ${TOP_VS_REST.minRest}`;
@@ -218,13 +220,13 @@ export const NEXT_VI: Record<string, string> = {
 
 export const EMPTY_VI = {
   keep: "Chưa thấy mẫu rõ ở các video đứng đầu.",
-  change: "Chưa thấy điều gì, trong những gì bản này đo, khiến kênh của bạn trông giống kênh này.",
-  next: "Bản này chưa có bước nào để làm.",
+  change: "Không có gì bạn cần tránh giống.",
+  next: "Quay lại khi kênh có thêm video.",
 };
 
 export const ONE_CHANNEL_VI = "Đây là mẫu của riêng kênh này, có thể chỉ là phong cách của kênh. Thêm 2–4 kênh cùng ngách để thấy chúng giống nhau ở điểm nào.";
 
-export const FOOTER_VI = "Số đếm lấy từ dữ liệu công khai. Lượt xem chia cho mức thường ngày là Unbox estimate · not YouTube data. Nhãn ghi provisional chờ hiệu chỉnh. Các mẫu là tương quan, không phải nguyên nhân. Không dự đoán lượt xem hay doanh thu.";
+export const FOOTER_VI = "Số đếm lấy từ dữ liệu công khai. Ước tính của Unbox, không phải số của YouTube. Các mẫu là tương quan, không phải nguyên nhân. Không dự đoán lượt xem hay doanh thu.";
 
 export const NOT_IN_THIS_VERSION_VI: Record<string, string> = {
   "channel breakdown from transcripts (Keep, Change, What not to copy)": "phân tích kênh từ transcript (Giữ lại, Thay đổi để khác biệt, Không được chép)",
@@ -236,9 +238,9 @@ export const NOT_IN_THIS_VERSION_VI: Record<string, string> = {
 };
 
 export const COL_VI = {
-  keep: { title: "Giữ lại", sub: "hệ thống" },
-  change: { title: "Thay đổi để khác biệt", sub: "" },
-  next: { title: "Làm tiếp theo", sub: "việc của bạn" },
+  keep: { title: "Điều đang hiệu quả", sub: "" },
+  change: { title: "Điều nên tránh bắt chước", sub: "" },
+  next: { title: "Thử tiếp", sub: "" },
 };
 
 /** Timeline captions. The same points are drawn once per language. */
@@ -251,8 +253,8 @@ export const TIMELINE_VI = {
   log: "thang log",
   upload1: "đăng 1",
   uploadN: (n: number) => `đăng ${n}`,
-  inflection: (provisional: boolean) => `điểm chuyển${provisional ? " (provisional)" : ""}`,
-  legend: (ratio: string, provisional: boolean) => `đường: mức thường ngày · chấm rỗng: không có tỷ lệ · tô đậm: từ ${ratio}× trở lên${provisional ? ", provisional" : ""}`,
+  inflection: (_provisional: boolean) => "điểm bứt lên",
+  legend: (ratio: string, _provisional: boolean) => `đường: lượt xem thường · chấm rỗng: không có tỷ lệ · tô đậm: từ ${ratio}× trở lên`,
   point: (title: string, views: string, ratio: string | undefined) => `${title}: ${views} lượt xem${ratio !== undefined ? `, ${ratio}×` : ", không có tỷ lệ"}`,
 };
 

@@ -45,7 +45,8 @@ test("title traits are tried in top vs rest and reach Keep when more common amon
   assert.ok(line, "number trait is a Keep line");
   assert.equal(line.text, "Title contains a number");
   assert.deepEqual(line.count, [6, 6]);
-  assert.match(line.note!, /more common among top videos \(provisional\)/);
+  assert.match(line.note!, /more common among top videos/);
+  assert.doesNotMatch(line.note!, /provisional/);
   assert.equal(line.evidence.length, 6);
 });
 

@@ -307,14 +307,14 @@ test("recurrence boundaries stay unrounded, and every shown keep line is provisi
     assert.equal(line.seen, item.seen);
     assert.equal(line.of, item.n);
     assert.equal(line.ofWhat, "readable videos");
-    assert.match(line.text, new RegExp(`Main question early, seen in ${item.seen} of ${item.n} videos · recurrence ${item.level} \\(provisional\\)`));
+    assert.match(line.text, new RegExp(`Main question early, in ${item.seen} of the ${item.n} videos we read`));
     assert.equal(line.text.includes("questionEarly"), false);
   }
   const videos = Array.from({ length: 10 }, (_, index) => video(index + 1));
   const judged = run(videos, { videos: readableOf(videos.map((item) => item.id)), keepFlags: flags(videos.map((item) => item.id), 8, { kind: "judgment", text: "Late turn", name: "lateTurn" }) });
   const late = findId(judged, "keep:lateTurn");
   assert.equal(late?.kind, "judgment");
-  assert.match(late?.text ?? "", /Late turn, seen in 8 of 10 videos · recurrence high \(provisional\)/);
+  assert.match(late?.text ?? "", /Late turn, in 8 of the 10 videos we read/);
 });
 
 test("recurrence uses the readable count at each band, and every shown keep line stays provisional", () => {
@@ -342,8 +342,8 @@ test("recurrence uses the readable count at each band, and every shown keep line
     if (level === "high") assert.ok(ratio >= 0.8 && ratio <= 1);
     if (level === "medium") assert.ok(ratio >= 0.65 && ratio < 0.8);
     if (level === "low") assert.ok(ratio >= 0.5 && ratio < 0.65);
-    assert.match(line.text, new RegExp(`Main question early, seen in ${seen} of ${readableCount} videos · recurrence ${level} \\(provisional\\)`));
-    assert.match(renderBreakdownParts(result), new RegExp(`recurrence ${level} \\(provisional\\)`));
+    assert.match(line.text, new RegExp(`Main question early, in ${seen} of the ${readableCount} videos we read`));
+    assert.doesNotMatch(renderBreakdownParts(result), /recurrence (?:high|medium|low) \(provisional\)/);
   };
   // Denominator is the 8 readable videos. 7/8 is high, 6/8 is medium, 5/8 and 4/8 are low, 3/8 stays hidden.
   band(10, 8, 7, "high");
@@ -368,7 +368,7 @@ test("the title trait you counts selected videos, including the group split, and
   const result = run(videos, { videos: readableOf(ids) }, selection);
   const line = findId(result, "title-you");
   assert.ok(line);
-  assert.equal(line.text, `Titles address the viewer ("you"), seen in 8 of 11 videos and in 5 of 5 most viewed in the last 12 months vs 2 of 5 newest · recurrence medium (provisional)`);
+  assert.equal(line.text, `Titles talk to the viewer as "you" (8 of 11)`);
   assert.equal(line.ofWhat, "selected videos");
   assert.equal(line.provisional, true);
   assert.equal(line.policy, undefined);
@@ -1100,8 +1100,8 @@ test("wording stays inside the fixed sentences, and shown change lines have no r
   assert.doesNotMatch(markdown, BANNED);
   assert.doesNotMatch(markdown, /Unbox estimate|predict|revenue/);
   assert.equal(markdown.replaceAll(COPIES, "").includes("copies"), false);
-  assert.match(markdown, /recurrence high \(provisional\)/);
-  assert.match(markdown, /recurrence medium \(provisional\)/);
+  assert.match(markdown, /in \d+ of the \d+ videos we read/);
+  assert.doesNotMatch(markdown, /recurrence high \(provisional\)|recurrence medium \(provisional\)/);
   const change = markdown.slice(markdown.indexOf("## Change to stand apart"), markdown.indexOf("## What not to copy"));
   const withheld = markdown.slice(markdown.indexOf("## What not to copy"));
   assert.doesNotMatch(change, /recurrence/);

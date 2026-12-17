@@ -15,6 +15,10 @@ const TITLE_ANGLE_IDS = new Set(["words-short", "words-long", "number", "questio
 const FILL_IN = ["[…]", "[number]", "[name]", "[-ing word]", "___"] as const;
 const HINT = "More channels, or the same breakdown with --more 10, would add evidence.";
 
+/** Shown instead of the CLI hint when the report is rendered for the extension. */
+export const EXTENSION_NO_IDEA = "Not enough to suggest a topic yet. Compare 2–4 channels in this niche to find what they share.";
+export const EXTENSION_NO_IDEA_VI = "Chưa đủ dữ liệu để gợi ý chủ đề. Hãy so 2–4 kênh cùng chủ đề để thấy điểm chung.";
+
 export type NextVideoPoint = { type: "top-vs-rest"; traitId: string } | { type: "keep"; lineId: string };
 
 export interface NextVideoIdea {
@@ -272,7 +276,7 @@ function byKeep(left: BreakdownLine, right: BreakdownLine): number {
 
 function emptyText(teardown: ChannelTeardown): string {
   if (!teardown.topVsRest.measured) {
-    const reason = teardown.topVsRest.notMeasured?.trim() ?? "";
+    const reason = (teardown.topVsRest.notMeasured ?? "").trim().replace(/^(?:Not measured:\s*)(?=Not measured:)/i, "");
     const middle = reason === "" ? "" : reason.endsWith(".") ? reason : `${reason}.`;
     return ["No idea with enough evidence.", middle, HINT].filter((part) => part !== "").join(" ");
   }
@@ -404,7 +408,7 @@ export function nextVideoDirectionLine(sentence: string | undefined): string {
 
 /** Markdown for the section. Printed after What not to copy. */
 export function renderNextVideoIdeas(result: NextVideoIdeas, breakdown: BreakdownResult): string {
-  const lines = ["## Next video ideas", "", "Up to 3 directions from lines already measured. A direction is not a title or a script.", ""];
+  const lines = ["## Next video ideas", "", "Ideas come from what this channel already does. They are directions, not titles.", ""];
   if (result.ideas.length === 0) {
     lines.push(result.empty ?? "No idea with enough evidence.", "");
     return `${lines.join("\n")}\n`;

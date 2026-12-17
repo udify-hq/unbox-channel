@@ -367,7 +367,7 @@ test("the section is in the English evidence and not in the side-by-side summary
   const english = html.split('<div class="vi"')[0] ?? "";
   assert.match(english, /## Viewer comment themes/);
   assert.match(english, /Not measured: views relative to the usual level are not measured, so top videos are not known\./);
-  const list = english.split("<h2>Not measured</h2>")[1] ?? "";
+  const list = english.split("<h2>About these numbers</h2>")[1] ?? "";
   assert.doesNotMatch(list, /Viewer comment themes/);
   const vietnamese = html.split('<div class="vi"')[1] ?? "";
   assert.doesNotMatch(vietnamese, /## Viewer comment themes/);

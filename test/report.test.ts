@@ -94,18 +94,18 @@ test("test 6: every Keep and Change line has evidence that resolves to a video p
     assert.ok(l.evidence.length > 0, l.id);
     for (const e of l.evidence) assert.match(e.url, /^https:\/\/www\.youtube\.com\/watch\?v=vid\d{8}$/);
   }
-  assert.ok(r.keep.every((l) => /\(provisional\)/.test(l.note!)));
+  assert.ok(r.keep.every((l) => /more common among top videos/.test(l.note!)));
 });
 
 test("key figures: cadence, usual level and highest ratio, with the estimate label where they rest on the usual level", () => {
   const r = buildReport(teardownChannel(withTop, { now: NOW }));
   const [cad, level, top] = r.figures as { id: string; big: string; small: string; estimate: boolean }[];
   assert.equal(cad!.big, "Weekly");
-  assert.match(cad!.small, /59 of 59 gaps are 7 days/);
+  assert.match(cad!.small, /59 of the last 59 uploads came 7 days apart/);
   assert.equal(level!.estimate, true);
   assert.match(level!.big, /^~10,000$/);
   assert.match(top!.big, /^\d+\.\d×$/);
-  assert.match(top!.small, /outperformer \(provisional\)/);
+  assert.match(top!.small, /breakout \(3× normal views\)/);
   const transcripts = r.figures[3];
   assert.equal(transcripts?.id, "transcripts-read");
   assert.equal(transcripts && "notMeasured" in transcripts ? transcripts.notMeasured : "", "transcripts read not measured");
@@ -114,14 +114,15 @@ test("key figures: cadence, usual level and highest ratio, with the estimate lab
 test("cadence: an undated upload between two dated ones does not read as a two-week gap", () => {
   // Weekly uploads; every third video has no date (67% dated, under the 80% needed).
   const sparse = channel(60, (j) => Math.round(10_000 * wob(j)), (j) => (j % 3 === 1 ? { publishedAt: undefined } : {}));
-  const [cad1] = buildReport(teardownChannel(sparse, { now: NOW })).figures as { id: string; big?: string; notMeasured?: string }[];
-  assert.equal(cad1!.big, undefined);
-  assert.match(cad1!.notMeasured ?? "", /fewer than 80% of long-form videos have an exact date/);
+  const sparseReport = buildReport(teardownChannel(sparse, { now: NOW }));
+  const cadenceGap = sparseReport.notMeasured.find((line) => line.part === "Cadence");
+  assert.match(cadenceGap?.reason ?? "", /fewer than 80% of long-form videos have an exact date/);
+  assert.equal(sparseReport.figures.some((figure) => !("notMeasured" in figure) && figure.small?.includes("Not measured")), false);
   // Every sixth video undated (83% dated): still weekly, and the gaps that span one count per upload.
   const most = channel(60, (j) => Math.round(10_000 * wob(j)), (j) => (j % 6 === 1 ? { publishedAt: undefined } : {}));
   const [cad2] = buildReport(teardownChannel(most, { now: NOW })).figures as { id: string; big: string; small: string }[];
   assert.equal(cad2!.big, "Weekly");
-  assert.match(cad2!.small, /59 of 59 gaps are 7 days/);
+  assert.match(cad2!.small, /59 of the last 59 uploads came 7 days apart/);
 });
 
 test("timeline: on the date axis an undated video sits between its dated neighbours, inside the chart", async () => {
@@ -392,8 +393,8 @@ test("test 10: weekday names come from getUTCDay, not from the machine locale", 
   };
   for (const v of sundayChannel.videos) assert.equal(new Date(v.publishedAt!).getUTCDay(), 0);
   const { en, vi } = blocks(renderHtml(buildReport(teardownChannel(sundayChannel, { now: NOW }))));
-  assert.match(en, new RegExp(`${WEEKDAYS_EN[0]}s, \\d+ of \\d+ gaps are \\d+ days`));
-  assert.match(vi, new RegExp(`${WEEKDAYS_VI[0]}, \\d+ trên \\d+ khoảng cách giữa các lần đăng là \\d+ ngày`));
+  assert.match(en, new RegExp(`${WEEKDAYS_EN[0]}s, \\d+ of the last \\d+ uploads came \\d+ days apart`));
+  assert.match(vi, new RegExp(`${WEEKDAYS_VI[0]}, \\d+ trên \\d+ lần đăng gần nhất cách nhau \\d+ ngày`));
   assert.equal(WEEKDAYS_VI[0], "Chủ Nhật");
   assert.equal(WEEKDAYS_EN[0], "Sunday");
 });

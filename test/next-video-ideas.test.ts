@@ -244,7 +244,7 @@ test("1. quiet: one high ratio is not an idea", () => {
   assert.equal(section(markdown).includes("Fictional tape 7"), false);
   assert.doesNotMatch(section(markdown), /recurrence high|recurrence low|\(provisional\)/);
   assert.match(section(markdown), /## Next video ideas/);
-  assert.match(section(markdown), /Up to 3 directions from lines already measured\. A direction is not a title or a script\./);
+  assert.match(section(markdown), /Ideas come from what this channel already does\. They are directions, not titles\./);
 });
 
 test("2. a group that is not more common stays quiet", () => {
@@ -745,7 +745,7 @@ test("breakdown prints the section after what not to copy and stores no sentence
     assert.equal(runResult.status, 0, runResult.stderr);
     assert.deepEqual(calls, []);
     assert.ok(runResult.stdout.indexOf("## Next video ideas") > runResult.stdout.indexOf("## What not to copy"));
-    assert.match(runResult.stdout, /Up to 3 directions from lines already measured/);
+    assert.match(runResult.stdout, /They are directions, not titles/);
     assert.match(runResult.stdout, /hook:keep:questionEarly/);
     assert.match(runResult.stdout, /Direction: an agent writes this sentence\. This command does not\./);
     assert.equal(runResult.stdout.includes('"sentence"'), false);
