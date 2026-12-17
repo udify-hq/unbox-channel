@@ -45,8 +45,8 @@ Node 22 or later. That command reads public pages and needs no key. In 0.3.0, th
 - The same input gives the same output.
 - Results describe what videos have in common ("seen in N of M"), never what causes views. There is no viral score and no prediction of views or revenue.
 - Until calibration on real channels supports a threshold, any label (such as "outperformer" at 3× the usual level) is marked "provisional".
-- Below the data minimum a part says "Not measured", with the reason.
-- Numbers that compare a video with the channel's usual level are labelled "Unbox estimate · not YouTube data".
+- Below the data minimum a part says "Not measured", with the reason. On the HTML report that reason sits under "About these numbers", and a figure card shows a computed number instead.
+- Numbers that compare a video with the channel's usual level are labelled "Unbox estimate · not YouTube data" in Markdown. The HTML report says "Our estimate, not YouTube's numbers." once, and a 3× video is a "breakout (3× normal views)". The three columns are What works here, What to avoid copying, and Try next.
 
 ## Use it from your agent
 

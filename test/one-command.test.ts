@@ -160,7 +160,7 @@ test("the breakdown prints R1, then the list, then the requests-left line", asyn
     assert.match(run.stderr, /Read transcript 1 of 2\. About 0 transcript reads left\./);
     assert.match(run.stderr, /Read transcript 2 of 2\. About 0 transcript reads left\./);
     assert.match(run.stdout, /## Keep/);
-    assert.match(run.stdout, /seen in 2 of 2/);
+    assert.match(run.stdout, /Titles talk to the viewer as "you" \(2 of 2\)/);
   });
 });
 
@@ -224,7 +224,7 @@ test("channel does not open, confirm writes nothing, no-open and json follow the
       change: { quotes: unknown[] }[];
       notToCopy: { quotes: unknown[] }[];
     };
-    assert.match(parsed.keep[0]!.text, /seen in 2 of 2/);
+    assert.match(parsed.keep[0]!.text, /\(2 of 2\)/);
     for (const line of [...parsed.keep, ...parsed.change, ...parsed.notToCopy]) assert.deepEqual(line.quotes, []);
     assert.doesNotMatch(json.stdout, /Report: /);
   });
@@ -247,12 +247,13 @@ test("the HTML file keeps English breakdown lines and shows the count once", asy
     assert.ok(reportLine);
     const html = readFileSync(reportLine.slice("Report: ".length), "utf8");
     const phrases = [...html.matchAll(/<span class="text">([^<]*)<\/span>/g)].map((match) => match[1] ?? "");
-    assert.ok(phrases.some((phrase) => phrase.includes("Titles address the viewer")));
+    assert.ok(phrases.some((phrase) => phrase.includes("Titles talk to the viewer as")));
     assert.ok(phrases.every((phrase) => !phrase.includes("seen in 2 of 2")));
     assert.match(html, /<b>2 of 2<\/b>/);
     assert.match(html, /<b>2 trên 2<\/b>/);
     const vi = html.slice(html.indexOf('<div class="vi"'));
-    assert.match(vi, /Titles address the viewer/);
+    assert.match(vi, /Tiêu đề nói thẳng với người xem/);
+    assert.doesNotMatch(vi, /Titles address the viewer|Titles talk to the viewer/);
     assert.doesNotMatch(html, /channel breakdown from transcripts/);
     assert.doesNotMatch(html, /phân tích kênh từ transcript/);
   });
@@ -278,14 +279,12 @@ test("the English lead and the Vietnamese fallback both keep the count beside th
     const viAt = html.indexOf('<div class="vi" lang="vi">');
     const enLead = html.slice(enAt, viAt).match(/<p class="lead">([^<]*)<\/p>/)?.[1] ?? "";
     const viLead = html.slice(viAt).match(/<p class="lead">([^<]*)<\/p>/)?.[1] ?? "";
-    for (const lead of [enLead, viLead]) {
-      assert.match(lead, /Titles address the viewer/);
-      assert.match(lead, /recurrence high \(provisional\)/);
-      assert.match(lead, /seen in 2 of 2/);
-    }
-    assert.doesNotMatch(viLead, /Hay gặp hơn/);
+    assert.match(enLead, /Titles talk to the viewer as &quot;you&quot; \(2 of 2\)/);
+    assert.doesNotMatch(enLead, /seen in 2 of 2|provisional/);
+    assert.match(viLead, /Tiêu đề nói thẳng với người xem \(&quot;you&quot;\), 2 trên 2/);
+    assert.doesNotMatch(viLead, /Titles|provisional|Hay gặp hơn/);
     const phrases = [...html.matchAll(/<span class="text">([^<]*)<\/span>/g)].map((match) => match[1] ?? "");
-    assert.ok(phrases.some((phrase) => /recurrence high \(provisional\)/.test(phrase)));
+    assert.ok(phrases.some((phrase) => phrase.includes("Titles talk to the viewer as")));
     assert.ok(phrases.every((phrase) => !phrase.includes("seen in 2 of 2")));
   });
 });
@@ -504,8 +503,8 @@ test("break_down_channel returns the chat summary and the card and does not open
       const block = result.content[0];
       assert.ok(block && block.type === "text" && "text" in block);
       assert.ok(block.text.startsWith("Unbox channel breakdown · "));
-      assert.match(block.text, /Titles address the viewer/);
-      assert.match(block.text, /seen in 2 of 2/);
+      assert.match(block.text, /Titles talk to the viewer as "you"/);
+      assert.match(block.text, /Titles talk to the viewer as "you" \(2 of 2\)/);
       assert.match(block.text, /^Report: /m);
       assert.match(block.text, /^Card: /m);
       assert.doesNotMatch(block.text, /"keep":/);

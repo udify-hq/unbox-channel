@@ -20,7 +20,7 @@ const DAY = 86_400_000;
 const NOW = Date.parse("2026-12-01T00:00:00Z");
 const BANNED = /\b(clone|viral score|safe|guaranteed|secret|formula)\b|copy what works|\bmakes\b|this will get views/i;
 const EMPTY = "No idea with enough evidence. No topic or title trait is more common among top videos, and no keep line has recurrence medium or high. More channels, or the same breakdown with --more 10, would add evidence.";
-const INTRO = "Up to 3 directions from lines already measured. A direction is not a title or a script.";
+const INTRO = "Ideas come from what this channel already does. They are directions, not titles.";
 const DIRECTION = "Direction: an agent writes this sentence. This command does not.";
 const CHANGE_TEXT = 'Title frame "how to [verb]", seen in 6 of 10 titles.';
 const ASIDE_TEXT = "Whistle, seen in 7 of 10 readable videos.";
@@ -134,7 +134,7 @@ test("empty result shows the section, and a report with no ideas argument has no
   const { en } = blocks(shown);
   const section = ideasBlock(en);
   assert.match(section, /<h2>Next video ideas<\/h2>/);
-  assert.match(section, /Up to 3 directions from lines already measured\. A direction is not a title or a script\./);
+  assert.match(section, /Ideas come from what this channel already does\. They are directions, not titles\./);
   assert.match(section, /No idea with enough evidence/);
   assert.match(section, /More channels, or the same breakdown with --more 10, would add evidence\./);
   assert.equal(section.includes("Direction:"), false);
@@ -231,8 +231,8 @@ test("the section sits after the one-channel note and before Evidence", () => {
   const viEvidence = vi.indexOf("<h2>Bằng chứng</h2>");
   assert.ok(viNote >= 0 && viHeading > viNote && viEvidence > viHeading);
   const section = ideasBlock(vi);
-  assert.match(section, new RegExp(INTRO.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  assert.match(section, /Unbox estimate · not YouTube data \(provisional\)/);
+  assert.match(section, /Gợi ý dựa trên những gì kênh đang làm/);
+  assert.doesNotMatch(section, /provisional|Not measured|Up to|Titles/);
   assert.equal(footer(vi).includes("ý tưởng video tiếp theo"), false);
 });
 

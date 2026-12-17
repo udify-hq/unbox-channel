@@ -200,9 +200,8 @@ function levelOf(seen: number, of: number): RecurrenceLevel | undefined {
   return undefined;
 }
 
-function recurrenceMark(level: RecurrenceLevel): string {
-  const mark = BREAKDOWN_LINES.provisional ? " (provisional)" : "";
-  return ` · recurrence ${level}${mark}`;
+function recurrenceMark(_level: RecurrenceLevel): string {
+  return "";
 }
 
 function policy(sections: readonly string[], evidenceLevel: EvidenceLevel): BreakdownPolicy {
@@ -308,10 +307,6 @@ function hookQuotes(row: ReadRow): SelectedQuote[] {
 
 function reportedLine(id: string, part: "change" | "not-to-copy", text: string, seen: number, of: number, ofWhat: BreakdownOfWhat, kind: BreakdownKind, evidence: BreakdownEvidence[], linePolicy: BreakdownPolicy): BreakdownLine {
   return asLine({ id, part, text, seen, of, ofWhat, kind, evidence, policy: linePolicy });
-}
-
-function addresses(titles: ReadonlyMap<string, string>, row: BreakdownVideo): boolean {
-  return titleAddressesViewer(titles.get(row.videoId) ?? row.title);
 }
 
 function groupFlags(flags: readonly BreakdownKeepFlag[], windows: ReadonlySet<string>): FlagGroup[] {
@@ -526,13 +521,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
   const youIds = order.filter((id) => titleAddressesViewer(titles.get(id) ?? ""));
   const youLevel = levelOf(youIds.length, order.length);
   if (youLevel) {
-    let text = `Titles address the viewer ("you"), seen in ${youIds.length} of ${order.length} videos`;
-    if (selection.mostViewed.length > 0 && selection.newest.length > 0) {
-      const most = selection.mostViewed.filter((row) => addresses(titles, row)).length;
-      const newest = selection.newest.filter((row) => addresses(titles, row)).length;
-      text += ` and in ${most} of ${selection.mostViewed.length} most viewed in the last 12 months vs ${newest} of ${selection.newest.length} newest`;
-    }
-    text += recurrenceMark(youLevel);
+    const text = `Titles talk to the viewer as "you" (${youIds.length} of ${order.length})`;
     keep.push(keepLine("title-you", text, youIds.length, order.length, "selected videos", "measured", evidenceOf(youIds, titles), youLevel));
   }
 
@@ -543,7 +532,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
       const trueIds = order.filter((id) => readableIds.has(id) && flag.values.get(id) === true);
       const level = levelOf(trueIds.length, readable);
       if (!level) continue;
-      const text = `${flag.text}, seen in ${trueIds.length} of ${readable} videos${recurrenceMark(level)}`;
+      const text = `${flag.text}, in ${trueIds.length} of the ${readable} videos we read${recurrenceMark(level)}`;
       const quotes = flag.hook
         ? trueIds.flatMap((id) => {
             const row = readableRows.find((item) => item.videoId === id);
@@ -648,7 +637,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
       notToCopy.push(reportedLine(
         `catchphrase-${index + 1}`,
         "not-to-copy",
-        `Repeated line, seen in ${phrase.hits.length} of ${readable} videos. ${COPIES} this line.`,
+        `Said word for word in ${phrase.hits.length} videos. ${COPIES} this line.`,
         phrase.hits.length,
         readable,
         "readable videos",

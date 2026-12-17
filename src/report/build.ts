@@ -46,8 +46,10 @@ export interface Figure {
   id: "cadence" | "usual-level" | "highest-ratio" | "transcripts-read";
   big: string;
   small: string;
-  /** Rests on the usual level: carries "Unbox estimate · not YouTube data". */
+  /** Rests on the usual level: carries the estimate note once, near the cards. */
   estimate: boolean;
+  /** A computed card standing in for one that could not be measured. */
+  standIn?: "uploads" | "length" | "top";
   /** Set on a measured cadence figure. English keys only. */
   cadence?: CadenceDetail;
   /** Set on a measured transcripts-read figure. The renderer does not count again. */
@@ -154,26 +156,64 @@ function cadence(t: ChannelTeardown): Figure | { id: "cadence"; notMeasured: str
   const same = gaps.filter((x) => x === gapDays).length;
   const named = topCount >= dated.length * REPORT.weekdayShare;
   const dayPart = named ? `${days[topDay]}s, ` : "";
-  return { id: "cadence", big, small: `${dayPart}${same} of ${gaps.length} gaps are ${gapDays} days`, estimate: false, cadence: { gapDays, sameGaps: same, gaps: gaps.length, ...(named ? { weekday: topDay } : {}) } };
+  const apart = gapDays === 1 ? "a day apart" : `${gapDays} days apart`;
+  return { id: "cadence", big, small: `${dayPart}${same} of the last ${gaps.length} uploads came ${apart}`, estimate: false, cadence: { gapDays, sameGaps: same, gaps: gaps.length, ...(named ? { weekday: topDay } : {}) } };
 }
 
 /** At most REPORT.maxEvidence videos, and how many more there are. */
 const capped = (e: Evidence[]) => ({ evidence: e.slice(0, REPORT.maxEvidence), ...(e.length > REPORT.maxEvidence ? { more: e.length - REPORT.maxEvidence } : {}) });
 
 /**
- * A breakdown lead keeps the phrase, including a recurrence mark and "(provisional)",
- * and states that line's count once. The count is not written back into the phrase.
+ * A breakdown lead keeps the phrase and states that line's count once.
+ * The count is not written back into the phrase when the sentence already has it.
  */
 export function leadWithCount(text: string, count: [number, number] | undefined): string {
   const phrase = text.replace(/[.!?]$/, "");
   if (count === undefined) return phrase === text ? `${text}.` : text;
   const counted = `seen in ${count[0]} of ${count[1]}`;
-  if (new RegExp(`seen in ${count[0]} of ${count[1]}(?!\\d)`).test(phrase)) return /[.!?]$/.test(text) ? text : `${phrase}.`;
+  const already = new RegExp(`(?:seen )?in ${count[0]} of (?:the )?${count[1]}(?!\\d)|\\(${count[0]} of ${count[1]}\\)`).test(phrase);
+  if (already) return /[.!?]$/.test(text) ? text : `${phrase}.`;
   return `${phrase}, ${counted}.`;
 }
 
 const TRANSCRIPTS_SMALL = "transcripts read for the breakdown";
 const TRANSCRIPTS_MISSING = "transcripts read not measured";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function clockShort(s: number): string {
+  const r = Math.round(s);
+  const h = Math.floor(r / 3600);
+  const m = Math.floor((r % 3600) / 60);
+  const sec = String(r % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+}
+
+function cadenceLead(big: string, iso: string): string {
+  const [year, month] = iso.slice(0, 7).split("-");
+  const since = `${MONTHS[Number(month) - 1] ?? month} ${year}`;
+  if (big === "Daily") return `Posts almost every day (since ${since}).`;
+  if (big === "2–3 a week") return `Posts a few times a week (since ${since}).`;
+  if (big === "Weekly") return `Posts about once a week (since ${since}).`;
+  if (big === "Every 2 weeks") return `Posts about every two weeks (since ${since}).`;
+  if (big === "Monthly") return `Posts about once a month (since ${since}).`;
+  return `Posts ${big.toLowerCase()} (since ${since}).`;
+}
+
+function uploadsStandIn(t: ChannelTeardown): Figure | undefined {
+  if (t.cadence.videosPerMonth === undefined) return undefined;
+  return { id: "cadence", big: ratioShown(t.cadence.videosPerMonth).toFixed(1), small: "uploads a month", estimate: false, standIn: "uploads" };
+}
+
+/** Length, then the most viewed video, when normal views are not measured. */
+function standInFigures(t: ChannelTeardown): Figure[] {
+  const cards: Figure[] = [];
+  const seconds = t.medianDurationSeconds ?? t.length.distribution?.median;
+  if (seconds !== undefined) cards.push({ id: "usual-level", big: clockShort(seconds), small: "typical length", estimate: false, standIn: "length" });
+  const top = t.longVideos.filter((v) => typeof v.views === "number").sort((a, b) => b.views! - a.views! || a.id.localeCompare(b.id))[0];
+  if (top && typeof top.views === "number") cards.push({ id: "highest-ratio", big: twoSig(top.views), small: `most viewed: ${top.title}`, estimate: false, standIn: "top" });
+  return cards;
+}
 
 /** The fourth key figure. It copies a count. It does not decide which transcript is readable. */
 function transcriptsFigure(counted: { read: number; of: number } | undefined): Figure | { id: "transcripts-read"; notMeasured: string } {
@@ -203,7 +243,7 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   const keep: ReportLine[] = fromBreakdown ? [...(extras.keep ?? [])] : (extras.keep ?? []).slice(0, REPORT.maxLines);
   if (keep.length === 0 && !fromBreakdown)
     for (const x of reported.slice(0, REPORT.maxLines))
-      keep.push({ id: `trait:${x.id}`, text: x.label, count: x.top, note: `of top videos vs ${x.rest[0]} of ${x.rest[1]} others · more common among top videos (provisional)`, kind: x.judgment ? "judgment" : "measured", ...capped(x.evidence.map(ev)) });
+      keep.push({ id: `trait:${x.id}`, text: x.label, count: x.top, note: `of top videos vs ${x.rest[0]} of ${x.rest[1]} others · more common among top videos`, kind: x.judgment ? "judgment" : "measured", ...capped(x.evidence.map(ev)) });
 
   // Change: breakdown or R3 lines, then the title frame when it is in at least 30% of titles.
   const change: ReportLine[] = [...(extras.change ?? [])];
@@ -230,19 +270,21 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   const cad = cadence(t);
   if ("notMeasured" in cad) nm("Cadence", "few-dated", cad.notMeasured);
   if (!t.inflection.found && /needed/.test(t.inflection.reason ?? "")) nm("Inflection point", "channel-small", t.inflection.reason!.replace(/\.$/, ""));
-  nm("Labels and levels", "calibration", `the ${OUTPERFORMER.ratio.toFixed(1)}× outperformer threshold and the inflection rule are provisional`);
+  nm("Labels and levels", "calibration", "The 3× breakout line may be tuned later");
 
-  // Key figures.
-  const figures: Report["figures"] = [cad];
+  // Key figures. A card that cannot be computed is replaced by one that can.
+  const figures: Report["figures"] = [];
+  if (!("notMeasured" in cad)) figures.push(cad);
+  else figures.push(uploadsStandIn(t) ?? cad);
   if (u.measured && u.videos.length) {
     const newest = t.longVideos.map((v) => ratioOf.get(v.id)).filter((x) => x !== undefined).slice(0, REPORT.usualLevelNewest);
     const level = median(newest.map((x) => x.usualLevel))!;
-    const trend = t.inflection.found ? `rose around upload ${t.inflection.position}` : "no clear inflection";
-    figures.push({ id: "usual-level", big: `~${twoSig(level)}`, small: `usual level of the ${REPORT.usualLevelNewest} newest measured videos, ${trend}`, estimate: true });
+    const trend = t.inflection.found ? `, rose around upload ${t.inflection.position}` : "";
+    figures.push({ id: "usual-level", big: `~${twoSig(level)}`, small: `normal views of the ${REPORT.usualLevelNewest} newest measured videos${trend}`, estimate: true });
     const top = u.videos[0]!;
-    figures.push({ id: "highest-ratio", big: `${ratioShown(top.ratio).toFixed(1)}×`, small: `highest ratio: ${top.title}${top.outperformer ? ` · ${OUTPERFORMER.provisional ? "outperformer (provisional)" : "outperformer"}` : ""}`, estimate: true });
+    figures.push({ id: "highest-ratio", big: `${ratioShown(top.ratio).toFixed(1)}×`, small: `highest ratio: ${top.title}${top.outperformer ? " · breakout (3× normal views)" : ""}`, estimate: true });
   } else {
-    figures.push({ id: "usual-level", notMeasured: "usual level not measured" }, { id: "highest-ratio", notMeasured: "usual level not measured" });
+    for (const card of standInFigures(t)) figures.push(card);
   }
   figures.push(transcriptsFigure(extras.transcriptsRead ?? t.transcriptsRead));
 
@@ -271,12 +313,12 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
 
   const h = headline(t, { frame: f });
   const lead: string[] = [];
-  if (!("notMeasured" in cad) && t.firstUpload) lead.push(`${cad.big} uploads since ${t.firstUpload.slice(0, 7)}.`);
+  if (!("notMeasured" in cad) && t.firstUpload) lead.push(cadenceLead(cad.big, t.firstUpload));
   if (fromBreakdown) {
     if (keep[0]) lead.push(leadWithCount(keep[0].text, keep[0].count));
     if (change[0]) lead.push(leadWithCount(change[0].text, change[0].count));
   } else {
-    if (keep[0]) lead.push(`More common among top videos (provisional): ${keep[0].text.toLowerCase()}, ${keep[0].count![0]} of ${keep[0].count![1]}.`);
+    if (keep[0]) lead.push(`More common among top videos: ${keep[0].text.toLowerCase()}, ${keep[0].count![0]} of ${keep[0].count![1]}.`);
     if (change[0]) lead.push(`What would make your channel look like this one: ${change[0].text}, ${change[0].count![0]} of ${change[0].count![1]}.`);
   }
 

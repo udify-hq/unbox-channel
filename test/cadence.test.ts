@@ -278,9 +278,12 @@ test("case 5: the oldest video undated does not become the first upload, and 12 
   assert.ok(part.quarters!.length > 0);
   for (const q of part.quarters!) assert.match(q.label, /^\d{4} Q[1-4]$/);
   assert.doesNotMatch(section, /videos \d/);
-  const figure = buildReport(teardownChannel(channel(videos, SNAPSHOT), { now: SNAPSHOT })).figures[0] as { big?: string; notMeasured?: string };
-  assert.equal(figure.big, undefined);
-  assert.match(figure.notMeasured ?? "", /fewer than 80% of long-form videos have an exact date \(12 of 40\)/);
+  const built = buildReport(teardownChannel(channel(videos, SNAPSHOT), { now: SNAPSHOT }));
+  const cadenceGap = built.notMeasured.find((line) => line.part === "Cadence");
+  assert.match(cadenceGap?.reason ?? "", /fewer than 80% of long-form videos have an exact date \(12 of 40\)/);
+  const cadenceCard = built.figures.find((figure) => figure.id === "cadence");
+  assert.equal(cadenceCard !== undefined && "notMeasured" in cadenceCard, false);
+  assert.equal(cadenceCard && "standIn" in cadenceCard ? cadenceCard.standIn : undefined, "uploads");
 });
 
 test("case 6: one undated known long-form video splits a 10-day gap into two of 5", () => {
@@ -398,7 +401,7 @@ test("case 11: the HTML figure is unchanged, and the two medians can differ", ()
   assert.match(sectionOf(renderMarkdown(weeklyTeardown)), /Median gap: 7 days, median of 59 gaps, from 60 videos with an exact date of 60 long-form videos\./);
   const weeklyFigure = buildReport(weeklyTeardown).figures[0] as { big?: string; small?: string };
   assert.equal(weeklyFigure.big, "Weekly");
-  assert.match(weeklyFigure.small ?? "", /59 of 59 gaps are 7 days/);
+  assert.match(weeklyFigure.small ?? "", /59 of the last 59 uploads came 7 days apart/);
 
   const msA = (86_400_000 * 66) / 10;
   const msB = (86_400_000 * 76) / 10;
