@@ -23,7 +23,7 @@ describe("extension manifest", () => {
   it("asks only for storage and the side panel, and the four hosts", () => {
     assert.equal(manifest.manifest_version, 3);
     assert.equal(manifest.version, "0.4.0");
-    assert.equal(pkg.version, "0.3.0");
+    assert.equal(pkg.version, "0.4.0");
     assert.deepEqual(manifest.permissions, ["storage", "sidePanel"]);
     assert.deepEqual(manifest.host_permissions, ["https://www.youtube.com/*", "https://youtu.be/*", "https://i.ytimg.com/*", "https://www.googleapis.com/*"]);
     for (const name of forbidden) assert.equal(manifest.permissions.includes(name), false);

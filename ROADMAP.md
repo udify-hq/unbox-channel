@@ -2,7 +2,7 @@
 
 Where Unbox is going, in order. The reasons and the requirements for each item are in [docs/PRD.md](docs/PRD.md).
 
-Last updated: 2026-12-16. There are no dates here on purpose: items ship when their tests pass, and the order is the commitment.
+Last updated: 2026-12-17. There are no dates here on purpose: items ship when their tests pass, and the order is the commitment.
 
 ## Shipped
 
@@ -39,6 +39,7 @@ Last updated: 2026-12-16. There are no dates here on purpose: items ship when th
 
   A refusal before any snapshot exists prints `YouTube stopped answering (<message>). Nothing was retried.` and exits 2. Nothing is retried. `break_down_channel` returns that summary, writes the HTML report and the share-card PNG, sends the two progress lines as progress notifications, and does not open a browser. `confirm` returns the pause sentence and writes no card. The tool result is that Markdown, and it also carries the PNG as an image. It does not return the breakdown JSON. `teardown_channel` still returns the channel JSON and does not write the HTML report. The chat summary is not a separate MCP tool. In 0.3.0, `teardown_video` and `check_differentiation` are on the server. Markdown is the summary on every surface. No MCP App widget was added. The skill `channel-breakdown` calls `break_down_channel` and returns the summary unchanged. It does not produce a number.
 
+- **0.4.0** (early release on npm): what was on main after 0.3.0. Plain-language copy and the full Vietnamese report (#169). Few-video mode and headlines that lead with a finding (#170). The HTML footer says Made with Unbox 0.4.0. The extension manifest is already 0.4.0. Calibration issue #17 is not finished, and the stored provisional mark stays.
 
 ## Now
 
@@ -58,4 +59,4 @@ Last updated: 2026-12-16. There are no dates here on purpose: items ship when th
 - **Candidate, not decided: `watch`.** Re-runs the teardown of saved reference channels and shows what is new since the last run. Runs only when the user types it; no background process.
 - Draft script check against reference channels.
 - Calling the Unslop engine directly instead of copied code.
-- **Extension 0.4.0.** The unpacked manifest version is 0.4.0. The npm package stays 0.3.0. This upload includes panel states with Cancel and the Download menu, the partial-read notice, the new icon, plain-language copy, the full Vietnamese report, few-video mode, and headlines that lead with a finding. The maintainer uploads it to the Chrome Web Store.
+- **Extension 0.4.0.** The unpacked manifest version is 0.4.0. The npm package is 0.4.0 as well. This upload includes panel states with Cancel and the Download menu, the partial-read notice, the new icon, plain-language copy, the full Vietnamese report, few-video mode, and headlines that lead with a finding. The maintainer uploads it to the Chrome Web Store.
