@@ -11,7 +11,7 @@
 <sub>Mock of the chat summary, on a fictional channel.</sub>
 
 - **What repeats, and what to change.** Each line says how often it was seen ("seen in 7 of 10 videos"), and what you would change so your channel stands apart.
-- **Against that channel's usual level.** Views relative to the usual level are labelled "Unbox estimate · not YouTube data". At 3.0× or more the label is "outperformer (provisional)".
+- **Against that channel's usual level.** Markdown labels views relative to the usual level "Unbox estimate · not YouTube data", and a video at 3.0× or more "outperformer (provisional)". The HTML report says "Our estimate, not YouTube's numbers." once, and calls that video a breakout.
 - **The number comes from code.** The same public snapshot gives the same result. A language model may explain it; it never produces the number.
 - **A report you can read, or hand to an agent.** One HTML file holds English and Vietnamese. In 0.3.0, `teardown_channel` returns the channel JSON, and `break_down_channel` returns the chat summary and writes the HTML file and the share-card PNG without opening a browser. `teardown_video` and `check_differentiation` are on the MCP server.
 
@@ -35,7 +35,7 @@ Node 22 or later. That command reads public pages and needs no key. In 0.3.0, th
 
 `channel` saves an HTML report in the cache folder and prints its path. `share` draws a card from the last report about what you learned. It shows no views or ratios.
 
-**Status: 0.3.0, an early release.** It is what was on main after 0.2.0. A first calibration run on 5 real channels kept the thresholds. Calibration issue #17 is not finished. The "provisional" marks stay. The commands are in the [reference](docs/reference.md#status) and in [ROADMAP.md](ROADMAP.md).
+**Status: 0.3.0, an early release.** It is what was on main after 0.2.0. A first calibration run on 5 real channels kept the thresholds. Calibration issue #17 is not finished. The stored provisional mark stays. HTML sentences do not print the word. The commands are in the [reference](docs/reference.md#status) and in [ROADMAP.md](ROADMAP.md).
 
 **Sister project:** [Unslop: AI Channel Check](https://github.com/udify-hq/unslop-channel) checks your own channel against YouTube's policies on repetitive and reused content before you publish. Use Unbox to learn from other channels, and Unslop to check that your own does not become repetitive.
 
@@ -85,7 +85,7 @@ Reading public pages outside the official API is a risk we accept and state open
 
 ## Browser extension
 
-The extension bundles the same engine. It does not call the CLI. A toolbar button opens a side panel. On a YouTube channel or video page the page supplies the one channel; otherwise you type it. While it reads, the form collapses and the panel shows the current step and one progress bar. When the run finishes, that form stays collapsed behind one line (the channel, the video count and the minutes) and New breakdown, and the report paints in the panel. When the uploads list cannot be read, it says only the newest videos from the public feed were used and offers another try. The report is shown in the panel, in English or Vietnamese. See full report opens that same HTML. Download holds `.md` and `.json` for the English report in a small menu. Clear data asks before it removes the cache, the optional key and the saved report. There is no account and no telemetry.
+The extension bundles the same engine. It does not call the CLI. A toolbar button opens a side panel. The icon is a cream tile with two short bars and one tall bar. The panel has four states. Idle: on a YouTube channel or video page the page supplies the one channel; otherwise you type it. Running: the form is hidden, one step moves only forward, one progress bar does not move backwards, and Cancel stops the run before the next page. Done: one line (the channel, the video count and the minutes), New breakdown, and the report in the panel. Error: a plain sentence and Try again, with the raw lines behind Show details. When the uploads list cannot be read, an amber notice says only the 15 newest videos were read and offers Try again. The report is the plain-language HTML, in English or Vietnamese: What works here, What to avoid copying, and Try next. See full report opens that same HTML. Download is a menu of the English `.md` and `.json`, and it does not push the report down. Clear data asks before it removes the cache, the optional key and the saved report. There is no account and no telemetry.
 
 It is built and not published. It is not part of v0.1. To try the unpacked build:
 
