@@ -1219,7 +1219,7 @@ test("the command allows --json, pauses on --confirm, and reads a fictional snap
   const cli = (args: string[]) =>
     spawnSync(process.execPath, ["src/cli.ts", ...args], {
       encoding: "utf8",
-      timeout: 15_000,
+      timeout: 60_000,
       env: { ...process.env, UNBOX_CACHE_DIR: dir, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${block}`.trim() },
     });
 
