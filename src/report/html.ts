@@ -5,6 +5,7 @@ import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type Nex
 import type { ChannelTeardown, VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
 import { watchUrl, type Figure, type Report, type ReportLine } from "./build.ts";
+import { limitsVi } from "./limits-vi.ts";
 import { reportedTrait, rhythmVi, TEMPLATES_VI, topVersusVi } from "./headline.ts";
 import { timelineSvg } from "./timeline-svg.ts";
 import { unlockVi, withoutOrgLinks, type NotMeasuredCode } from "./unlock.ts";
@@ -238,56 +239,6 @@ function videoRows(rows: VideoLine[]): string {
 
 const videoHead = "<tr><th>Tiêu đề</th><th>Lượt xem</th><th>Thời lượng</th><th>Ngày</th></tr>";
 
-function limitVi(t: ChannelTeardown): string[] {
-  const pairs: { en: string; vi: string }[] = [];
-  if (t.videos === 0) pairs.push({ en: "No long-form videos were found.", vi: "Không thấy video dài." });
-  const noViews = t.longVideos.filter((v) => v.views === undefined).length;
-  if (noViews) pairs.push({ en: `${noViews} of ${t.videos} videos have no public view count.`, vi: `${noViews} trên ${t.videos} video không có lượt xem công khai.` });
-  const u = t.usualLevel;
-  const reasons: [keyof typeof u.excluded, string, string][] = [
-    ["short", "Shorts", "Shorts"],
-    ["lengthUnknown", "length unknown", "chưa rõ thời lượng"],
-    ["viewsUnknown", "views hidden or unknown", "lượt xem bị ẩn hoặc chưa rõ"],
-    ["tooRecentOrAgeUnknown", `under ${USUAL_LEVEL.minAgeDays} days old or age unknown`, `chưa đủ ${USUAL_LEVEL.minAgeDays} ngày hoặc chưa rõ tuổi`],
-    ["channelBelowMinimum", "channel below the minimum", "kênh dưới mức tối thiểu"],
-    ["tooCloseToEdge", "too close to the start or end of the history", "quá sát đầu hoặc cuối lịch sử kênh"],
-    ["usualLevelUnder100", `usual level under ${USUAL_LEVEL.minUsualLevel} views`, `mức thường ngày dưới ${USUAL_LEVEL.minUsualLevel} lượt xem`],
-  ];
-  const enLeft: string[] = [];
-  const viLeft: string[] = [];
-  for (const [key, enLabel, viLabel] of reasons) {
-    const n = u.excluded[key];
-    if (!n) continue;
-    if (key === "short") {
-      const word = shorts(n);
-      enLeft.push(word);
-      viLeft.push(word);
-    } else {
-      enLeft.push(`${n} ${enLabel}`);
-      viLeft.push(`${n} ${viLabel}`);
-    }
-  }
-  if (enLeft.length) {
-    pairs.push({
-      en: `Views relative to the usual level: left out ${enLeft.join(", ")}.`,
-      vi: `Lượt xem so với mức thường ngày: để ngoài ${viLeft.join(", ")}.`,
-    });
-  }
-  if (u.measured) {
-    if (t.source !== "youtube-data-api")
-      pairs.push({
-        en: "Views read without an API key are rounded by YouTube, so ratios are approximate.",
-        vi: "Lượt xem đọc khi không có API key bị YouTube làm tròn, nên tỷ lệ là gần đúng.",
-      });
-    pairs.push({
-      en: "Livestreams and premieres are not told apart from other videos, and a premiere's first days can move a usual level.",
-      vi: "Livestream và premiere không được tách khỏi các video khác, và những ngày đầu của một premiere có thể làm mức thường ngày dịch.",
-    });
-  }
-  const viOf = new Map(pairs.map((p) => [p.en, p.vi]));
-  return t.limits.map((line) => viOf.get(line) ?? "Chưa đo được phần này.");
-}
-
 function evidenceVi(t: ChannelTeardown): string {
   const titleOf = new Map(t.longVideos.map((v) => [v.id, v.title] as const));
   const med = t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "chưa đo được";
@@ -306,7 +257,7 @@ function evidenceVi(t: ChannelTeardown): string {
     thumbsVi(t, titleOf),
     topVsRestVi(t, titleOf),
   ];
-  if (t.limits.length) out.push(`<h3>Giới hạn</h3><ul>${limitVi(t).map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`);
+  if (t.limits.length) out.push(`<h3>Giới hạn</h3><ul>${limitsVi(t).map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`);
   out.push(`<p>Số đếm lấy từ dữ liệu công khai. ${ESTIMATE_VI}</p>`);
   return out.join("");
 }
