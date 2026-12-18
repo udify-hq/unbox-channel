@@ -15,9 +15,52 @@ export function isYouTubePageUrl(url: string): boolean {
   }
 }
 
-/** The typed field, split the way the CLI already receives separate arguments. A comma is not a split. */
+/** Shown when the typed field is a channel name with spaces, not a link or an @handle. */
+export const PASTE_CHANNEL_HINT =
+  "Paste a YouTube channel link or an @handle, for example @ChannelName or youtube.com/@ChannelName.";
+
+/**
+ * A piece the panel can treat as one channel: a UC id, an @handle, or a YouTube URL.
+ * A bare word is not enough here. "Fictional" and "Harbour" would otherwise look like two handles.
+ */
+function isActualChannelRef(part: string): boolean {
+  if (/^UC[\w-]{22}$/.test(part)) return true;
+  if (/^@[\w.-]+$/.test(part)) return true;
+  if (!/youtube\.com|youtu\.be/i.test(part)) return false;
+  try {
+    parseChannelRef(part);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The typed field. Two or more channel URLs, @handles or channel ids stay separate refs.
+ * A display name with spaces stays one piece, so the panel does not call it a second channel.
+ * A comma is not a split.
+ */
 export function panelChannelRefs(text: string): string[] {
-  return text.trim().split(/\s+/).filter((part) => part.length > 0);
+  const trimmed = text.trim();
+  if (trimmed === "") return [];
+  const parts = trimmed.split(/\s+/).filter((part) => part.length > 0);
+  if (parts.length < 2) return parts;
+  if (parts.every(isActualChannelRef)) return parts;
+  return [trimmed];
+}
+
+/** The panel sentence for a spaced display name. Two real refs are left for the run to refuse. */
+export function panelInputError(text: string): string | undefined {
+  const refs = panelChannelRefs(text);
+  if (refs.length !== 1) return undefined;
+  const one = refs[0]!;
+  if (!/\s/.test(one)) return undefined;
+  try {
+    parseChannelRef(one);
+    return undefined;
+  } catch {
+    return PASTE_CHANNEL_HINT;
+  }
 }
 
 export function extractChannelRef(url: string): string | null {
