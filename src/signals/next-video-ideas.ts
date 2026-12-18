@@ -7,7 +7,7 @@
 import { BREAKDOWN_LINES, TOPICS } from "../config.ts";
 import { ratioShown } from "../stats.ts";
 import type { ChannelTeardown } from "../teardown.ts";
-import type { BreakdownKind, BreakdownLine, BreakdownResult } from "./breakdown.ts";
+import { catchphraseMoreNote, type BreakdownKind, type BreakdownLine, type BreakdownResult } from "./breakdown.ts";
 import type { TopicGroup } from "./topics.ts";
 import type { TraitResult } from "./top-vs-rest.ts";
 
@@ -411,6 +411,7 @@ export function renderNextVideoIdeas(result: NextVideoIdeas, breakdown: Breakdow
   const lines = ["## Next video ideas", "", "Ideas come from what this channel already does. They are directions, not titles.", ""];
   if (result.ideas.length === 0) {
     lines.push(result.empty ?? "No idea with enough evidence.", "");
+    if (breakdown.catchphrasesLeftOut !== undefined) lines.push(catchphraseMoreNote(breakdown.catchphrasesLeftOut), "");
     return `${lines.join("\n")}\n`;
   }
   const texts = new Map([...breakdown.change, ...breakdown.notToCopy].map((line) => [line.id, line.text]));
@@ -424,5 +425,6 @@ export function renderNextVideoIdeas(result: NextVideoIdeas, breakdown: Breakdow
     for (const id of idea.standApart.notToCopy) lines.push(`- ${id}: ${texts.get(id) ?? id}`, "");
     if (signatureSentence(breakdown)) lines.push("No signature element found.", "");
   }
+  if (breakdown.catchphrasesLeftOut !== undefined) lines.push(catchphraseMoreNote(breakdown.catchphrasesLeftOut), "");
   return `${lines.join("\n")}\n`;
 }

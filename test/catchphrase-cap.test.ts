@@ -1,8 +1,17 @@
 // Channels and videos are invented. No real channel, video, title or transcript is used.
 import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { runDiffCommand } from "../src/diff-run.ts";
+import { buildReport } from "../src/report/build.ts";
+import { renderChatSummary } from "../src/report/chat.ts";
+import { renderHtml } from "../src/report/html.ts";
 import { buildBreakdown, CATCHPHRASE_SHOWN, catchphraseMoreNote, catchphraseMoreNoteVi, renderBreakdownParts, type BreakdownInput, type BreakdownVideoInput } from "../src/signals/breakdown.ts";
 import type { BreakdownSelection, BreakdownVideo } from "../src/signals/breakdown-selection.ts";
+import { buildNextVideoIdeas } from "../src/signals/next-video-ideas.ts";
+import { teardownChannel } from "../src/teardown.ts";
 import type { ChannelSnapshot, Video } from "../src/types.ts";
 
 const idOf = (n: number) => `fict${String(n).padStart(7, "0")}`;
@@ -88,4 +97,83 @@ test("a quiet channel with no catchphrase, and a channel with two distinct lines
   assert.equal(fewMarkdown.includes("more repeated phrase"), false);
   assert.equal(JSON.stringify(few).includes(phraseA), false);
   assert.equal(JSON.stringify(few).includes(phraseB), false);
+});
+
+const htmlBlocks = (html: string) => {
+  const enAt = html.indexOf('<div class="en" lang="en">');
+  const viAt = html.indexOf('<div class="vi" lang="vi">');
+  assert.ok(enAt >= 0 && viAt > enAt, "both language blocks");
+  return { en: html.slice(enAt, viAt), vi: html.slice(viAt) };
+};
+
+const crowdedResult = () => {
+  const videos = Array.from({ length: 6 }, (_, index) => video(index + 1));
+  const long = Array.from({ length: 60 }, (_, index) => `span${String(index).padStart(2, "0")}`).join(" ");
+  const distinct = Array.from({ length: 12 }, (_, index) => `alpha${index} bravo${index} charlie${index} delta${index} echo${index}`);
+  const snapshot = snap(videos);
+  const result = run(videos, {
+    videos: videos.map((item, index) => (index < 2 ? spoken(item.id, [long, ...distinct].join(` ${filler(item.id, 8)} `)) : { videoId: item.id, text: filler(item.id) })),
+  });
+  return { videos, snapshot, result };
+};
+
+test("HTML in English and Vietnamese, and the chat summary, print the left-out catchphrase note", () => {
+  const { snapshot, result } = crowdedResult();
+  assert.equal(result.catchphrasesLeftOut, 5);
+  const teardown = teardownChannel(snapshot);
+  const report = buildReport(teardown, { transcriptBreakdown: true });
+  const ideas = buildNextVideoIdeas(teardown, result, {});
+  const html = renderHtml(report, { nextVideoIdeas: { ideas, breakdown: result } });
+  const { en, vi } = htmlBlocks(html);
+  const chat = renderChatSummary({
+    report,
+    breakdown: result,
+    ideas,
+    reportPath: "/tmp/unbox-fictional/report.html",
+    cardPath: "/tmp/unbox-fictional/report-card.png",
+  });
+
+  assert.match(en, /and 5 more repeated phrases\./);
+  assert.match(vi, /và 5 cụm lặp khác\./);
+  assert.equal(vi.includes("and 5 more repeated phrases."), false);
+  assert.match(chat, /and 5 more repeated phrases\./);
+  assert.equal(en.includes("span00"), false);
+  assert.equal(vi.includes("span00"), false);
+  assert.equal(chat.includes("span00"), false);
+});
+
+test("HTML and chat stay quiet when no catchphrase was left out", () => {
+  const videos = Array.from({ length: 6 }, (_, index) => video(index + 1));
+  const snapshot = snap(videos);
+  const result = run(videos, { videos: videos.map((item) => ({ videoId: item.id, text: filler(item.id) })) });
+  const teardown = teardownChannel(snapshot);
+  const report = buildReport(teardown, { transcriptBreakdown: true });
+  const ideas = buildNextVideoIdeas(teardown, result, {});
+  const html = renderHtml(report, { nextVideoIdeas: { ideas, breakdown: result } });
+  const { en, vi } = htmlBlocks(html);
+  const chat = renderChatSummary({
+    report,
+    breakdown: result,
+    ideas,
+    reportPath: "/tmp/unbox-fictional/report.html",
+    cardPath: "/tmp/unbox-fictional/report-card.png",
+  });
+  assert.equal(result.catchphrasesLeftOut, undefined);
+  assert.equal(en.includes("more repeated phrase"), false);
+  assert.equal(vi.includes("cụm lặp khác"), false);
+  assert.equal(chat.includes("more repeated phrase"), false);
+});
+
+test("diff reads a saved breakdown that also stores catchphrasesLeftOut", () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-catchphrase-diff-"));
+  const file = join(dir, "saved.json");
+  writeFileSync(file, JSON.stringify({
+    channelId: "UCfictional0000000000000",
+    longFormTitles: [{ videoId: idOf(1), title: "Amber lantern anchor 1" }],
+    catchphrasesLeftOut: 5,
+    notToCopy: [],
+  }));
+  const checked = runDiffCommand({ titles: ["Notes on garden wax"], against: [file] });
+  assert.equal(checked.status, 0, checked.stderr);
+  assert.match(checked.stdout, /Checked against local breakdown files/);
 });

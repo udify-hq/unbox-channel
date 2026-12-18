@@ -387,22 +387,29 @@ function catchphrases(rows: readonly ReadRow[]): Phrase[] {
   return collapseCatchphrases(repeated);
 }
 
-/** Two windows overlap when one is the other shifted by one token, and they share at least two videos. */
-function windowsOverlap(a: Phrase, b: Phrase): boolean {
-  const aTokens = a.key.split(" ");
-  const bTokens = b.key.split(" ");
-  const shifted = aTokens.slice(1).join(" ") === bTokens.slice(0, WINDOW - 1).join(" ")
-    || bTokens.slice(1).join(" ") === aTokens.slice(0, WINDOW - 1).join(" ");
-  if (!shifted) return false;
+function sharedVideoCount(a: Phrase, b: Phrase): number {
   const ids = new Set(a.hits.map((hit) => hit.videoId));
   let shared = 0;
   for (const hit of b.hits) if (ids.has(hit.videoId)) shared += 1;
-  return shared >= MIN_REPEAT;
+  return shared;
+}
+
+function indexBy(keys: readonly string[]): Map<string, number[]> {
+  const index = new Map<string, number[]>();
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i]!;
+    const list = index.get(key);
+    if (list) list.push(i);
+    else index.set(key, [i]);
+  }
+  return index;
 }
 
 /**
  * Keep one representative per overlapping chain: the phrase already first in the
  * catchphrase order (count, earliest time, video id, then the window key).
+ * Windows that shift by one token share a 4-token prefix or suffix, so each
+ * window only meets those neighbours.
  */
 function collapseCatchphrases(repeated: Phrase[]): Phrase[] {
   const parent = repeated.map((_, index) => index);
@@ -411,13 +418,20 @@ function collapseCatchphrases(repeated: Phrase[]): Phrase[] {
     while (parent[current] !== current) current = parent[current]!;
     return current;
   };
+  const prefixes = repeated.map((phrase) => phrase.key.split(" ").slice(0, WINDOW - 1).join(" "));
+  const suffixes = repeated.map((phrase) => phrase.key.split(" ").slice(1).join(" "));
+  const byPrefix = indexBy(prefixes);
+  const bySuffix = indexBy(suffixes);
+  const link = (left: number, right: number) => {
+    if (left === right) return;
+    if (sharedVideoCount(repeated[left]!, repeated[right]!) < MIN_REPEAT) return;
+    const a = find(left);
+    const b = find(right);
+    if (a !== b) parent[b] = a;
+  };
   for (let i = 0; i < repeated.length; i++) {
-    for (let j = i + 1; j < repeated.length; j++) {
-      if (!windowsOverlap(repeated[i]!, repeated[j]!)) continue;
-      const a = find(i);
-      const b = find(j);
-      if (a !== b) parent[b] = a;
-    }
+    for (const j of byPrefix.get(suffixes[i]!) ?? []) link(i, j);
+    for (const j of bySuffix.get(prefixes[i]!) ?? []) link(i, j);
   }
   const kept = new Map<number, Phrase>();
   for (let i = 0; i < repeated.length; i++) {

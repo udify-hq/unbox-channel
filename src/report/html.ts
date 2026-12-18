@@ -1,6 +1,6 @@
 import { INFLECTION, LENGTH, OUTPERFORMER, REPORT, THUMBNAILS, TOP_VS_REST, TOPICS, USUAL_LEVEL } from "../config.ts";
 import { ratioShown } from "../stats.ts";
-import type { BreakdownResult } from "../signals/breakdown.ts";
+import { catchphraseMoreNote, catchphraseMoreNoteVi, type BreakdownResult } from "../signals/breakdown.ts";
 import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { longFormCountLine, longFormCountLineVi, type ChannelTeardown, type VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
@@ -541,10 +541,19 @@ function ideasText(input: NextVideoIdeasRender, lang: "en" | "vi", surface: Surf
       .replace(/\bTitles\b/g, "Tiêu đề")
       .replace(/\bUp to\b/g, "Tối đa")
       .replace(/\bneeded\b/g, "cần");
-    return cleaned;
+    return withCatchphraseNote(cleaned, input.breakdown, "vi");
   }
-  if (surface === "extension" && (/No idea with enough evidence/.test(body) || /--more \d+/.test(body))) return EXTENSION_NO_IDEA;
-  return body;
+  const english = surface === "extension" && (/No idea with enough evidence/.test(body) || /--more \d+/.test(body)) ? EXTENSION_NO_IDEA : body;
+  return withCatchphraseNote(english, input.breakdown, "en");
+}
+
+/** The empty-ideas Vietnamese rewrite drops later lines, so the left-out note is added after that rewrite. */
+function withCatchphraseNote(body: string, breakdown: BreakdownResult, lang: "en" | "vi"): string {
+  const leftOut = breakdown.catchphrasesLeftOut;
+  if (leftOut === undefined) return body;
+  const note = lang === "vi" ? catchphraseMoreNoteVi(leftOut) : catchphraseMoreNote(leftOut);
+  if (body.includes(note)) return body;
+  return body === "" ? note : `${body}\n${note}`;
 }
 
 function prose(text: string): string {
