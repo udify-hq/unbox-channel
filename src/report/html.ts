@@ -212,6 +212,9 @@ function headlineVi(r: Report): string {
   }
 }
 
+/** Keep a wide table scrolling inside its own box, so a phone page does not grow sideways. */
+const wrapTable = (table: string) => `<div class="table-wrap">${table}</div>`;
+
 function dataTable(r: Report, lang: "en" | "vi"): string {
   const vi = lang === "vi";
   const head = vi
@@ -226,7 +229,7 @@ function dataTable(r: Report, lang: "en" | "vi"): string {
         `<tr><td>${p.order}</td><td>${esc(p.title)}</td><td>${grouped(p.views)}</td><td>${p.usualLevel !== undefined ? grouped(Math.round(p.usualLevel)) : none}</td><td>${p.ratio !== undefined ? `${p.ratio.toFixed(1)}×${p.outperformer ? ` ${mark}` : ""}` : ""}</td><td>${p.date ?? na}</td></tr>`,
     )
     .join("");
-  return `<table><thead>${head}</thead><tbody>${rows}</tbody></table>`;
+  return wrapTable(`<table><thead>${head}</thead><tbody>${rows}</tbody></table>`);
 }
 
 function videoRows(rows: VideoLine[]): string {
@@ -247,8 +250,8 @@ function evidenceVi(t: ChannelTeardown): string {
     `<h3>Mổ xẻ kênh: ${esc(t.channel.title)}</h3>`,
     `<p>Nguồn: ${esc(t.source)}. Số video dài: ${t.videos} (để ngoài: ${shorts(t.excluded.shorts)}).</p>`,
     `<p>Thời lượng đứng giữa: ${med}.</p>`,
-    `<h3>Nhiều lượt xem nhất</h3><table><thead>${videoHead}</thead><tbody>${videoRows(t.mostViewed)}</tbody></table>`,
-    `<h3>Mới nhất</h3><table><thead>${videoHead}</thead><tbody>${videoRows(t.newest)}</tbody></table>`,
+    `<h3>Nhiều lượt xem nhất</h3>${wrapTable(`<table><thead>${videoHead}</thead><tbody>${videoRows(t.mostViewed)}</tbody></table>`)}`,
+    `<h3>Mới nhất</h3>${wrapTable(`<table><thead>${videoHead}</thead><tbody>${videoRows(t.newest)}</tbody></table>`)}`,
     usualVi(t),
     titleFormsVi(t, titleOf),
     topicsVi(t),
@@ -275,7 +278,7 @@ function usualVi(t: ChannelTeardown): string {
         `<tr><td>${esc(v.title)}</td><td>${grouped(v.views)}</td><td>${grouped(Math.round(v.usualLevel))}</td><td>${ratioShown(v.ratio).toFixed(1)}×</td><td>${v.outperformer ? "video bứt phá" : ""}</td><td>${v.publishedAt?.slice(0, 10) ?? "không có"}</td></tr>`,
     )
     .join("");
-  return `${head}<p>${ESTIMATE_VI}. Lượt xem thường: lượt xem đứng giữa của tối đa ${USUAL_LEVEL.window} video trước và ${USUAL_LEVEL.window} video sau, theo thứ tự đăng. Đo được ${u.measuredCount} trên ${t.videos} video dài.</p><p>${u.outperformer.count} trên ${u.measuredCount} video đã đo đạt từ ${OUTPERFORMER.ratio.toFixed(1)}× trở lên${tail}.</p><table><thead><tr><th>Tiêu đề</th><th>Lượt xem</th><th>Lượt xem thường</th><th>Tỷ lệ</th><th>Nhãn</th><th>Ngày</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `${head}<p>${ESTIMATE_VI}. Lượt xem thường: lượt xem đứng giữa của tối đa ${USUAL_LEVEL.window} video trước và ${USUAL_LEVEL.window} video sau, theo thứ tự đăng. Đo được ${u.measuredCount} trên ${t.videos} video dài.</p><p>${u.outperformer.count} trên ${u.measuredCount} video đã đo đạt từ ${OUTPERFORMER.ratio.toFixed(1)}× trở lên${tail}.</p>${wrapTable(`<table><thead><tr><th>Tiêu đề</th><th>Lượt xem</th><th>Lượt xem thường</th><th>Tỷ lệ</th><th>Nhãn</th><th>Ngày</th></tr></thead><tbody>${rows}</tbody></table>`)}`;
 }
 
 function titleFormsVi(t: ChannelTeardown, titleOf: Map<string, string>): string {
@@ -292,7 +295,7 @@ function titleFormsVi(t: ChannelTeardown, titleOf: Map<string, string>): string 
   }
   if (f.traits.length) {
     const rows = f.traits.map((x) => `<tr><td>${esc(lineLabel(x.id))}</td><td>${x.seen} trên ${f.titles}</td></tr>`).join("");
-    out.push(`<table><thead><tr><th>Dạng</th><th>Thấy ở</th></tr></thead><tbody>${rows}</tbody></table>`);
+    out.push(wrapTable(`<table><thead><tr><th>Dạng</th><th>Thấy ở</th></tr></thead><tbody>${rows}</tbody></table>`));
   } else out.push("<p>Chưa thấy mẫu rõ.</p>");
   if (!f.frames.length) out.push(`<p>Không có khung tiêu đề lặp (${f.titles} tiêu đề).</p>`);
   else {
@@ -318,7 +321,7 @@ function topicsVi(t: ChannelTeardown): string {
       return `<tr><td>${esc(g.keywords.join(" · "))}</td><td>${g.videos.length}</td><td>${views}</td><td>${ratio}</td><td>${outs}</td></tr>`;
     })
     .join("");
-  return `${head}<p>Nhóm theo từ khóa chung trong tiêu đề. ${t.videos} video dài: ${inGroups} video trong ${r.groups.length} nhóm, ${r.other} video còn lại.</p><p>Tỷ lệ đứng giữa: ${ESTIMATE_VI}.</p><table><thead><tr><th>Nhóm (từ khóa)</th><th>Video</th><th>Lượt xem đứng giữa</th><th>Tỷ lệ đứng giữa</th><th>video bứt phá</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `${head}<p>Nhóm theo từ khóa chung trong tiêu đề. ${t.videos} video dài: ${inGroups} video trong ${r.groups.length} nhóm, ${r.other} video còn lại.</p><p>Tỷ lệ đứng giữa: ${ESTIMATE_VI}.</p>${wrapTable(`<table><thead><tr><th>Nhóm (từ khóa)</th><th>Video</th><th>Lượt xem đứng giữa</th><th>Tỷ lệ đứng giữa</th><th>video bứt phá</th></tr></thead><tbody>${rows}</tbody></table>`)}`;
 }
 
 function inflectionVi(t: ChannelTeardown): string {
@@ -363,7 +366,7 @@ function lengthVi(t: ChannelTeardown): string {
       return `<tr><td>${esc(label)}</td><td>${p.videos}</td><td>${p.medianSeconds !== undefined ? clock(p.medianSeconds) : "không có"}</td></tr>`;
     })
     .join("");
-  out.push(`<p>${heading}</p><table><thead><tr><th>Giai đoạn</th><th>Video</th><th>Thời lượng đứng giữa</th></tr></thead><tbody>${rows}</tbody></table>`);
+  out.push(`<p>${heading}</p>${wrapTable(`<table><thead><tr><th>Giai đoạn</th><th>Video</th><th>Thời lượng đứng giữa</th></tr></thead><tbody>${rows}</tbody></table>`)}`);
   const tv = l.topVsRest;
   if (tv && tv.top && tv.rest) out.push(`<p>Thời lượng đứng giữa của các video đứng đầu (${tv.top}, video bứt phá): ${clock(tv.topMedianSeconds!)}; của các video còn lại (${tv.rest}): ${clock(tv.restMedianSeconds!)}.</p>`);
   return out.join("");
@@ -466,7 +469,7 @@ function cadenceBlockVi(t: ChannelTeardown): string {
         return `<tr><td>${esc(quarter.label)}</td><td>${quarter.dated}</td><td>${quarterRate}</td><td>${quarterGap}</td><td>${days}</td></tr>`;
       })
       .join("");
-    out.push(`<table><thead><tr><th>Quý</th><th>Video có ngày</th><th>Lần đăng một tháng</th><th>Khoảng cách</th><th>Thứ</th></tr></thead><tbody>${rows}</tbody></table>`);
+    out.push(wrapTable(`<table><thead><tr><th>Quý</th><th>Video có ngày</th><th>Lần đăng một tháng</th><th>Khoảng cách</th><th>Thứ</th></tr></thead><tbody>${rows}</tbody></table>`));
   }
   return out.join("");
 }
@@ -651,15 +654,25 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.025em;font-weight:700;margin
 .col{background:var(--card);color:var(--cardink);border-radius:16px;padding:20px 22px 18px;border:1px solid var(--line);box-shadow:var(--shadow)}
 .col.keep{border:2px solid var(--keep)}.col.change{border:2px solid var(--hot)}
 .col header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.col h2{margin:0 0 10px;font-size:22px;letter-spacing:-.02em}.col header span{color:var(--muted);font-size:13.5px}
-.dots{letter-spacing:2px}.dots.keep{color:var(--keep)}.dots.change{color:var(--hot)}.dots .off{color:#ddd8e4}.note{color:var(--muted);font-size:13px}.tag{font-size:12px;border:1px solid #c5cad6;border-radius:4px;padding:0 4px;color:var(--muted)}
+.dots{letter-spacing:2px;overflow-wrap:anywhere}.dots.keep{color:var(--keep)}.dots.change{color:var(--hot)}.dots .off{color:#ddd8e4}.note{color:var(--muted);font-size:13px}.tag{font-size:12px;border:1px solid #c5cad6;border-radius:4px;padding:0 4px;color:var(--muted)}
 details.line{margin:12px 0}details.line summary{cursor:pointer;list-style:none}details.line summary::-webkit-details-marker{display:none}
 ul.evidence{font-size:14px;margin:8px 0 0;padding-left:18px}
 details.evidence-block{margin:32px 0 8px}details.evidence-block>summary{cursor:pointer;width:max-content}details.evidence-block>summary h2{display:inline;margin:0;font-size:26px;letter-spacing:-.02em}
 details.evidence-block>summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}details.evidence-block[open]>summary{margin-bottom:12px}
 .col a,a{color:var(--link)}code{background:#f6f4ef;color:var(--ink);border-radius:8px;padding:8px 10px;display:block;margin:8px 0 12px;font-size:13.5px;line-height:1.45}
 .empty{color:var(--muted)}.section{margin:36px 0 8px}.section h2{font-size:26px;letter-spacing:-.02em;margin:0 0 12px}.section pre,details.evidence-block pre{white-space:pre-wrap;font:13.5px/1.55 ui-monospace,Menlo,monospace;color:#3d4658;margin:12px 0 0}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 table{border-collapse:collapse;font-size:14px;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
 footer{color:var(--muted);font-size:13px;line-height:1.5;margin-top:48px;padding-top:18px;border-top:1px solid var(--line)}
+@media (max-width: 600px){
+.en,.vi{padding:8px 16px 56px}
+.lang-switch{padding:20px 16px 0}
+h1{font-size:28px;line-height:1.2}
+.figs,.cols{grid-template-columns:minmax(0,1fr)}
+.chart,.fig,.col,.table-wrap,pre{max-width:100%;min-width:0}
+pre{overflow-x:auto}
+table{max-width:none}
+}
 @media print{
 body{background:#fff;color:#000}details,details>*{display:block !important}.chart,.fig,.col{box-shadow:none}.chart{background:#fff}#lang-en:checked ~ .report .vi{display:none !important}#lang-vi:checked ~ .report .en{display:none !important}
 }
