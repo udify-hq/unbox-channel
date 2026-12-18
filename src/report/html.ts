@@ -534,6 +534,8 @@ function ideasText(input: NextVideoIdeasRender, lang: "en" | "vi", surface: Surf
       .replace(/Stand apart:/g, "Khác biệt:")
       .replace(/No change line\./g, "Không có dòng cần đổi.")
       .replace(/No signature element found\./g, "Không thấy yếu tố nhận dạng.")
+      .replace(/and 1 more repeated phrase\./g, "và 1 cụm lặp khác.")
+      .replace(/and (\d+) more repeated phrases\./g, "và $1 cụm lặp khác.")
       .replace(/\bNot measured\b/g, "Chưa đo được")
       .replace(/\bprovisional\b/g, "")
       .replace(/\bTitles\b/g, "Tiêu đề")

@@ -23,6 +23,18 @@ import { usualLevel } from "./usual-level.ts";
 const WINDOW = 5;
 /** "Repeated" for a catchphrase or a signature label: more than one video. */
 const MIN_REPEAT = 2;
+/** How many distinct catchphrase lines What not to copy prints. Not a calibrated threshold. */
+export const CATCHPHRASE_SHOWN = 8;
+
+/** English note when more distinct repeated phrases were found than the list shows. */
+export function catchphraseMoreNote(leftOut: number): string {
+  return leftOut === 1 ? "and 1 more repeated phrase." : `and ${leftOut} more repeated phrases.`;
+}
+
+/** Same note in Vietnamese. The noun does not change with the count. */
+export function catchphraseMoreNoteVi(leftOut: number): string {
+  return `và ${leftOut} cụm lặp khác.`;
+}
 
 const BASIS = "A shared system is the part worth learning when most of the content differs, when each video has its own focus, or when there is an angle of its own. This compares a pattern with published examples.";
 const TREND = "Not measured: a trend shared by many channels. This breakdown is one channel.";
@@ -116,6 +128,8 @@ export interface BreakdownResult {
   keep: BreakdownLine[];
   change: BreakdownLine[];
   notToCopy: BreakdownLine[];
+  /** Distinct catchphrases found after overlap collapse, minus the lines shown. Absent when none were left out. */
+  catchphrasesLeftOut?: number;
   notMeasured: string[];
   /** Every long-form title title-forms counts, in snapshot order. */
   longFormTitles: { videoId: string; title: string }[];
@@ -370,7 +384,47 @@ function catchphrases(rows: readonly ReadRow[]): Phrase[] {
   const earliest = (phrase: Phrase) => phrase.hits.reduce((best, hit) => (typeof hit.start === "number" && hit.start < best ? hit.start : best), Number.POSITIVE_INFINITY);
   const firstId = (phrase: Phrase) => phrase.hits.reduce((best, hit) => (hit.videoId < best ? hit.videoId : best), phrase.hits[0]?.videoId ?? "");
   repeated.sort((a, b) => b.hits.length - a.hits.length || earliest(a) - earliest(b) || firstId(a).localeCompare(firstId(b)) || a.key.localeCompare(b.key));
-  return repeated;
+  return collapseCatchphrases(repeated);
+}
+
+/** Two windows overlap when one is the other shifted by one token, and they share at least two videos. */
+function windowsOverlap(a: Phrase, b: Phrase): boolean {
+  const aTokens = a.key.split(" ");
+  const bTokens = b.key.split(" ");
+  const shifted = aTokens.slice(1).join(" ") === bTokens.slice(0, WINDOW - 1).join(" ")
+    || bTokens.slice(1).join(" ") === aTokens.slice(0, WINDOW - 1).join(" ");
+  if (!shifted) return false;
+  const ids = new Set(a.hits.map((hit) => hit.videoId));
+  let shared = 0;
+  for (const hit of b.hits) if (ids.has(hit.videoId)) shared += 1;
+  return shared >= MIN_REPEAT;
+}
+
+/**
+ * Keep one representative per overlapping chain: the phrase already first in the
+ * catchphrase order (count, earliest time, video id, then the window key).
+ */
+function collapseCatchphrases(repeated: Phrase[]): Phrase[] {
+  const parent = repeated.map((_, index) => index);
+  const find = (index: number): number => {
+    let current = index;
+    while (parent[current] !== current) current = parent[current]!;
+    return current;
+  };
+  for (let i = 0; i < repeated.length; i++) {
+    for (let j = i + 1; j < repeated.length; j++) {
+      if (!windowsOverlap(repeated[i]!, repeated[j]!)) continue;
+      const a = find(i);
+      const b = find(j);
+      if (a !== b) parent[b] = a;
+    }
+  }
+  const kept = new Map<number, Phrase>();
+  for (let i = 0; i < repeated.length; i++) {
+    const root = find(i);
+    if (!kept.has(root)) kept.set(root, repeated[i]!);
+  }
+  return [...kept.values()];
 }
 
 function supplied(order: readonly string[], values: Readonly<Record<string, string>> | undefined): boolean {
@@ -632,8 +686,12 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
   }
 
   const notToCopy: BreakdownLine[] = [];
+  let catchphrasesLeftOut: number | undefined;
   if (!belowFloor) {
-    catchphrases(rows).forEach((phrase, index) => {
+    const found = catchphrases(rows);
+    const shown = found.slice(0, CATCHPHRASE_SHOWN);
+    if (found.length > shown.length) catchphrasesLeftOut = found.length - shown.length;
+    shown.forEach((phrase, index) => {
       notToCopy.push(reportedLine(
         `catchphrase-${index + 1}`,
         "not-to-copy",
@@ -703,6 +761,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
     keep,
     change,
     notToCopy,
+    ...(catchphrasesLeftOut !== undefined ? { catchphrasesLeftOut } : {}),
     notMeasured,
     longFormTitles: savedTitles.longFormTitles,
     ...(savedTitles.titleTraitsMoreCommon !== undefined ? { titleTraitsMoreCommon: savedTitles.titleTraitsMoreCommon } : {}),
@@ -763,7 +822,11 @@ export function renderBreakdownParts(result: BreakdownResult): string {
   else for (const item of result.change) lines.push(renderLine(item), "");
   const trend = result.notMeasured.find((sentence) => sentence.startsWith("Not measured: a trend")) ?? TREND;
   lines.push(trend, "", "## What not to copy", "");
-  for (const item of result.notToCopy) lines.push(renderLine(item), "");
+  const catchphraseLines = result.notToCopy.filter((item) => item.id.startsWith("catchphrase-"));
+  const otherLines = result.notToCopy.filter((item) => !item.id.startsWith("catchphrase-"));
+  for (const item of catchphraseLines) lines.push(renderLine(item), "");
+  if (result.catchphrasesLeftOut !== undefined) lines.push(catchphraseMoreNote(result.catchphrasesLeftOut), "");
+  for (const item of otherLines) lines.push(renderLine(item), "");
   const found = result.notToCopy.some((item) => item.id.startsWith("catchphrase-") || item.id.startsWith("signature-") || item.id.startsWith("layout-") || item.id.startsWith("series-"));
   if (result.transcriptsNotMeasured === undefined && !found) lines.push("No signature element found.", "");
   for (const sentence of result.notMeasured) {
