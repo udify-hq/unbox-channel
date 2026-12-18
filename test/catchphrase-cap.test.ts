@@ -8,7 +8,7 @@ import { runDiffCommand } from "../src/diff-run.ts";
 import { buildReport } from "../src/report/build.ts";
 import { renderChatSummary } from "../src/report/chat.ts";
 import { renderHtml } from "../src/report/html.ts";
-import { buildBreakdown, CATCHPHRASE_SHOWN, catchphraseMoreNote, catchphraseMoreNoteVi, renderBreakdownParts, type BreakdownInput, type BreakdownVideoInput } from "../src/signals/breakdown.ts";
+import { buildBreakdown, CATCHPHRASE_SHOWN, catchphraseMoreNote, catchphraseMoreNoteVi, renderBreakdownParts, type BreakdownInput, type BreakdownLine, type BreakdownResult, type BreakdownVideoInput } from "../src/signals/breakdown.ts";
 import type { BreakdownSelection, BreakdownVideo } from "../src/signals/breakdown-selection.ts";
 import { buildNextVideoIdeas } from "../src/signals/next-video-ideas.ts";
 import { teardownChannel } from "../src/teardown.ts";
@@ -136,7 +136,8 @@ test("HTML in English and Vietnamese, and the chat summary, print the left-out c
   assert.match(en, /and 5 more repeated phrases\./);
   assert.match(vi, /và 5 cụm lặp khác\./);
   assert.equal(vi.includes("and 5 more repeated phrases."), false);
-  assert.match(chat, /and 5 more repeated phrases\./);
+  assert.match(chat, /and 10 more repeated phrases\./);
+  assert.equal(chat.includes("and 5 more repeated phrases."), false);
   assert.equal(en.includes("span00"), false);
   assert.equal(vi.includes("span00"), false);
   assert.equal(chat.includes("span00"), false);
@@ -162,6 +163,71 @@ test("HTML and chat stay quiet when no catchphrase was left out", () => {
   assert.equal(en.includes("more repeated phrase"), false);
   assert.equal(vi.includes("cụm lặp khác"), false);
   assert.equal(chat.includes("more repeated phrase"), false);
+});
+
+const catchphraseLine = (n: number): BreakdownLine => ({
+  id: `catchphrase-${n}`,
+  part: "not-to-copy",
+  text: `Said word for word in 2 videos. If your channel copies this, it will look like this line.`,
+  seen: 2,
+  of: 6,
+  ofWhat: "readable videos",
+  kind: "measured",
+  evidence: [],
+  quotes: [],
+});
+
+const chatBreakdown = (catchphrases: number, leftOut: number | undefined, extra: BreakdownLine[] = []): BreakdownResult => ({
+  channelId: "UCfictional0000000000000",
+  order: [],
+  selected: 6,
+  readable: 6,
+  videos: [],
+  patternsTried: 0,
+  patternsShown: 0,
+  keep: [],
+  change: [],
+  notToCopy: [...Array.from({ length: catchphrases }, (_, index) => catchphraseLine(index + 1)), ...extra],
+  ...(leftOut !== undefined ? { catchphrasesLeftOut: leftOut } : {}),
+  notMeasured: [],
+  longFormTitles: [],
+});
+
+test("chat counts catchphrases hidden by its 3-line limit together with the cap", () => {
+  const videos = Array.from({ length: 6 }, (_, index) => video(index + 1));
+  const snapshot = snap(videos);
+  const report = buildReport(teardownChannel(snapshot), { transcriptBreakdown: true });
+  const series: BreakdownLine = {
+    id: "series-1",
+    part: "not-to-copy",
+    text: "Amber lantern, seen in 3 of 6 videos.",
+    seen: 3,
+    of: 6,
+    ofWhat: "selected videos",
+    kind: "measured",
+    evidence: [],
+    quotes: [],
+  };
+  const crowded = renderChatSummary({
+    report,
+    breakdown: chatBreakdown(8, 5, [series]),
+    ideas: { ideas: [], empty: "No idea with enough evidence." },
+    reportPath: "/tmp/unbox-fictional/report.html",
+    cardPath: "/tmp/unbox-fictional/report-card.png",
+  });
+  const leave = crowded.split("## What not to copy")[1]?.split("##")[0] ?? "";
+  assert.match(leave, /and 10 more repeated phrases\./);
+  assert.equal(leave.includes("and 5 more repeated phrases."), false);
+  assert.equal((leave.match(/Said word for word/g) ?? []).length, 3);
+
+  const few = renderChatSummary({
+    report,
+    breakdown: chatBreakdown(3, undefined),
+    ideas: { ideas: [], empty: "No idea with enough evidence." },
+    reportPath: "/tmp/unbox-fictional/report.html",
+    cardPath: "/tmp/unbox-fictional/report-card.png",
+  });
+  assert.equal(few.includes("more repeated phrase"), false);
 });
 
 test("diff reads a saved breakdown that also stores catchphrasesLeftOut", () => {
