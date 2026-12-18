@@ -1,7 +1,7 @@
 import { FEW_VIDEO, OUTPERFORMER, REPORT, TITLE_FRAMES } from "../config.ts";
 import { median, ratioShown } from "../stats.ts";
 import type { ChannelTeardown } from "../teardown.ts";
-import { WEEKDAYS_EN, WEEKDAYS_VI } from "./wording.ts";
+import { lineLabel, WEEKDAYS_EN, WEEKDAYS_VI } from "./wording.ts";
 
 /**
  * The headline: one sentence chosen by code from fixed templates, the first whose condition holds
@@ -19,7 +19,7 @@ export interface FewVideoFacts {
   weekday?: { day: number; seen: number; of: number };
   top?: { title: string; views: number; median: number; times: number; others: number };
   minutes?: number;
-  titleStyle?: { label: string; seen: number; of: number };
+  titleStyle?: { id: string; label: string; seen: number; of: number };
   frame?: { pattern: string; n: number; of: number };
 }
 
@@ -113,7 +113,7 @@ function tellFacts(t: ChannelTeardown): FewVideoFacts | undefined {
   if (top) facts.top = top;
   if (t.medianDurationSeconds !== undefined) facts.minutes = Math.max(1, Math.round(t.medianDurationSeconds / 60));
   const trait = t.titleForms.traits.find((x) => x.seen > 0);
-  if (trait && t.titleForms.titles > 0) facts.titleStyle = { label: trait.label, seen: trait.seen, of: t.titleForms.titles };
+  if (trait && t.titleForms.titles > 0) facts.titleStyle = { id: trait.id, label: trait.label, seen: trait.seen, of: t.titleForms.titles };
   const frame = t.titleForms.frames[0];
   if (frame && t.titleForms.titles > 0) facts.frame = { pattern: frame.pattern, n: frame.titles.length, of: t.titleForms.titles };
   return facts.gapDays !== undefined || facts.top || facts.minutes !== undefined || facts.titleStyle || facts.frame ? facts : undefined;
@@ -189,7 +189,7 @@ export function fewVideoBullets(t: ChannelTeardown): { en: string; vi: string }[
     const s = facts.titleStyle;
     rows.push({
       en: `Title style: ${s.label}, in ${s.seen} of ${noun(s.of, "title", "titles")}.`,
-      vi: `Kiểu tiêu đề "${s.label}" có ở ${s.seen} trên ${s.of} tiêu đề.`,
+      vi: `Kiểu tiêu đề "${lineLabel(s.id)}" có ở ${s.seen} trên ${s.of} tiêu đề.`,
     });
   }
   if (facts.frame) {
