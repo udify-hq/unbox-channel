@@ -82,6 +82,7 @@ function noteVi(l: ReportLine, t: ChannelTeardown): string | undefined {
   }
   if (l.note === "titles") return "tiêu đề";
   if (l.note === "thumbnails") return "thumbnail";
+  if (l.note === "videos") return "video";
   throw new Error(`no Vietnamese note for ${l.id}`);
 }
 

@@ -189,6 +189,93 @@ function displayLabel(label: string): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
+/** Plain keep phrase. The HTML report drops the count, so the phrase has to stand on its own. */
+function footageKeepDisplay(label: FootageLabel): string {
+  switch (label) {
+    case "stock":
+      return "Videos mostly use stock footage";
+    case "animation":
+      return "Videos mostly use animation";
+    case "ai-generated look":
+      return "Videos mostly have an AI-generated look";
+    case "screen recording":
+      return "Videos mostly use screen recording";
+    case "talking head":
+      return "Videos mostly show a talking head";
+    case "maps":
+      return "Videos mostly show maps";
+    case "text cards":
+      return "Videos mostly use text cards";
+    default: {
+      const never: never = label;
+      return never;
+    }
+  }
+}
+
+function framingKeepDisplay(label: FramingLabel): string {
+  switch (label) {
+    case "close-up":
+      return "Videos are mostly close-up";
+    case "wide shot":
+      return "Videos are mostly wide shots";
+    case "split screen":
+      return "Videos mostly use split screen";
+    case "picture-in-picture":
+      return "Videos mostly use picture-in-picture";
+    case "full-screen text":
+      return "Videos mostly use full-screen text";
+    default: {
+      const never: never = label;
+      return never;
+    }
+  }
+}
+
+function framingChangeDisplay(label: FramingLabel): string {
+  switch (label) {
+    case "close-up":
+      return "Close-up framing";
+    case "wide shot":
+      return "Wide-shot framing";
+    case "split screen":
+      return "Split-screen framing";
+    case "picture-in-picture":
+      return "Picture-in-picture framing";
+    case "full-screen text":
+      return "Full-screen text framing";
+    default: {
+      const never: never = label;
+      return never;
+    }
+  }
+}
+
+function textKeepDisplay(label: TextRoleLabel): string {
+  switch (label) {
+    case "title card":
+      return "On-screen text is mostly a title card";
+    case "caption":
+      return "On-screen text is mostly a caption";
+    case "label":
+      return "On-screen text is mostly a label";
+    default: {
+      const never: never = label;
+      return never;
+    }
+  }
+}
+
+function hueChangeDisplay(hue: string): string {
+  if (/^\d+°–\d+°$/.test(hue)) return `Most frames use the ${hue} colour range`;
+  return `Most frames look ${hue}`;
+}
+
+function hueChangePattern(hue: string): string {
+  if (/^\d+°–\d+°$/.test(hue)) return `frames in the ${hue} colour range`;
+  return `frames that look ${hue}`;
+}
+
 function lookSuffix(label: string): string {
   return label === "ai-generated look" ? ", a look" : "";
 }
@@ -626,19 +713,19 @@ export function buildVisualLines(input: { videos: readonly VisualLineVideo[] }):
   const change: VisualBreakdownLine[] = [];
   for (const label of FOOTAGE) {
     const hits = videosWith(measured, (style) => style.footageLabels.includes(label));
-    const line = keepLine(`visual-keep-footage-${slug(label)}`, label, displayLabel(label), hits, of);
+    const line = keepLine(`visual-keep-footage-${slug(label)}`, label, footageKeepDisplay(label), hits, of);
     if (line) keep.push(line);
   }
   for (const label of FRAMING) {
     const hits = videosWith(measured, (style) => style.framingLabels.includes(label));
-    const kept = keepLine(`visual-keep-framing-${slug(label)}`, label, displayLabel(label), hits, of);
+    const kept = keepLine(`visual-keep-framing-${slug(label)}`, label, framingKeepDisplay(label), hits, of);
     if (kept) keep.push(kept);
-    const changed = changeLine(`visual-change-framing-${slug(label)}`, displayLabel(label), label, hits, of, "judgment");
+    const changed = changeLine(`visual-change-framing-${slug(label)}`, framingChangeDisplay(label), framingChangeDisplay(label).toLowerCase(), hits, of, "judgment");
     if (changed) change.push(changed);
   }
   for (const label of TEXT_ROLE) {
     const hits = videosWith(measured, (style) => style.textRoleLabels.includes(label));
-    const line = keepLine(`visual-keep-text-${slug(label)}`, label, displayLabel(label), hits, of);
+    const line = keepLine(`visual-keep-text-${slug(label)}`, label, textKeepDisplay(label), hits, of);
     if (line) keep.push(line);
   }
   const hues = new Map<string, VisualLineVideo[]>();
@@ -650,7 +737,7 @@ export function buildVisualLines(input: { videos: readonly VisualLineVideo[] }):
     hues.set(hue, list);
   }
   for (const [hue, hits] of [...hues.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-    const line = changeLine(`visual-change-hue-${slug(hue)}`, hue, hue, hits, of, "measured");
+    const line = changeLine(`visual-change-hue-${slug(hue)}`, hueChangeDisplay(hue), hueChangePattern(hue), hits, of, "measured");
     if (line) change.push(line);
   }
   return { measured: of, selected: videos.length, keep, change, notMeasured: [] };
