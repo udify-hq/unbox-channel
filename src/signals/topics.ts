@@ -129,7 +129,7 @@ export function topicGroups(
 
   if (longFormVideos.length < cfg.minLongForm) {
     return notMeasuredTopicGroups(
-      `Not measured: ${longFormVideos.length} long-form videos, ${cfg.minLongForm} needed.`,
+      `Not measured: ${longFormVideos.length} ${longFormVideos.length === 1 ? "long-form video" : "long-form videos"}, ${cfg.minLongForm} needed.`,
     );
   }
 

@@ -76,6 +76,32 @@ export interface ChannelTeardown {
 /** "1 Short", "3 Shorts". Used wherever Shorts are counted so the wording stays the same. */
 const shorts = (n: number) => `${n} ${n === 1 ? "Short" : "Shorts"}`;
 
+/** "1 long-form video", "2 long-form videos". */
+export const longFormVideos = (n: number) => `${n} ${n === 1 ? "long-form video" : "long-form videos"}`;
+
+/** "1 long-form title", "2 long-form titles". */
+export const longFormTitles = (n: number) => `${n} ${n === 1 ? "long-form title" : "long-form titles"}`;
+
+/**
+ * Count line for a report header. In few-video mode, Shorts that were left out
+ * are named so an established Shorts-heavy channel is not described as having
+ * only the long-form count.
+ */
+export function longFormCountLine(videos: number, shortsN: number, few: boolean): string {
+  const base = longFormVideos(videos);
+  if (!few || shortsN === 0) return base;
+  return `${base} (${shortsN} ${shortsN === 1 ? "Short is" : "Shorts are"} not counted)`;
+}
+
+/** Same count line in Vietnamese. The noun "video dài" does not change with the count. */
+export function longFormCountLineVi(videos: number, shortsN: number, few: boolean): string {
+  const base = `${videos} video dài`;
+  if (!few || shortsN === 0) return base;
+  return `${base} (${shorts(shortsN)} không được tính)`;
+}
+
+const fewVideoMode = (t: ChannelTeardown) => !t.usualLevel.measured && t.usualLevel.eligible < USUAL_LEVEL.minEligible;
+
 const REASONS: [keyof UsualLevel["excluded"], string][] = [
   ["short", "Shorts"],
   ["lengthUnknown", "length unknown"],
@@ -209,7 +235,7 @@ function lengthSection(t: ChannelTeardown): string[] {
   const out = ["## Length", ""];
   if (!l.distribution) return [...out, "Not measured: no long-form video has a known length."];
   const d = l.distribution;
-  out.push(`${l.videos} long-form videos. Shortest ${clock(d.shortest)}, 25th percentile ${clock(d.q25)}, median ${clock(d.median)}, 75th percentile ${clock(d.q75)}, longest ${clock(d.longest)}.`);
+  out.push(`${longFormVideos(l.videos)}. Shortest ${clock(d.shortest)}, 25th percentile ${clock(d.q25)}, median ${clock(d.median)}, 75th percentile ${clock(d.q75)}, longest ${clock(d.longest)}.`);
   if (l.notMeasured) return [...out, "", l.notMeasured];
   out.push("", `Median length ${l.periodKind === "quarters" ? "per quarter" : "per block of 10 videos by upload order (most videos have no date without an API key)"}:`, "", "| Period | Videos | Median length |", "|---|---|---|");
   out.push(...l.periods.map((p) => `| ${p.label} | ${p.videos} | ${p.medianSeconds !== undefined ? clock(p.medianSeconds) : "n/a"} |`));
@@ -226,13 +252,13 @@ function titleFormsSection(t: ChannelTeardown): string[] {
   const f = t.titleForms;
   const out = ["## Title forms", ""];
   if (!f.measured) return [...out, `Not measured: ${(f.notMeasured ?? "no long-form titles").replace(/\.$/, "")}.`];
-  out.push(`Measured on ${f.titles} long-form titles.`);
+  out.push(`Measured on ${longFormTitles(f.titles)}.`);
   if (f.notMeasured) out.push("", `${f.notMeasured.replace(/\.$/, "")}: only word count, numbers, brackets and separators are measured.`);
   out.push("");
   if (f.traits.length) out.push("| Trait | Seen in |", "|---|---|", ...f.traits.map((x) => `| ${x.label} | ${x.seen} of ${f.titles} |`));
   else out.push("No clear pattern.");
   out.push("");
-  if (!f.frames.length) return [...out, `No repeated title frame (${f.titles} titles).`];
+  if (!f.frames.length) return [...out, `No repeated title frame (${f.titles} ${f.titles === 1 ? "title" : "titles"}).`];
   const titleOf = new Map(t.longVideos.map((v) => [v.id, v.title] as const));
   out.push("Repeated title frames:", "");
   for (const fr of f.frames) out.push(`- "${fr.pattern}": ${fr.titles.length} of ${f.titles} titles. Evidence: ${evidenceList(fr.titles.map((id) => titleOf.get(id) ?? id))}`);
@@ -248,7 +274,9 @@ export function renderMarkdown(t: ChannelTeardown): string {
   const out = [
     `# Channel teardown: ${t.channel.title}`,
     "",
-    `Source: ${t.source}. Long-form videos counted: ${t.videos} (left out: ${shorts(t.excluded.shorts)}).`,
+    fewVideoMode(t) && t.excluded.shorts > 0
+      ? `Source: ${t.source}. ${longFormCountLine(t.videos, t.excluded.shorts, true)}.`
+      : `Source: ${t.source}. ${t.videos === 1 ? "Long-form video counted" : "Long-form videos counted"}: ${t.videos} (left out: ${shorts(t.excluded.shorts)}).`,
     `Median length: ${t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "Not measured"}.`,
     "",
     "## Most viewed",

@@ -26,9 +26,9 @@ test("median of odd, even and empty lists", () => {
 test("one Short is written in the singular, more in the plural", () => {
   const now = Date.parse("2026-12-01T00:00:00Z");
   const one = renderMarkdown(teardownChannel(snap([video(0), video(1, { durationSeconds: 30 })]), { now }));
-  assert.match(one, /left out: 1 Short\)/);
+  assert.match(one, /1 long-form video \(1 Short is not counted\)/);
   const two = renderMarkdown(teardownChannel(snap([video(0), video(1, { durationSeconds: 30 }), video(2, { durationSeconds: 40 })]), { now }));
-  assert.match(two, /left out: 2 Shorts\)/);
+  assert.match(two, /1 long-form video \(2 Shorts are not counted\)/);
   const ul = renderMarkdown(teardownChannel(snap(Array.from({ length: 30 }, (_, i) => video(i, { publishedAt: new Date(now - (40 + i) * 86_400_000).toISOString(), ...(i === 3 ? { durationSeconds: 30 } : {}) }))), { now }));
   assert.match(ul, /left out 1 Short, /);
 });

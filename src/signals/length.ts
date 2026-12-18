@@ -32,7 +32,7 @@ export function lengthPart(snapshot: ChannelSnapshot, usual: UsualLevel, cfg = L
     out.distribution = { shortest: Math.min(...secs), q25: quantile(secs, 0.25)!, median: median(secs)!, q75: quantile(secs, 0.75)!, longest: Math.max(...secs) };
   }
   if (long.length < cfg.minVideos) {
-    out.notMeasured = `Not measured: ${long.length} long-form videos with a known length, ${cfg.minVideos} needed for periods and top vs rest.`;
+    out.notMeasured = `Not measured: ${long.length} ${long.length === 1 ? "long-form video" : "long-form videos"} with a known length, ${cfg.minVideos} needed for periods and top vs rest.`;
     return out;
   }
   const dated = long.filter((v) => dateOf(v.publishedAt) !== undefined);

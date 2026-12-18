@@ -29,8 +29,8 @@ test("glossary rows: a breakout count leads, and a small channel does not lead w
   assert.equal(FEW_VIDEO.minEligible, USUAL_LEVEL.minEligible);
   assert.equal(TEMPLATES.H6(52, 4), "4 of 52 videos got 3× or more this channel's normal views. They share no title trait we can see yet.");
   assert.equal(TEMPLATES.H6(40, 0), "None of the 40 videos got 3× this channel's normal views. They share no title trait we can see yet.");
-  assert.equal(TEMPLATES.H7(true), "Too new to compare views yet. Here's what we can already tell.");
-  assert.equal(TEMPLATES.H7(false), "Too new to compare views yet.");
+  assert.equal(TEMPLATES.H7(true), "Not enough long-form videos to compare views yet. Here's what we can already tell.");
+  assert.equal(TEMPLATES.H7(false), "Not enough long-form videos to compare views yet.");
   assert.equal(TEMPLATES_VI.H6(52, 4), "4 trên 52 video có lượt xem gấp 3 lần trở lên so với mức thường của kênh. Chưa thấy điểm chung ở tiêu đề.");
   assert.equal(TEMPLATES_VI.H6(40, 0), "Không video nào trong 40 video có lượt xem gấp 3 lần mức thường của kênh. Chưa thấy điểm chung ở tiêu đề.");
   assert.equal(TEMPLATES_VI.H7(true), "Kênh còn ít video để so lượt xem. Đây là những gì đã thấy được.");
@@ -67,7 +67,7 @@ test("one video stays quiet: no breakout and no invented median", () => {
   const snap = channel(1, () => 2_100);
   const r = buildReport(teardownChannel(snap, { now: NOW }));
   assert.equal(r.headline.template, "H7");
-  assert.match(r.headline.text, /^Too new to compare views yet/);
+  assert.match(r.headline.text, /^Not enough long-form videos to compare views yet/);
   assert.equal(r.headline.text.includes("3×"), false);
   assert.equal(r.headline.text.includes("median views"), false);
   assert.equal(r.headline.estimate, false);

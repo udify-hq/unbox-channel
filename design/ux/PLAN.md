@@ -169,7 +169,7 @@ With fewer than 20 eligible videos, usual level, ratios, top-vs-rest, inflection
 
 | # | Before | After EN | After VI |
 |---|---|---|---|
-| 1 | No clear pattern: 1 eligible long-form videos older than 28 days, 20 needed | Too new to compare views yet. Here's what we can already tell. | Kênh còn ít video để so lượt xem. Đây là những gì đã thấy được. |
+| 1 | No clear pattern: 1 eligible long-form videos older than 28 days, 20 needed | Not enough long-form videos to compare views yet. Here's what we can already tell. | Kênh còn ít video để so lượt xem. Đây là những gì đã thấy được. |
 | 2 | No clear pattern yet: 52 long-form videos, 4 at 3.0× or more (provisional) | 4 of 52 videos got 3× or more this channel's normal views. They share no title trait we can see yet. | 4 trên 52 video có lượt xem gấp 3 lần trở lên so với mức thường của kênh. Chưa thấy điểm chung ở tiêu đề. |
 | 3 | 8 of 13 gaps are 1 days | 8 of the last 13 uploads came a day apart | 8 trên 13 lần đăng gần nhất cách nhau 1 ngày |
 | 4 | Daily uploads since 2026-10. | Posts almost every day (since Oct 2026). | Đăng gần như mỗi ngày (từ 10/2026). |

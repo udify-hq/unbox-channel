@@ -57,7 +57,7 @@ export const TEMPLATES = {
     if (k === 0) return `None of the ${group} got ${OUTPERFORMER.ratio}× this channel's normal views. ${they} no title trait we can see yet.`;
     return `${k} of ${group} got ${OUTPERFORMER.ratio}× or more this channel's normal views. ${they} no title trait we can see yet.`;
   },
-  H7: (hasFacts: boolean) => (hasFacts ? "Too new to compare views yet. Here's what we can already tell." : "Too new to compare views yet."),
+  H7: (hasFacts: boolean) => (hasFacts ? "Not enough long-form videos to compare views yet. Here's what we can already tell." : "Not enough long-form videos to compare views yet."),
 } as const;
 
 /** The same templates in Vietnamese. The printed sentence does not add "provisional". */
