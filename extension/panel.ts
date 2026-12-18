@@ -5,7 +5,7 @@
 import { UPLOAD_HISTORY_UNREAD } from "../src/ingest/upload-note.ts";
 import { API_KEY_STORAGE_KEY, readApiKey, SAVED_REPORT_KEY } from "./api-key.ts";
 import { activeTabUrl, extensionApi, onActiveTabChange, type ExtensionApi } from "./browser.ts";
-import { extractChannelRef, panelChannelRefs } from "./channel-ref.ts";
+import { extractChannelRef, panelChannelRefs, panelInputError } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
 import { runGuard } from "./run-guard.ts";
 import { runExtensionBreakdown } from "./run.ts";
@@ -344,6 +344,11 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     const channel = input.value.trim();
     if (!channel) {
       setStatus("Type a channel, or open a channel or video page.", "note");
+      return;
+    }
+    const named = panelInputError(channel);
+    if (named) {
+      setStatus(named, "error");
       return;
     }
     const current = guard.start();
