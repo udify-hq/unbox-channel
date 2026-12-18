@@ -114,6 +114,62 @@ export function traitContext(t: ChannelTeardown, id: string): PhraseContext {
   return {};
 }
 
+const FOOTAGE_VI: Record<string, string> = {
+  stock: "Video chủ yếu dùng cảnh quay có sẵn",
+  animation: "Video chủ yếu dùng hoạt hình",
+  "ai-generated-look": "Video chủ yếu có vẻ ngoài kiểu AI, một vẻ ngoài",
+  "screen-recording": "Video chủ yếu quay màn hình",
+  "talking-head": "Video chủ yếu có người nói trước máy",
+  maps: "Video chủ yếu hiện bản đồ",
+  "text-cards": "Video chủ yếu dùng thẻ chữ",
+};
+
+const FRAMING_KEEP_VI: Record<string, string> = {
+  "close-up": "Video chủ yếu quay cận cảnh",
+  "wide-shot": "Video chủ yếu quay toàn cảnh",
+  "split-screen": "Video chủ yếu chia đôi màn hình",
+  "picture-in-picture": "Video chủ yếu dùng hình trong hình",
+  "full-screen-text": "Video chủ yếu dùng chữ toàn màn hình",
+};
+
+const FRAMING_CHANGE_VI: Record<string, string> = {
+  "close-up": "Khung hình cận cảnh",
+  "wide-shot": "Khung hình toàn cảnh",
+  "split-screen": "Khung hình chia đôi màn hình",
+  "picture-in-picture": "Khung hình trong hình",
+  "full-screen-text": "Khung hình chữ toàn màn hình",
+};
+
+const TEXT_VI: Record<string, string> = {
+  "title-card": "Chữ trên hình chủ yếu là thẻ tiêu đề",
+  caption: "Chữ trên hình chủ yếu là phụ đề",
+  label: "Chữ trên hình chủ yếu là nhãn",
+};
+
+function hueNameFromSlug(slug: string): string {
+  if (slug === "light-grey") return "light grey";
+  if (slug === "dark") return "dark";
+  const range = /^(\d+)-(\d+)$/.exec(slug);
+  if (range) return `${range[1]}°–${range[2]}°`;
+  return slug.replace(/-/g, " ");
+}
+
+function hueChangeVi(slug: string): string {
+  const name = hueNameFromSlug(slug);
+  if (/^\d+°–\d+°$/.test(name)) return `Hầu hết khung hình xem trước dùng dải màu ${name}`;
+  return `Hầu hết khung hình xem trước trông ${hueVi(name)}`;
+}
+
+/** Vietnamese for a visual keep or change line. Unknown visual ids still fail closed. */
+function visualLineText(id: string): string | undefined {
+  if (id.startsWith("visual-keep-footage-")) return FOOTAGE_VI[id.slice("visual-keep-footage-".length)];
+  if (id.startsWith("visual-keep-framing-")) return FRAMING_KEEP_VI[id.slice("visual-keep-framing-".length)];
+  if (id.startsWith("visual-change-framing-")) return FRAMING_CHANGE_VI[id.slice("visual-change-framing-".length)];
+  if (id.startsWith("visual-keep-text-")) return TEXT_VI[id.slice("visual-keep-text-".length)];
+  if (id.startsWith("visual-change-hue-")) return hueChangeVi(id.slice("visual-change-hue-".length));
+  return undefined;
+}
+
 /** Vietnamese text of one Keep or Change line, from its id. */
 export function lineText(id: string, english: string, t: ChannelTeardown): string {
   if (id === "title-you") return 'Tiêu đề nói thẳng với người xem ("you")';
@@ -127,6 +183,8 @@ export function lineText(id: string, english: string, t: ChannelTeardown): strin
     const traitId = id.slice("trait:".length);
     return lineLabel(traitId, traitContext(t, traitId));
   }
+  const visual = visualLineText(id);
+  if (visual) return visual;
   return missing(id);
 }
 
