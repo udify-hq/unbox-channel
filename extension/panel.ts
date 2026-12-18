@@ -122,10 +122,14 @@ export function assignReportFrame(frame: HTMLIFrameElement, html: string): void 
   else write();
 }
 
-/** Network failures become one sentence. A sentence the engine already wrote stays. */
+export const VERIFICATION_RUN = "YouTube asked for a quick verification. Open YouTube in a tab and try again.";
+export const CONNECTION_RUN = "YouTube didn't answer. Check your connection and try again.";
+
+/** Verification and network failures become one sentence. A sentence the engine already wrote stays. */
 export function plainRunError(raw: string): string {
   const text = raw.trim();
-  if (/failed to fetch|fetch failed|econnreset|etimedout|network/i.test(text)) return "YouTube didn't answer. Check your connection and try again.";
+  if (/consent or verification|asked for a (quick )?verification/i.test(text)) return VERIFICATION_RUN;
+  if (/failed to fetch|fetch failed|econnreset|etimedout|network/i.test(text)) return CONNECTION_RUN;
   return text.split("\n").find((item) => item.trim())?.trim() ?? "";
 }
 
