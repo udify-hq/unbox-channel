@@ -2,11 +2,11 @@ import { INFLECTION, LENGTH, OUTPERFORMER, REPORT, THUMBNAILS, TOP_VS_REST, TOPI
 import { ratioShown } from "../stats.ts";
 import type { BreakdownResult } from "../signals/breakdown.ts";
 import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
-import type { ChannelTeardown, VideoLine } from "../teardown.ts";
+import { longFormCountLine, longFormCountLineVi, type ChannelTeardown, type VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
 import { watchUrl, type Figure, type Report, type ReportLine } from "./build.ts";
 import { limitsVi } from "./limits-vi.ts";
-import { reportedTrait, rhythmVi, TEMPLATES_VI, topVersusVi } from "./headline.ts";
+import { fewVideoMode, reportedTrait, rhythmVi, TEMPLATES_VI, topVersusVi } from "./headline.ts";
 import { timelineSvg } from "./timeline-svg.ts";
 import { unlockVi, withoutOrgLinks, type NotMeasuredCode } from "./unlock.ts";
 import {
@@ -248,7 +248,9 @@ function evidenceVi(t: ChannelTeardown): string {
   const med = t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "chưa đo được";
   const out = [
     `<h3>Mổ xẻ kênh: ${esc(t.channel.title)}</h3>`,
-    `<p>Nguồn: ${esc(t.source)}. Số video dài: ${t.videos} (để ngoài: ${shorts(t.excluded.shorts)}).</p>`,
+    fewVideoMode(t) && t.excluded.shorts > 0
+      ? `<p>Nguồn: ${esc(t.source)}. ${esc(longFormCountLineVi(t.videos, t.excluded.shorts, true))}.</p>`
+      : `<p>Nguồn: ${esc(t.source)}. Số video dài: ${t.videos} (để ngoài: ${shorts(t.excluded.shorts)}).</p>`,
     `<p>Thời lượng đứng giữa: ${med}.</p>`,
     `<h3>Nhiều lượt xem nhất</h3>${wrapTable(`<table><thead>${videoHead}</thead><tbody>${videoRows(t.mostViewed)}</tbody></table>`)}`,
     `<h3>Mới nhất</h3>${wrapTable(`<table><thead>${videoHead}</thead><tbody>${videoRows(t.newest)}</tbody></table>`)}`,
@@ -568,9 +570,13 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const vi = lang === "vi";
   const surface = surfaceOf(opts);
   const h = r.headline;
+  const few = fewVideoMode(r.teardown);
+  const count = vi
+    ? longFormCountLineVi(r.videos, r.teardown.excluded.shorts, few)
+    : longFormCountLine(r.videos, r.teardown.excluded.shorts, few);
   const meta = vi
-    ? `Unbox · mổ xẻ kênh · ${esc(r.channel.title)} · ${r.videos} video dài${r.readDate ? ` · đọc ${esc(r.readDate)}` : ""}`
-    : `Unbox channel breakdown · ${esc(r.channel.title)} · ${r.videos} long-form videos${r.readDate ? ` · read ${esc(r.readDate)}` : ""}`;
+    ? `Unbox · mổ xẻ kênh · ${esc(r.channel.title)} · ${esc(count)}${r.readDate ? ` · đọc ${esc(r.readDate)}` : ""}`
+    : `Unbox channel breakdown · ${esc(r.channel.title)} · ${esc(count)}${r.readDate ? ` · read ${esc(r.readDate)}` : ""}`;
   const quoteById = new Map((opts.nextVideoIdeas?.breakdown.keep ?? []).map((item) => [item.id, item.quotes]));
   const keepBody = r.keep.length ? r.keep.map((l) => line(l, "keep", lang, r.teardown, quoteById.get(l.id) ?? [])).join("") : `<p class="empty">${vi ? EMPTY_VI.keep : "No clear pattern among top videos yet."}</p>`;
   const changeBody = r.change.length ? r.change.map((l) => line(l, "change", lang, r.teardown)).join("") : `<p class="empty">${vi ? EMPTY_VI.change : "Nothing here you'd need to avoid."}</p>`;

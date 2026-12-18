@@ -86,7 +86,7 @@ export function usualLevel(snapshot: ChannelSnapshot, now: number, cfg: typeof U
   }
   if (eligible.length < cfg.minEligible) {
     excluded.channelBelowMinimum += eligible.length;
-    return { ...base, measured: false, excluded, notMeasured: `Not measured: ${eligible.length} eligible long-form videos older than ${cfg.minAgeDays} days, ${cfg.minEligible} needed.` };
+    return { ...base, measured: false, excluded, notMeasured: `Not measured: ${eligible.length} eligible ${eligible.length === 1 ? "long-form video" : "long-form videos"} older than ${cfg.minAgeDays} days, ${cfg.minEligible} needed.` };
   }
   const videos: RatioLine[] = [];
   eligible.forEach((v, i) => {

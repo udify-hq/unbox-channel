@@ -12,7 +12,7 @@ The headline is still one sentence chosen by code, from fixed templates. The ord
 2. A title frame that meets the existing change-line share (H5).
 3. A breakout count, when the usual level was measured (H6).
 4. A small-channel takeaway, when the usual level was not measured and a rhythm or a top-vs-median figure exists (H8).
-5. Otherwise a plain "too new" sentence (H7). The failure reason stays under "About these numbers". It is not the headline.
+5. Otherwise a plain sentence that there are not enough long-form videos to compare views yet (H7). The failure reason stays under "About these numbers". It is not the headline.
 
 Printed headline sentences do not include the word "provisional". The stored `provisional: true` on the config is unchanged. The note stays in "About these numbers".
 
@@ -21,8 +21,8 @@ Printed headline sentences do not include the word "provisional". The stored `pr
 | Usual level measured, no inflection, no reported trait, no title frame, and at least one video at 3× | `4 of 52 videos got 3× or more this channel's normal views. They share no title trait we can see yet.` | `4 trên 52 video có lượt xem gấp 3 lần trở lên so với mức thường của kênh. Chưa thấy điểm chung ở tiêu đề.` |
 | Same, and the count is 0 | `None of the 40 videos got 3× this channel's normal views. They share no title trait we can see yet.` | `Không video nào trong 40 video có lượt xem gấp 3 lần mức thường của kênh. Chưa thấy điểm chung ở tiêu đề.` |
 | Usual level not measured, and a rhythm or a top-vs-median figure exists | The median gap, then the top-vs-median sentence when that figure exists. | The same two facts, in Vietnamese. |
-| Usual level not measured, and something else can be said (length, a title form, a frame) | `Too new to compare views yet. Here's what we can already tell.` | `Kênh còn ít video để so lượt xem. Đây là những gì đã thấy được.` |
-| Usual level not measured, and nothing above can be said | `Too new to compare views yet.` | `Kênh còn ít video để so lượt xem.` |
+| Usual level not measured, and something else can be said (length, a title form, a frame) | `Not enough long-form videos to compare views yet. Here's what we can already tell.` | `Kênh còn ít video để so lượt xem. Đây là những gì đã thấy được.` |
+| Usual level not measured, and nothing above can be said | `Not enough long-form videos to compare views yet.` | `Kênh còn ít video để so lượt xem.` |
 
 H2 and H3 keep their current facts and drop the printed " (provisional)".
 

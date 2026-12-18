@@ -1,6 +1,8 @@
 import type { BreakdownLine, BreakdownResult } from "../signals/breakdown.ts";
 import { nextVideoDirectionLine, type NextVideoIdea, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
+import { longFormCountLine } from "../teardown.ts";
 import type { NotMeasuredLine, Report } from "./build.ts";
+import { fewVideoMode } from "./headline.ts";
 
 /**
  * The fixed chat summary (spec: design/specs/2026-12-09-chat-summary.md, decisions 1A–16A).
@@ -24,7 +26,7 @@ export interface ChatSummaryInput {
 
 function header(report: Report): string {
   const read = report.readDate ? ` · read ${report.readDate}` : "";
-  return `Unbox channel breakdown · ${report.channel.title} · ${report.videos} long-form videos${read}`;
+  return `Unbox channel breakdown · ${report.channel.title} · ${longFormCountLine(report.videos, report.teardown.excluded.shorts, fewVideoMode(report.teardown))}${read}`;
 }
 
 function policyClause(item: BreakdownLine): string {
