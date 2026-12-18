@@ -157,16 +157,19 @@ export function commentThemes(snapshot: ChannelSnapshot, usual: UsualLevel, name
   const sorted = [...stats.entries()]
     .filter(([, stat]) => stat.comments >= COMMENT_THEMES.minSharedComments && stat.videoIds.length >= COMMENT_THEMES.minVideos && stat.videoIds.length / read.length <= TOPICS.maxShare)
     .sort((a, b) => b[1].comments - a[1].comments || a[0].localeCompare(b[0]));
-  const traits: Trait[] = sorted.map(([keyword]) => ({
-    id: `comment:${keyword}`,
-    label: keyword,
-    phrase: `mention ${keyword}`,
-    has: (video) => {
-      const comments = known(video);
-      if (!comments) return undefined;
-      return comments.some((comment) => keywordTokens(comment).includes(keyword));
-    },
-  }));
+  const traits: Trait[] = sorted.map(([keyword, stat]) => {
+    const videosWithKeyword = new Set(stat.videoIds);
+    return {
+      id: `comment:${keyword}`,
+      label: keyword,
+      phrase: `mention ${keyword}`,
+      has: (video) => {
+        const comments = known(video);
+        if (!comments) return undefined;
+        return videosWithKeyword.has(video.id);
+      },
+    };
+  });
   const comparison = topVsRest(snapshot, usual, traits, { ...TOP_VS_REST, minRest: COMMENT_THEMES.minRest });
   if (!comparison.measured) return unmeasured(comparison.notMeasured ?? NOT_USUAL, topWithComments, restWithComments);
   const byKeyword = new Map(sorted);

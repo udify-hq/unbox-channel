@@ -43,6 +43,166 @@ export interface TopVsRest {
 /** Numeric floors are `number` so comment themes can pass minRest 5. The default stays TOP_VS_REST, whose minRest is 10. */
 type Cfg = { [K in keyof typeof TOP_VS_REST]: (typeof TOP_VS_REST)[K] extends number ? number : (typeof TOP_VS_REST)[K] };
 
+const PERMUTATION_EPS = 1e-12;
+
+/**
+ * Same one-sided count as shuffling the top/rest labels and recomputing each trait.
+ * When every trait leaves the same videos unanswered, the count depends only on how
+ * many of a trait's videos land in the top group, so each shuffle walks the videos
+ * that were labelled top instead of every trait. The random draws are the same
+ * Fisher–Yates sequence as `shuffle` with this seed. Traits with different
+ * unanswered videos keep the direct loop.
+ */
+function permutationAtLeast(answers: (boolean | undefined)[][], labels: boolean[], observed: number[], shuffles: number, rand: () => number): number[] {
+  if (answers.length === 0) return [];
+  return sharedKnown(answers) ? sparsePermutationAtLeast(answers, labels, observed, shuffles, rand) : directPermutationAtLeast(answers, labels, observed, shuffles, rand);
+}
+
+function sharedKnown(answers: (boolean | undefined)[][]): boolean {
+  const first = answers[0]!;
+  for (let k = 1; k < answers.length; k++) {
+    const row = answers[k]!;
+    for (let i = 0; i < first.length; i++) if ((row[i] === undefined) !== (first[i] === undefined)) return false;
+  }
+  return true;
+}
+
+function directPermutationAtLeast(answers: (boolean | undefined)[][], labels: boolean[], observed: number[], shuffles: number, rand: () => number): number[] {
+  const atLeast = new Array<number>(answers.length).fill(0);
+  for (let s = 0; s < shuffles; s++) {
+    const shuffled = shuffle(labels, rand);
+    for (let k = 0; k < answers.length; k++) if (traitDifference(answers[k]!, shuffled) >= observed[k]! - PERMUTATION_EPS) atLeast[k]!++;
+  }
+  return atLeast;
+}
+
+function traitDifference(answers: (boolean | undefined)[], labels: boolean[]): number {
+  let th = 0, tk = 0, rh = 0, rk = 0;
+  for (let i = 0; i < answers.length; i++) {
+    if (answers[i] === undefined) continue;
+    if (labels[i]) {
+      tk++;
+      if (answers[i]) th++;
+    } else {
+      rk++;
+      if (answers[i]) rh++;
+    }
+  }
+  return tk && rk ? th / tk - rh / rk : Number.NaN;
+}
+
+/** Smallest top-group hits whose difference is at least the observed one, for a fixed known-top count. */
+function minimumTopHits(observed: number, topKnown: number, positives: number, known: number): number {
+  const restKnown = known - topKnown;
+  if (!topKnown || !restKnown || Number.isNaN(observed)) return 0x7fffffff;
+  const passes = (hits: number) => hits / topKnown - (positives - hits) / restKnown >= observed - PERMUTATION_EPS;
+  const highest = Math.min(topKnown, positives);
+  if (!passes(highest)) return 0x7fffffff;
+  if (passes(0)) return 0;
+  let low = 0;
+  let high = highest;
+  while (low + 1 < high) {
+    const mid = (low + high) >> 1;
+    if (passes(mid)) high = mid;
+    else low = mid;
+  }
+  return high;
+}
+
+function sparsePermutationAtLeast(answers: (boolean | undefined)[][], labels: boolean[], observed: number[], shuffles: number, rand: () => number): number[] {
+  const traits = answers.length;
+  const videos = labels.length;
+  const known: number[] = [];
+  const first = answers[0]!;
+  for (let i = 0; i < videos; i++) if (first[i] !== undefined) known.push(i);
+  const knownCount = known.length;
+  const positives: number[] = [];
+  const counts = new Uint32Array(videos);
+  for (let k = 0; k < traits; k++) {
+    let hits = 0;
+    const row = answers[k]!;
+    for (let i = 0; i < videos; i++) if (row[i] === true) {
+      hits++;
+      counts[i]!++;
+    }
+    positives.push(hits);
+  }
+  const offsets = new Uint32Array(videos + 1);
+  for (let i = 0; i < videos; i++) offsets[i + 1] = offsets[i]! + counts[i]!;
+  const inverted = new Uint32Array(offsets[videos]!);
+  const cursor = offsets.slice();
+  for (let k = 0; k < traits; k++) {
+    const row = answers[k]!;
+    for (let i = 0; i < videos; i++) if (row[i] === true) {
+      const at = cursor[i]!;
+      inverted[at] = k;
+      cursor[i] = at + 1;
+    }
+  }
+  const stride = knownCount + 1;
+  const minimumHits = new Int32Array(traits * stride);
+  minimumHits.fill(0x7fffffff);
+  for (let k = 0; k < traits; k++) {
+    for (let topKnown = 1; topKnown < knownCount; topKnown++) {
+      minimumHits[k * stride + topKnown] = minimumTopHits(observed[k]!, topKnown, positives[k]!, knownCount);
+    }
+  }
+
+  const original = new Uint8Array(videos);
+  for (let i = 0; i < videos; i++) original[i] = labels[i] ? 1 : 0;
+  const labelled = new Uint8Array(videos);
+  const topHits = new Uint32Array(traits);
+  const touched = new Uint32Array(traits);
+  const extreme = new Uint32Array(traits);
+  const shufflesByTopKnown = new Uint32Array(stride);
+  const topVideos = new Uint32Array(videos);
+
+  for (let s = 0; s < shuffles; s++) {
+    labelled.set(original);
+    for (let i = videos - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const swap = labelled[i]!;
+      labelled[i] = labelled[j]!;
+      labelled[j] = swap;
+    }
+    let topKnown = 0;
+    let topCount = 0;
+    for (let u = 0; u < knownCount; u++) {
+      const video = known[u]!;
+      if (!labelled[video]) continue;
+      topKnown++;
+      topVideos[topCount++] = video;
+    }
+    if (topKnown === 0 || topKnown === knownCount) continue;
+    shufflesByTopKnown[topKnown]!++;
+    let touchedCount = 0;
+    for (let t = 0; t < topCount; t++) {
+      const video = topVideos[t]!;
+      const end = offsets[video + 1]!;
+      for (let p = offsets[video]!; p < end; p++) {
+        const trait = inverted[p]!;
+        const hits = ++topHits[trait]!;
+        if (hits === 1) touched[touchedCount++] = trait;
+      }
+    }
+    for (let t = 0; t < touchedCount; t++) {
+      const trait = touched[t]!;
+      const needed = minimumHits[trait * stride + topKnown]!;
+      if (needed > 0 && topHits[trait]! >= needed) extreme[trait]!++;
+      topHits[trait] = 0;
+    }
+  }
+
+  const atLeast = new Array<number>(traits);
+  for (let k = 0; k < traits; k++) {
+    let always = 0;
+    const row = k * stride;
+    for (let topKnown = 1; topKnown < knownCount; topKnown++) if (minimumHits[row + topKnown]! <= 0) always += shufflesByTopKnown[topKnown]!;
+    atLeast[k] = extreme[k]! + always;
+  }
+  return atLeast;
+}
+
 export function topVsRest(snapshot: ChannelSnapshot, usual: UsualLevel, traits: Trait[], cfg: Cfg = TOP_VS_REST): TopVsRest {
   const byId = new Map(snapshot.videos.map((v) => [v.id, v] as const));
   const ratioIds = new Set(usual.videos.map((v) => v.id));
@@ -70,11 +230,11 @@ export function topVsRest(snapshot: ChannelSnapshot, usual: UsualLevel, traits: 
   const m = answers.length;
   const shuffles = Math.max(cfg.minShuffles, cfg.shufflesPerTrait * m);
 
-  const diff = (a: (boolean | undefined)[], labels: boolean[]) => {
+  const diff = (a: (boolean | undefined)[], group: boolean[]) => {
     let th = 0, tk = 0, rh = 0, rk = 0;
     for (let i = 0; i < a.length; i++) {
       if (a[i] === undefined) continue;
-      if (labels[i]) {
+      if (group[i]) {
         tk++;
         if (a[i]) th++;
       } else {
@@ -87,12 +247,7 @@ export function topVsRest(snapshot: ChannelSnapshot, usual: UsualLevel, traits: 
 
   const labels = compared.map((c) => c.isTop);
   const real = answers.map(({ a }) => diff(a, labels));
-  const atLeast = new Array<number>(m).fill(0);
-  const rand = mulberry32(cfg.seed);
-  for (let s = 0; s < shuffles; s++) {
-    const shuffled = shuffle(labels, rand);
-    for (let k = 0; k < m; k++) if (diff(answers[k]!.a, shuffled).d >= real[k]!.d - 1e-12) atLeast[k]!++;
-  }
+  const atLeast = permutationAtLeast(answers.map(({ a }) => a), labels, real.map((r) => r.d), shuffles, mulberry32(cfg.seed));
   const ps = atLeast.map((n) => (1 + n) / (1 + shuffles));
   const passes = holm(ps, cfg.alpha);
 

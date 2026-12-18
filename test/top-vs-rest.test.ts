@@ -124,6 +124,64 @@ test("case 9: with 120 traits tried, one strong trait still passes and the shuff
   assert.equal(r.traits.find((t) => t.id === "strong")!.reported, true);
 });
 
+/** Direct Fisher–Yates count, the definition the sparse counter has to match. */
+function directAtLeast(answers: (boolean | undefined)[][], labels: boolean[], observed: number[], shuffles: number): number[] {
+  const diff = (row: (boolean | undefined)[], group: boolean[]) => {
+    let th = 0, tk = 0, rh = 0, rk = 0;
+    for (let i = 0; i < row.length; i++) {
+      if (row[i] === undefined) continue;
+      if (group[i]) {
+        tk++;
+        if (row[i]) th++;
+      } else {
+        rk++;
+        if (row[i]) rh++;
+      }
+    }
+    return tk && rk ? th / tk - rh / rk : Number.NaN;
+  };
+  const atLeast = new Array<number>(answers.length).fill(0);
+  const rand = mulberry32(TOP_VS_REST.seed);
+  for (let s = 0; s < shuffles; s++) {
+    const shuffled = shuffle(labels, rand);
+    for (let k = 0; k < answers.length; k++) if (diff(answers[k]!, shuffled) >= observed[k]! - 1e-12) atLeast[k]!++;
+  }
+  return atLeast;
+}
+
+test("permutation counts match a direct shuffle when unanswered videos are shared and when they are not", () => {
+  const s = channel(60, TOP6);
+  const usual = usualLevel(s, NOW);
+  const ratioOf = new Map(usual.videos.map((v) => [v.id, v] as const));
+  const compared = s.videos.filter((v) => ratioOf.has(v.id));
+  const labels = compared.map((v) => ratioOf.get(v.id)!.outperformer);
+  const shared = [trait("strong", (v) => TOP6.has(idx(v)) || idx(v) === 12), ...Array.from({ length: 40 }, (_, k) => trait(`n${k}`, (v) => (idx(v) + k) % 5 === 0))];
+  const split = [
+    trait("known-most", (v) => (idx(v) === 8 ? undefined : idx(v) % 2 === 0)),
+    trait("known-other", (v) => (idx(v) === 15 ? undefined : idx(v) % 3 === 0)),
+  ];
+  for (const traits of [shared, split]) {
+    const r = run(s, traits);
+    const answers = traits.map((t) => compared.map((v) => t.has(v)));
+    const observed = answers.map((row) => {
+      let th = 0, tk = 0, rh = 0, rk = 0;
+      for (let i = 0; i < row.length; i++) {
+        if (row[i] === undefined) continue;
+        if (labels[i]) {
+          tk++;
+          if (row[i]) th++;
+        } else {
+          rk++;
+          if (row[i]) rh++;
+        }
+      }
+      return tk && rk ? th / tk - rh / rk : Number.NaN;
+    });
+    const atLeast = directAtLeast(answers, labels, observed, r.shuffles);
+    assert.deepEqual(r.traits.map((t) => t.p), atLeast.map((n) => (1 + n) / (1 + r.shuffles)));
+  }
+});
+
 test("case 10: length periods are blocks of 10 without dates and quarters with them; length traits are channel-relative", () => {
   const noDates = channel(25, new Set(), (i) => ({ publishedAt: undefined, durationSeconds: 300 + i * 60 }));
   const a = lengthPart(noDates, usualLevel(noDates, NOW));

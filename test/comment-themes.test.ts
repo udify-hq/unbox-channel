@@ -697,6 +697,19 @@ test("done-when: Markdown and JSON hold the theme sentence, every kept comment, 
   assert.equal(json.includes(LONG), true);
 });
 
+test("a large fictional channel finishes the comment-theme comparison quickly", () => {
+  const run = spawnSync(process.execPath, ["--experimental-strip-types", join(root, "test/comment-themes-large-fixture.ts")], {
+    encoding: "utf8",
+    timeout: 20_000,
+  });
+  assert.equal(run.error, undefined, run.error?.message);
+  assert.equal(run.status, 0, run.stderr || run.stdout);
+  const summary = JSON.parse(run.stdout.trim()) as { ms: number; tried: number; shuffles: number };
+  assert.ok(summary.tried >= 7_000);
+  assert.equal(summary.shuffles, Math.max(TOP_VS_REST.minShuffles, TOP_VS_REST.shufflesPerTrait * summary.tried));
+  assert.ok(summary.ms < 15_000, `comment themes took ${summary.ms}ms`);
+});
+
 test("done-when: the channel Markdown has the heading and the teardown JSON has commentThemes", () => {
   const teardown = teardownChannel(reportedKettle(), { now: NOW });
   const md = renderMarkdown(teardown);
