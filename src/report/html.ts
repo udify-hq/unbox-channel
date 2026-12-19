@@ -747,48 +747,67 @@ const DNA_SCRIPT = `(function(){
 function lang(){var vi=document.getElementById("lang-vi");return vi&&vi.checked?"vi":"en";}
 function card(){return document.querySelector((lang()==="vi"?".vi":".en")+" details.dna");}
 function summaryText(){var node=card();var pre=node&&node.querySelector(".dna-summary");return pre?pre.textContent||"":"";}
+function fallbackCopy(text){
+  var area=document.createElement("textarea");area.value=text;document.body.appendChild(area);area.select();document.execCommand("copy");area.remove();
+}
 function copyText(text){
-  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(text);
-  var area=document.createElement("textarea");area.value=text;document.body.appendChild(area);area.select();document.execCommand("copy");area.remove();return Promise.resolve();
+  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(text).catch(function(){fallbackCopy(text);});
+  fallbackCopy(text);return Promise.resolve();
+}
+function markCopied(button){
+  if(!button)return;
+  var was=button.textContent;
+  button.textContent=lang()==="vi"?"Đã sao chép":"Copied";
+  setTimeout(function(){button.textContent=was;},1500);
+}
+function wrap(ctx,line){
+  var words=line.split(" "),rows=[],row="";
+  words.forEach(function(word){
+    var next=row?row+" "+word:word;
+    if(row&&ctx.measureText(next).width>1070){rows.push(row);row=word;}
+    else row=next;
+  });
+  if(row)rows.push(row);
+  return rows;
 }
 function download(){
   var node=card();if(!node)return;
   var lines=[].map.call(node.querySelectorAll("li"),function(li){return li.textContent||"";});
-  var canvas=document.createElement("canvas");canvas.width=1200;canvas.height=630;
+  var canvas=document.createElement("canvas");
   var ctx=canvas.getContext("2d");if(!ctx)return;
-  ctx.fillStyle="#f6f4ef";ctx.fillRect(0,0,1200,630);
+  ctx.font="28px system-ui, sans-serif";
+  var rows=[];
+  lines.forEach(function(line){rows=rows.concat(wrap(ctx,line));});
+  var height=Math.max(630,160+rows.length*40+48);
+  canvas.width=1200;canvas.height=height;
+  ctx.fillStyle="#f6f4ef";ctx.fillRect(0,0,1200,height);
   ctx.fillStyle="#1c2433";ctx.font="700 42px system-ui, sans-serif";
   ctx.fillText(lang()==="vi"?"DNA kênh":"Channel DNA",64,90);
   ctx.font="28px system-ui, sans-serif";
   var y=160;
-  lines.forEach(function(line){
-    var words=line.split(" "),row="";
-    words.forEach(function(word){
-      var next=row?row+" "+word:word;
-      if(ctx.measureText(next).width>1070){ctx.fillText(row,64,y);y+=40;row=word;}
-      else row=next;
-    });
-    if(row){ctx.fillText(row,64,y);y+=48;}
-  });
+  rows.forEach(function(row){ctx.fillText(row,64,y);y+=40;});
   canvas.toBlob(function(blob){
     if(!blob)return;
     var a=document.createElement("a");
     a.href=URL.createObjectURL(blob);
     a.download="channel-dna.png";
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(a.href);
+    a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
   });
 }
 document.addEventListener("click",function(event){
   var target=event.target;
   if(!target||!target.closest)return;
-  if(target.closest("[data-dna-copy]"))copyText(summaryText());
+  var copy=target.closest("[data-dna-copy]");
+  if(copy)copyText(summaryText()).then(function(){markCopied(copy);});
   if(target.closest("[data-dna-download]"))download();
 });
 })();`;
 
 function dnaCard(r: Report, lang: "en" | "vi"): string {
-  const lines = channelDnaLines(r.teardown.channelDna ?? {}, lang);
+  const lines = channelDnaLines(r.teardown.channelDna ?? {}, lang, { estimate: lang === "vi" });
   if (lines.length === 0) return "";
   const vi = lang === "vi";
   const summary = shareSummary(r.teardown.channelDna ?? {}, lang);

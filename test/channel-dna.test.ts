@@ -161,9 +161,72 @@ test("share links encode the summary and the channel page", () => {
   const summary = shareSummary(channelDna(teardown), "en");
   assert.match(summary, /Views drop to note/);
   const html = renderHtml(buildReport(teardown), { markdown: renderMarkdown(teardown) });
-  assert.match(html, new RegExp(encodeURIComponent(summary).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  const inHtml = encodeURIComponent(summary).replace(/'/g, "&#39;").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  assert.match(html, new RegExp(inHtml));
   const lines = channelDnaLines(channelDna(teardown), "vi").join("\n");
   assert.match(lines, /Điểm nghẽn \/ tụt view cần lưu ý/);
+});
+
+test("a breakout ratio uses the report estimate label, and the HTML sheet still prints it once", () => {
+  const teardown = teardownChannel(established, { now: NOW });
+  const dna = channelDna(teardown);
+  assert.ok(dna.breakout?.ratio !== undefined);
+  const english = channelDnaLines(dna, "en").join("\n");
+  const vietnamese = channelDnaLines(dna, "vi").join("\n");
+  assert.match(english, /Our estimate, not YouTube's numbers\./);
+  assert.doesNotMatch(english, /Unbox estimate · not YouTube data/);
+  assert.match(vietnamese, /Ước tính của Unbox, không phải số của YouTube\./);
+
+  const markdown = renderMarkdown(teardown);
+  const dnaMarkdown = markdown.slice(markdown.indexOf("## Channel DNA"), markdown.indexOf("## Most viewed"));
+  assert.match(dnaMarkdown, /Our estimate, not YouTube's numbers\./);
+  assert.doesNotMatch(dnaMarkdown, /Unbox estimate · not YouTube data/);
+
+  const report = buildReport(teardown);
+  const html = renderHtml(report, { markdown });
+  const sheet = html.split('<div class="vi"')[0] ?? "";
+  const card = sheet.slice(sheet.indexOf('class="dna"'), sheet.indexOf("<h1>"));
+  assert.doesNotMatch(card, /Unbox estimate · not YouTube data/);
+  assert.match(sheet, /Our estimate, not YouTube's numbers\./);
+  assert.equal((sheet.match(/Our estimate, not YouTube's numbers\./g) ?? []).length, 1);
+  assert.match(shareSummary(dna, "en"), /Our estimate, not YouTube's numbers\./);
+
+  const chat = renderChatSummary({
+    report,
+    breakdown: {
+      channelId: "UCfictionalDnaBench000000",
+      order: [],
+      selected: 0,
+      readable: 0,
+      videos: [],
+      patternsTried: 0,
+      patternsShown: 0,
+      keep: [],
+      change: [],
+      notToCopy: [],
+      notMeasured: [],
+      longFormTitles: [],
+    },
+    ideas: { ideas: [] },
+    reportPath: "/tmp/unbox-fictional/report.html",
+    cardPath: "/tmp/unbox-fictional/report-card.png",
+  });
+  const dnaChat = chat.slice(chat.indexOf("## Channel DNA"), chat.indexOf("## Key figures"));
+  assert.match(dnaChat, /Our estimate, not YouTube's numbers\./);
+  assert.doesNotMatch(dnaChat, /Unbox estimate · not YouTube data/);
+});
+
+test("the DNA script falls back when the clipboard rejects, and the card image is not clipped", () => {
+  const html = renderHtml(buildReport(teardownChannel(established, { now: NOW })));
+  const script = html.slice(html.indexOf("<script>"), html.indexOf("</script>"));
+  assert.match(script, /writeText/);
+  assert.match(script, /\.catch\(/);
+  assert.match(script, /execCommand\("copy"\)/);
+  assert.match(script, /appendChild\(a\)/);
+  assert.match(script, /setTimeout/);
+  assert.match(script, /revokeObjectURL/);
+  assert.match(script, /canvas\.height\s*=/);
+  assert.doesNotMatch(script, /canvas\.height=630/);
 });
 
 test("the report script stays inline, and the extension frame can run it", () => {

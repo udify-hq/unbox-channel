@@ -21,7 +21,7 @@ Channel DNA copies numbers the teardown already computed. It adds no threshold, 
 
 The issue calls the first slot "Strongest title formula" and the Vietnamese "Công thức tiêu đề thắng". Printed English avoids the banned word "formula". English says "Strongest title pattern". Vietnamese says "Mẫu tiêu đề lặp lại nhiều nhất". The other issue labels stay: "Sweet-spot video length" / "Độ dài vàng", "Upload cadence" / "Nhịp đăng", and "Views drop to note" / "Điểm nghẽn / tụt view cần lưu ý".
 
-A ratio on the breakout video is an Unbox estimate. English prints `N.N× the usual level` and `Unbox estimate · not YouTube data`. Vietnamese prints `N.N× mức thường ngày` and `Ước tính của Unbox, không phải số của YouTube`. When the usual level was not measured, the slot names the most-viewed video and its views, with no ratio. An ultra channel (1 or 2 long-form videos) uses that most-viewed line.
+A ratio on the breakout video is an estimate. Markdown, the chat summary, and the copied summary print `N.N× the usual level` and `Our estimate, not YouTube's numbers.` The HTML sheet already prints that English sentence once, near the cards, so the visible English card prints the ratio and leaves the sentence to that one line. Vietnamese prints `N.N× mức thường ngày` and `Ước tính của Unbox, không phải số của YouTube`. When the usual level was not measured, the slot names the most-viewed video and its views, with no ratio. An ultra channel (1 or 2 long-form videos) uses that most-viewed line.
 
 A missing slot is left out. The card does not print "Not measured" for a slot. When every slot is missing, the card is omitted.
 
@@ -42,8 +42,8 @@ The report stays one self-contained file. Copy, download, and share make no netw
 
 The language toggle stays CSS radios. One inline script reads the checked language and acts on that language's card.
 
-- **Copy summary** copies the visible language's plain-text summary.
-- **Download card image** draws a 1200×630 PNG on a canvas with the system font and downloads it. No external font.
+- **Copy summary** copies the visible language's plain-text summary. If `navigator.clipboard.writeText` is missing or rejects, the script copies from a temporary textarea. The button briefly says Copied.
+- **Download card image** draws a PNG 1200 pixels wide, at least 630 pixels tall, and taller when the wrapped lines need it. The system font is used. No external font. The download link is placed in the page, and the object URL is revoked after the click.
 - **Share to X** opens `https://twitter.com/intent/tweet` with the summary as `text` and the channel page as `url`, both URL-encoded.
 - **Share to Facebook** opens `https://www.facebook.com/sharer/sharer.php` with the channel page as `u` and the summary as `quote`, both URL-encoded.
 - **Share to LinkedIn** opens `https://www.linkedin.com/sharing/share-offsite/` with the channel page as `url`, URL-encoded. LinkedIn's share intent takes a URL. The summary stays on the Copy button.
