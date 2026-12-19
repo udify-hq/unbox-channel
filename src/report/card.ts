@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { channelLabel } from "../channel-link.ts";
 import { REPORT } from "../config.ts";
 import type { Report } from "./build.ts";
 
@@ -30,7 +31,7 @@ export function buildCard(r: Report, opts: { angle?: string; showName?: boolean 
   const change = r.change.filter((l) => l.count).map((l) => `${l.text} · ${l.count![0]} of ${l.count![1]}`);
   const angle = opts.angle?.replace(/\s+/g, " ").trim();
   return {
-    title: opts.showName ? `What I learned from ${r.channel.title}` : "What I learned from a channel in my niche",
+    title: opts.showName ? `What I learned from ${channelLabel(r.channel)}` : "What I learned from a channel in my niche",
     keep: keep.slice(0, REPORT.maxLines),
     change: change.slice(0, REPORT.maxLines),
     ...(angle ? { angle: cut(angle, ANGLE_MAX) } : {}),

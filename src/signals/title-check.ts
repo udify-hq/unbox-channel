@@ -7,6 +7,7 @@
  * The function writes no direction.
  */
 
+import { channelLabel, channelMarkdown } from "../channel-link.ts";
 import { TITLE_CHECK } from "../config.ts";
 import { lcs, plainTokens, STOPWORDS, words } from "../text.ts";
 import type { ChannelSnapshot } from "../types.ts";
@@ -52,6 +53,8 @@ export interface TitleCheckMatchedTrait {
 
 export interface TitleCheckBreakdown {
   channelId: string;
+  channelTitle?: string;
+  channelHandle?: string;
   longFormTitles: { videoId: string; title: string }[];
   titleTraitsMoreCommon?: TitleCheckTrait[];
   titleTraitsNotMeasured?: string;
@@ -115,6 +118,19 @@ function notMeasuredTraits(channelId: string): string {
   return `Not measured: title traits more common among top videos are not in this breakdown (${channelId}).`;
 }
 
+/** Printed name. JSON keeps the channel id. An old breakdown with no name prints "this channel". */
+function shownChannel(breakdowns: readonly TitleCheckBreakdown[], channelId: string): string {
+  const found = breakdowns.find((item) => item.channelId === channelId);
+  if (!found || (!found.channelTitle && !found.channelHandle)) return "this channel";
+  return channelMarkdown({ id: found.channelId, title: found.channelTitle ?? "", handle: found.channelHandle });
+}
+
+function shownChannelText(breakdowns: readonly TitleCheckBreakdown[], channelId: string): string {
+  const found = breakdowns.find((item) => item.channelId === channelId);
+  if (!found || (!found.channelTitle && !found.channelHandle)) return "this channel";
+  return channelLabel({ id: found.channelId, title: found.channelTitle ?? "", handle: found.channelHandle });
+}
+
 function contentTokens(title: string): string[] {
   return plainTokens(title).filter((token) => !STOPWORDS.has(token));
 }
@@ -158,7 +174,7 @@ function nearest(draft: string, breakdowns: readonly TitleCheckBreakdown[]): Tit
 
 function snapshotOf(breakdown: TitleCheckBreakdown): ChannelSnapshot {
   return {
-    channel: { id: breakdown.channelId, title: breakdown.channelId },
+    channel: { id: breakdown.channelId, title: breakdown.channelTitle ?? "YouTube channel", ...(breakdown.channelHandle ? { handle: breakdown.channelHandle } : {}) },
     source: "file",
     videos: breakdown.longFormTitles.map((row) => ({ id: row.videoId, title: row.title })),
   };
@@ -304,13 +320,13 @@ function anyStoredTrait(breakdowns: readonly TitleCheckBreakdown[]): boolean {
   return breakdowns.some((breakdown) => Array.isArray(breakdown.titleTraitsMoreCommon) && breakdown.titleTraitsMoreCommon.length > 0);
 }
 
-function traitLine(trait: TitleCheckMatchedTrait): string {
-  return `${trait.label}: seen in ${trait.top[0]} of ${trait.top[1]} top videos vs ${trait.rest[0]} of ${trait.rest[1]} others · more common among top videos (provisional) (${trait.channelId})`;
+function traitLine(trait: TitleCheckMatchedTrait, breakdowns: readonly TitleCheckBreakdown[]): string {
+  return `${trait.label}: seen in ${trait.top[0]} of ${trait.top[1]} top videos vs ${trait.rest[0]} of ${trait.rest[1]} others · more common among top videos (provisional) (${shownChannelText(breakdowns, trait.channelId)})`;
 }
 
-function frameLine(frame: TitleCheckFrame): string {
+function frameLine(frame: TitleCheckFrame, breakdowns: readonly TitleCheckBreakdown[]): string {
   const evidence = frame.evidence.map((item) => `"${item.title}" (${item.videoId})`).join("; ");
-  return `Title frame "${frame.pattern}", the same frame once topic words are masked, seen in ${frame.seen} of ${frame.of} titles on ${frame.channelId}. Evidence: ${evidence}.`;
+  return `Title frame "${frame.pattern}", the same frame once topic words are masked, seen in ${frame.seen} of ${frame.of} titles on ${shownChannel(breakdowns, frame.channelId)}. Evidence: ${evidence}.`;
 }
 
 function pushBlock(lines: string[], text: string): void {
@@ -329,18 +345,21 @@ export function renderTitleCheck(result: TitleCheckResult, breakdowns: readonly 
       if (draft.nearDuplicate) {
         const hit = draft.nearDuplicate;
         const mark = hit.provisional ? " (provisional)" : "";
-        lines.push(`Similarity ${hit.percent}% to ${hit.videoId} on ${hit.channelId}. Threshold ${hit.threshold}%${mark}.`);
-        pushBlock(lines, `Evidence: "${hit.title}" (${hit.videoId}) on ${hit.channelId}.`);
+        lines.push(`Similarity ${hit.percent}% to ${hit.videoId} on ${shownChannel(breakdowns, hit.channelId)}. Threshold ${hit.threshold}%${mark}.`);
+        pushBlock(lines, `Evidence: "${hit.title}" (${hit.videoId}) on ${shownChannel(breakdowns, hit.channelId)}.`);
       }
-      for (const frame of draft.frames) pushBlock(lines, frameLine(frame));
+      for (const frame of draft.frames) pushBlock(lines, frameLine(frame, breakdowns));
       for (const phrase of draft.phrases) pushBlock(lines, `Phrase "${phrase.pattern}", seen in ${phrase.seen} of ${phrase.of} channels.`);
     }
     pushBlock(lines, "#### Follows a measured pattern");
     if (draft.traits.length > 0) {
       pushBlock(lines, ESTIMATE);
-      for (const trait of draft.traits) pushBlock(lines, traitLine(trait));
+      for (const trait of draft.traits) pushBlock(lines, traitLine(trait, breakdowns));
     }
-    for (const sentence of draft.traitsNotMeasured) pushBlock(lines, sentence);
+    for (const sentence of draft.traitsNotMeasured) {
+      const id = breakdowns.find((item) => sentence.includes(`(${item.channelId})`))?.channelId;
+      pushBlock(lines, id ? sentence.replace(`(${id})`, `(${shownChannelText(breakdowns, id)})`) : sentence);
+    }
     if (draft.traits.length === 0 && everyTraitListEmpty(breakdowns)) pushBlock(lines, NONE_MORE);
     else if (draft.traits.length === 0 && anyStoredTrait(breakdowns)) pushBlock(lines, NO_PATTERN);
     if (draft.overlap || draft.traits.length > 0) {

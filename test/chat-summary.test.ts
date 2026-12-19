@@ -178,7 +178,7 @@ test("the summary copies existing lines, caps each part, and stays quiet when a 
     reportPath: "/cache/reports/fictional.html",
     cardPath: "/cache/reports/fictional-card.png",
   });
-  const header = `Unbox channel breakdown · ${TITLE} · ${report.videos} long-form videos · read ${report.readDate}`;
+  const header = `Unbox channel breakdown · [${TITLE}](https://www.youtube.com/channel/${CHANNEL}) · ${report.videos} long-form videos · read ${report.readDate}`;
   const rows = quiet.split("\n");
   assert.equal(rows[0], header);
   assert.equal(rows[1], report.headline.text);
@@ -220,7 +220,7 @@ test("the summary copies existing lines, caps each part, and stays quiet when a 
     reportPath: "/cache/reports/fictional.html",
     cardPath: "/cache/reports/fictional-card.png",
   });
-  assert.equal(undated.split("\n")[0], `Unbox channel breakdown · ${TITLE} · ${report.videos} long-form videos`);
+  assert.equal(undated.split("\n")[0], `Unbox channel breakdown · [${TITLE}](https://www.youtube.com/channel/${CHANNEL}) · ${report.videos} long-form videos`);
 
   const kept = line({
     id: "keep-1",
@@ -580,7 +580,7 @@ test("--format chat prints the summary, writes the card, and a plain run does no
     assert.match(chat.stderr, /Read transcript 2 of 2\. About 0 transcript reads left\./);
     assert.match(chat.stderr, /# Channel teardown:/);
     assert.doesNotMatch(chat.stdout, /# Channel teardown:|Read transcript|Read preview frames|Selected for a breakdown|Transcript patterns count|## Your channel/);
-    assert.ok(chat.stdout.startsWith(`Unbox channel breakdown · ${TITLE} · `));
+    assert.ok(chat.stdout.startsWith(`Unbox channel breakdown · [${TITLE}](https://www.youtube.com/channel/${CHANNEL}) · `));
     assert.match(chat.stdout, /Titles talk to the viewer as "you" \(2 of 2\)/);
     assert.doesNotMatch(chat.stdout, /recurrence high \(provisional\)/);
     assert.ok(chat.stdout.includes("No playbook line."));
@@ -615,7 +615,7 @@ test("--format chat prints the summary, writes the card, and a plain run does no
     const html = readFileSync(reportPath, "utf8");
     assert.match(html, /lang="vi"/);
     assert.match(html, /Mổ xẻ kênh/);
-    assert.match(html, /Unbox channel breakdown · Fictional Lantern Bench/);
+    assert.match(html, /Unbox channel breakdown · <a href="https:\/\/www\.youtube\.com\/channel\/UCfictional0000000000000" target="_blank" rel="noopener noreferrer">Fictional Lantern Bench<\/a>/);
     assert.doesNotMatch(html, /unbox-channel diff|unbox-channel breakdown --mine/);
     const breakdownPath = chat.stderr.match(/Breakdown: (.+)/)?.[1];
     assert.ok(breakdownPath);
@@ -628,7 +628,7 @@ test("--format chat prints the summary, writes the card, and a plain run does no
 
     const named = await runCli(["breakdown", "--from", file, "--format", "chat", "--no-open"], { ...base, ...silent, openReport: () => opened.push("named") });
     assert.equal(named.status, 0, named.stderr);
-    assert.ok(named.stdout.startsWith(`Unbox channel breakdown · ${TITLE} · `));
+    assert.ok(named.stdout.startsWith(`Unbox channel breakdown · [${TITLE}](https://www.youtube.com/channel/${CHANNEL}) · `));
     assert.equal(opened.includes("named"), false);
     assert.equal(readdirSync(join(dir, "reports")).filter((name) => name.endsWith("-card.png")).length, 1);
   });
@@ -683,7 +683,7 @@ test("break_down_channel returns the summary and the card image, and teardown_ch
       const text = result.content.find((block) => block.type === "text");
       const image = result.content.find((block) => block.type === "image");
       assert.ok(text && text.type === "text");
-      assert.ok(text.text.startsWith(`Unbox channel breakdown · ${TITLE} · `));
+      assert.ok(text.text.startsWith(`Unbox channel breakdown · [${TITLE}](https://www.youtube.com/channel/${CHANNEL}) · `));
       assert.match(text.text, /^Report: /m);
       assert.match(text.text, /^Card: /m);
       assert.doesNotMatch(text.text, /"keep":|Read transcript|Read preview frames/);

@@ -87,7 +87,7 @@ test("a title trait that passes on two channels is a column per channel with a s
 
   const md = renderChannelsMarkdown(side);
   assert.match(md, /^# Channels side by side\n/);
-  assert.match(md, /\| Pattern \| North Pier \(fictional\) \| South Pier \(fictional\) \|/);
+  assert.match(md, /\| Pattern \| \[North Pier \(fictional\)\]\(https:\/\/www\.youtube\.com\/channel\/UCfictionalNorthPier0001\) \| \[South Pier \(fictional\)\]\(https:\/\/www\.youtube\.com\/channel\/UCfictionalSouthPier0001\) \|/);
   assert.match(md, /\| Question \| 4 of 4 \| 2 of 4 \|/);
   assert.match(md, /\| seen in 2 of 2 channels \| \| \|/);
   const sideBySide = md.split(/^# Channel teardown:/m)[0] ?? "";
@@ -123,7 +123,8 @@ test("a channel where the part is not measured does not count, and one channel s
 
   const twin = tear({ ...north, channel: { id: "UCfictionalNorthPier0002", title: north.channel.title } });
   const sameName = renderChannelsMarkdown(compareChannels([a, twin]));
-  assert.match(sameName, /\| North Pier \(fictional\) \(UCfictionalNorthPier0001\) \| North Pier \(fictional\) \(UCfictionalNorthPier0002\) \|/);
+  assert.match(sameName, /\| \[North Pier \(fictional\)\]\(https:\/\/www\.youtube\.com\/channel\/UCfictionalNorthPier0001\) \| \[North Pier \(fictional\)\]\(https:\/\/www\.youtube\.com\/channel\/UCfictionalNorthPier0002\) \|/);
+  assert.equal(sameName.replaceAll(/https:\/\/www\.youtube\.com\/channel\/UC[\w-]+/g, "").includes("UCfictionalNorthPier0001"), false);
 
   const quiet = compareChannels([a, c]);
   assert.deepEqual(quiet.patterns, []);
@@ -195,8 +196,8 @@ test("the CLI prints Markdown and JSON for two fictional snapshots and refuses m
   assert.match(md.stdout, /^# Channels side by side\n/);
   assert.match(md.stdout, /\| Pattern \| /);
   assert.match(md.stdout, /\| seen in \d+ of 2 channels \|/);
-  assert.match(md.stdout, /# Channel teardown: Volt Bench Repairs \(fictional\)/);
-  assert.match(md.stdout, /# Channel teardown: Quiet Orchard Radio \(fictional\)/);
+  assert.match(md.stdout, /# Channel teardown: \[Volt Bench Repairs \(fictional\)\]\(https:\/\/www\.youtube\.com\/channel\/UCfictionalVoltBench00000\)/);
+  assert.match(md.stdout, /# Channel teardown: \[Quiet Orchard Radio \(fictional\)\]\(https:\/\/www\.youtube\.com\/channel\/UCfictionalQuietOrchard00\)/);
   assert.equal(md.stderr.match(/Report: /g)?.length, 2);
 
   const json = run([...args, "--json"]);
@@ -287,8 +288,9 @@ test("the CLI rejects the same channel given twice and still compares channels t
   const compared = runIn(["channel", "--from", left, "--from", right]);
   assert.equal(compared.status, 0, compared.stderr);
   assert.match(compared.stdout, /^# Channels side by side\n/);
-  assert.match(compared.stdout, new RegExp(`Pier Radio \\(fictional\\) \\(${northPier.channel.id}\\)`));
-  assert.match(compared.stdout, new RegExp(`Pier Radio \\(fictional\\) \\(${southPier.channel.id}\\)`));
+  assert.match(compared.stdout, new RegExp(`\\[Pier Radio \\(fictional\\)\\]\\(https://www\\.youtube\\.com/channel/${northPier.channel.id}\\)`));
+  assert.match(compared.stdout, new RegExp(`\\[Pier Radio \\(fictional\\)\\]\\(https://www\\.youtube\\.com/channel/${southPier.channel.id}\\)`));
+  assert.equal(compared.stdout.replaceAll(/https:\/\/www\.youtube\.com\/channel\/UC[\w-]+/g, "").includes(northPier.channel.id), false);
   assert.match(compared.stdout, /\| seen in \d+ of 2 channels \|/);
 });
 

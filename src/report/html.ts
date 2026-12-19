@@ -3,6 +3,7 @@ import { ratioShown } from "../stats.ts";
 import { catchphraseMoreNote, catchphraseMoreNoteVi, type BreakdownResult } from "../signals/breakdown.ts";
 import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { previewMissingLineVi } from "../signals/visual-style.ts";
+import { channelLabel, channelPageUrl } from "../channel-link.ts";
 import { longFormCountLine, longFormCountLineVi, sourceReadLineVi, viewsDropNote, type ChannelTeardown, type VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
 import { watchUrl, type Figure, type Report, type ReportLine } from "./build.ts";
@@ -44,6 +45,8 @@ const ESTIMATE = "Our estimate, not YouTube's numbers.";
 const ESTIMATE_VI = "Ước tính của Unbox, không phải số của YouTube.";
 
 const link = (href: string, text: string) => `<a href="${esc(href)}" rel="noopener noreferrer">${text}</a>`;
+const channelAnchor = (channel: ChannelTeardown["channel"]) =>
+  `<a href="${esc(channelPageUrl(channel))}" target="_blank" rel="noopener noreferrer">${esc(channelLabel(channel))}</a>`;
 
 /** Same clock as src/teardown.ts, so a duration prints the same digits. */
 const clock = (s: number) => {
@@ -256,7 +259,7 @@ function evidenceVi(t: ChannelTeardown, markdown?: string): string {
   const med = t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "chưa đo được";
   const drop = viewsDropNote(t);
   const out = [
-    `<h3>Mổ xẻ kênh: ${esc(t.channel.title)}</h3>`,
+    `<h3>Mổ xẻ kênh: ${channelAnchor(t.channel)}</h3>`,
     fewVideoMode(t) && t.excluded.shorts > 0
       ? `<p>${esc(sourceReadLineVi(t.source))} ${esc(longFormCountLineVi(t.videos, t.excluded.shorts, true))}.</p>`
       : `<p>${esc(sourceReadLineVi(t.source))} Số video dài: ${t.videos} (để ngoài: ${shorts(t.excluded.shorts)}).</p>`,
@@ -611,8 +614,8 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
     ? longFormCountLineVi(r.videos, r.teardown.excluded.shorts, few)
     : longFormCountLine(r.videos, r.teardown.excluded.shorts, few);
   const meta = vi
-    ? `Unbox · mổ xẻ kênh · ${esc(r.channel.title)} · ${esc(count)}${r.readDate ? ` · đọc ${esc(r.readDate)}` : ""}`
-    : `Unbox channel breakdown · ${esc(r.channel.title)} · ${esc(count)}${r.readDate ? ` · read ${esc(r.readDate)}` : ""}`;
+    ? `Unbox · mổ xẻ kênh · ${channelAnchor(r.channel)} · ${esc(count)}${r.readDate ? ` · đọc ${esc(r.readDate)}` : ""}`
+    : `Unbox channel breakdown · ${channelAnchor(r.channel)} · ${esc(count)}${r.readDate ? ` · read ${esc(r.readDate)}` : ""}`;
   const quoteById = new Map((opts.nextVideoIdeas?.breakdown.keep ?? []).map((item) => [item.id, item.quotes]));
   const keepBody = r.keep.length ? r.keep.map((l) => line(l, "keep", lang, r.teardown, quoteById.get(l.id) ?? [])).join("") : `<p class="empty">${vi ? EMPTY_VI.keep : "No clear pattern among top videos yet."}</p>`;
   const playbook = playbookLines(r, opts.nextVideoIdeas?.breakdown);
@@ -730,7 +733,7 @@ export function renderHtml(r: Report, opts: { markdown?: string; lang?: "en" | "
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="Unbox ${esc(VERSION)}">
-<title>Unbox · ${esc(r.channel.title)}</title>
+<title>Unbox · ${esc(channelLabel(r.channel))}</title>
 <style>${CSS}</style>
 </head>
 <body>

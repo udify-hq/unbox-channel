@@ -10,6 +10,7 @@ import { topVsRest, topVsRestLines, type TopVsRest } from "./signals/top-vs-rest
 import { notMeasuredUsualLevel, usualLevel, type RatioLine, type UsualLevel } from "./signals/usual-level.ts";
 import { usableFileTranscript } from "./ingest/transcripts.ts";
 import { median, ratioShown } from "./stats.ts";
+import { channelMarkdown } from "./channel-link.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
 
 /**
@@ -30,7 +31,7 @@ export interface VideoLine {
 }
 
 export interface ChannelTeardown {
-  channel: { id: string; title: string };
+  channel: { id: string; title: string; handle?: string; url?: string };
   source: string;
   /** Long-form videos counted. */
   videos: number;
@@ -180,7 +181,12 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
   const looked = long.filter((v) => v.transcript !== undefined || v.transcriptSegments !== undefined || v.transcriptSource !== undefined || v.transcriptStatus !== undefined);
   const transcriptsRead = looked.length === 0 ? undefined : { read: looked.filter((v) => usableFileTranscript(v) !== undefined).length, of: looked.length };
   return {
-    channel: { id: snapshot.channel.id, title: snapshot.channel.title },
+    channel: {
+      id: snapshot.channel.id,
+      title: snapshot.channel.title,
+      ...(snapshot.channel.handle ? { handle: snapshot.channel.handle } : {}),
+      ...(snapshot.channel.url ? { url: snapshot.channel.url } : {}),
+    },
     source: snapshot.source,
     videos: long.length,
     excluded: { shorts: shorts.length, unknownLength },
@@ -343,7 +349,7 @@ export function sourceReadLineVi(source: string): string {
 export function renderMarkdown(t: ChannelTeardown): string {
   const drop = viewsDropNote(t);
   const out = [
-    `# Channel teardown: ${t.channel.title}`,
+    `# Channel teardown: ${channelMarkdown(t.channel)}`,
     "",
     fewVideoMode(t) && t.excluded.shorts > 0
       ? `${sourceReadLine(t.source)} ${longFormCountLine(t.videos, t.excluded.shorts, true)}.`

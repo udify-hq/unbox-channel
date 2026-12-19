@@ -391,7 +391,7 @@ test("an in-process client gets the same text as the CLI, and break_down_channel
     const brokenText = toolText(broken);
     assert.equal(brokenText.isError, false);
     assert.equal(withoutCache(brokenText.text, serverCache), withoutCache(brokenCli.stdout, cliCacheDir));
-    assert.ok(brokenText.text.startsWith(`Unbox channel breakdown · ${title} · `));
+    assert.ok(brokenText.text.startsWith(`Unbox channel breakdown · [${title}](https://www.youtube.com/channel/${channelId}) · `));
     assert.match(brokenText.text, /^Report: /m);
     assert.match(brokenText.text, /^Card: /m);
     assert.doesNotMatch(brokenText.text, /"keep":/);

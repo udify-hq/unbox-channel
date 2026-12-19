@@ -8,6 +8,7 @@
 import { BREAKDOWN_LINES, SHORTS_MAX_SECONDS, TITLE_FRAMES } from "../config.ts";
 import { cleanTranscriptSegments, cleanTranscriptText, isUsableSegments, isUsableTranscriptText, usableFileTranscript } from "../ingest/transcripts.ts";
 import { median, quantile, uploadGapsDays } from "../stats.ts";
+import { channelMarkdown } from "../channel-link.ts";
 import type { ChannelSnapshot, TranscriptSegment } from "../types.ts";
 import type { BreakdownLine, BreakdownResult, BreakdownVideoInput, RecurrenceLevel } from "./breakdown.ts";
 import { selectBreakdown } from "./breakdown-selection.ts";
@@ -58,6 +59,8 @@ export interface MineRow {
 export interface MineComparison {
   channelId: string;
   title: string;
+  handle?: string;
+  url?: string;
   notMeasured?: string;
   rows: MineRow[];
 }
@@ -462,7 +465,12 @@ function quietRow(id: string, signal: MineSignal, text: string, sentence: string
 /** The same snapshots, breakdown and input produce the same JSON. */
 export function compareMine(reference: ChannelSnapshot, mine: ChannelSnapshot, breakdown: BreakdownResult, input: MineInput): MineComparison {
   const counts = countsOf(mine);
-  const head = { channelId: mine.channel.id, title: mine.channel.title };
+  const head = {
+    channelId: mine.channel.id,
+    title: mine.channel.title,
+    ...(mine.channel.handle ? { handle: mine.channel.handle } : {}),
+    ...(mine.channel.url ? { url: mine.channel.url } : {}),
+  };
   if (counts.longForm < LONG_FORM_NEEDED) return { ...head, notMeasured: belowSentence(counts), rows: [] };
   const windows = transcriptWindows(reference, mine, input);
   return {
@@ -491,7 +499,7 @@ export function renderMine(result: MineComparison): string {
     lines.push(result.notMeasured ?? "", "");
     return lines.join("\n");
   }
-  lines.push(FIXED, "", `${result.title} (${result.channelId}).`, "");
+  lines.push(FIXED, "", `${channelMarkdown({ id: result.channelId, title: result.title, handle: result.handle, url: result.url })}.`, "");
   const handle = result.rows.find((item) => item.id === "mine:name")?.notMeasured;
   if (handle) lines.push(handle, "");
   lines.push("| Row | Reference range | Your channel |", "| --- | --- | --- |");

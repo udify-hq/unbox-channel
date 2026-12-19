@@ -1,6 +1,7 @@
 // Copied from unslop-channel@53cd10c (src/ingest/files.ts). Changes for Unbox are listed in NOTICE.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";
+import { channelHandle } from "../channel-link.ts";
 import type { ChannelSnapshot, TranscriptSegment } from "../types.ts";
 
 /** Strip cue numbers, timestamps and tags from .srt / .vtt captions. */
@@ -79,7 +80,9 @@ export function loadSnapshot(path: string): ChannelSnapshot {
   }
   if (!data.channel?.title || !Array.isArray(data.videos)) throw new Error(`${path} is not a channel snapshot: it needs "channel.title" and a "videos" array.`);
   for (const v of data.videos) if (!v.id || typeof v.title !== "string") throw new Error(`${path}: every video needs an "id" and a "title".`);
-  return { channel: { ...data.channel, id: data.channel.id ?? "local", title: data.channel.title }, source: data.source ?? "file", fetchedAt: data.fetchedAt, ...(Array.isArray(data.notes) ? { notes: data.notes.map(String) } : {}), videos: data.videos };
+  const channel = { ...data.channel, id: data.channel.id ?? "local", title: data.channel.title };
+  const handle = channelHandle(channel);
+  return { channel: { ...channel, ...(handle ? { handle } : {}) }, source: data.source ?? "file", fetchedAt: data.fetchedAt, ...(Array.isArray(data.notes) ? { notes: data.notes.map(String) } : {}), videos: data.videos };
 }
 
 /**
