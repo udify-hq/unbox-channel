@@ -128,7 +128,7 @@ test("test 7: agent labels are marked judgment; without labels a Not measured li
   assert.equal(buildReport(t).notMeasured.some((x) => x.code === "needs-agent"), false);
 
   const plain = teardownChannel(textChannel, { now: NOW });
-  assert.match(renderMarkdown(plain), /What thumbnails show: Not measured, needs an agent to label them\./);
+  assert.match(renderMarkdown(plain), /What the thumbnails show was not labelled\./);
   assert.ok(buildReport(plain).notMeasured.some((x) => x.code === "needs-agent"));
 });
 

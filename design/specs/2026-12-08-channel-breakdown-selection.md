@@ -131,7 +131,9 @@ One further line, and only one of these:
 - The window was applied and that group is empty: the `windowNote` sentence. It is not the "by public view count" line.
 - `windowNotMeasured` is set: that sentence. It is not the "by public view count" line. The newest group is still listed under its own heading.
 
-`Transcript sources, in this order, and only after this list is printed: a file you provide; this machine's cache from the last 7 days; a public caption track; the transcript panel in Chrome.`
+`Transcripts are read in this order, and only after this list is printed: a file you provide, this machine's cache from the last 7 days, a public caption track, then the transcript panel in Chrome.`
+
+Amended 2026-12-19 (#203): when the selected most-viewed and newest groups match the teardown tables, in the same order, the command prints positions and video ids only. The full titled rows print when those groups differ. Positions stay usable for `--drop`.
 
 No banned words (CONTRIBUTING rule 3). No prediction of views or revenue. No recurrence level. No provisional mark. The 5 and the 5 are the counts R2 states, not a threshold waiting on calibration. The window length, once decision 3 is made, is the definition of the filter, printed by `explain`, not a provisional label.
 

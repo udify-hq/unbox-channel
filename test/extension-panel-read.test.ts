@@ -195,8 +195,8 @@ describe("extension panel reads", { concurrency: 1 }, () => {
       tabs,
     });
     assert.equal(run.status, 0, run.stderr);
-    assert.match(run.stdout, /Source: public-pages/);
-    assert.equal(/Source: rss/.test(run.stdout), false);
+    assert.match(run.stdout, /Read from public YouTube pages\./);
+    assert.equal(/Read from the public upload feed\./.test(run.stdout), false);
     assert.ok(urls.some((url) => url.includes("/watch?v=vid0000000")));
     assert.ok(urls.some((url) => url.includes("/youtubei/v1/next")));
     assert.ok(urls.some((url) => url.includes("/youtubei/v1/browse") || url.includes("/youtubei/v1/next")));

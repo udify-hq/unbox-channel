@@ -46,7 +46,7 @@ Every trait is relative to the channel itself where a fixed number would mean li
 
 A video with no thumbnail measurement answers "unknown" for all of these.
 
-**Agent labels (judgment).** What a thumbnail shows is labelled by the agent from a fixed list: `face`, `product-or-object`, `before-after-split`, `map`, `arrow-or-circle`, `text-only`, `other`. Labels arrive as input (`--thumbnail-labels <file.json>` or the MCP tool argument), a map from video id to labels; code counts them and sends each as a trait `thumb-label:<label>`, marked `judgment` in every line. How the agent sees the thumbnail is the skill's and MCP server's business (#15, #16); the image is never written by Unbox. Without labels, those traits are absent and the report says "What thumbnails show: Not measured, needs an agent to label them" with the unlock "run it from Claude Code or another agent with the Unbox skill".
+**Agent labels (judgment).** What a thumbnail shows is labelled by the agent from a fixed list: `face`, `product-or-object`, `before-after-split`, `map`, `arrow-or-circle`, `text-only`, `other`. Labels arrive as input (`--thumbnail-labels <file.json>` or the MCP tool argument), a map from video id to labels; code counts them and sends each as a trait `thumb-label:<label>`, marked `judgment` in every line. How the agent sees the thumbnail is the skill's and MCP server's business (#15, #16); the image is never written by Unbox. Without labels, those traits are absent and the report says "What the thumbnails show was not labelled" with the unlock "run it from Claude Code or another agent with the Unbox skill". Amended 2026-12-19 (#203).
 
 ## Minimums (section 9)
 

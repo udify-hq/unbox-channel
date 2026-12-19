@@ -277,7 +277,7 @@ Reasons that `build.ts` writes next to those codes, with the same numbers:
 | fewer than {p}% of long-form videos have an exact date ({a} of {b}) | chưa tới {p}% video dài có ngày chính xác ({a} trên {b}) |
 | {n} videos under {days} days old or of unknown age are not compared yet | {n} video chưa đủ {days} ngày, hoặc chưa rõ tuổi, nên chưa được so |
 | titles are not in English, so questions, "you" and capitalized words are not measured | tiêu đề không phải tiếng Anh, nên câu hỏi, chữ "you" và chữ viết hoa chưa được đo |
-| needs an agent to label them | cần một agent để gắn nhãn |
+| the thumbnails were not labelled | thumbnail chưa được gắn nhãn |
 | the {ratio}× outperformer threshold and the inflection rule are provisional | ngưỡng outperformer {ratio}× và quy tắc điểm chuyển đang provisional |
 
 A reason that arrives from the teardown with only the `Not measured:` prefix removed is still Unbox wording. The Vietnamese line for that code uses the count already on the teardown, not a fresh translation of whatever sentence the signal happens to return. The wording test lists each code the fictional fixtures emit.
@@ -403,8 +403,8 @@ What stays unchanged in every section, and why: video titles and topic keywords 
 | Thumbnails measured: {a} of {b}. Largest family: {c} of {d} thumbnails. Large text (estimated): {e} of {d}. | Thumbnail đã đo: {a} trên {b}. Nhóm lớn nhất: {c} trên {d} thumbnail. Chữ lớn (ước tính): {e} trên {d}. |
 | Largest family: none | Nhóm lớn nhất: không có |
 | Family {id} (same layout by perceptual hash): {a} of {b}. Evidence: {titles} | Nhóm {id} (cùng bố cục, perceptual hash): {a} trên {b}. Bằng chứng: {titles} |
-| What thumbnails show: Not measured, needs an agent to label them. | Thumbnail cho thấy gì: Not measured, cần một agent để gắn nhãn. |
-| {n} thumbnail traits sent to the top-vs-rest comparison. | {n} dạng thumbnail được đưa vào phần so video đứng đầu với phần còn lại. |
+| What the thumbnails show was not labelled. | Chưa gắn nhãn cho thumbnail. |
+| {n} thumbnail measures were compared between top videos and the rest. | {n} số đo thumbnail được so giữa video đứng đầu và phần còn lại. |
 | Top videos vs the rest | Video đứng đầu so với phần còn lại |
 | Top videos: {outperformer label}. Correlation, not cause. Unbox estimate · not YouTube data. | Video đứng đầu: {outperformer label}. Tương quan, không phải nguyên nhân. Unbox estimate · not YouTube data. |
 | {label}: {a} of {b} top videos vs {c} of {d} others · more common among top videos (provisional) | {label}: {a} trên {b} video đứng đầu, so với {c} trên {d} video còn lại · hay gặp hơn ở các video đứng đầu (provisional) |

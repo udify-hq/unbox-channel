@@ -131,7 +131,7 @@ test("quiet, with no caller payload", async () => {
       assert.equal(parsed.notToCopy.some((item) => item.id.startsWith("signature-")), false);
       assert.equal((parsed.nextVideoIdeas?.ideas ?? []).some((item) => item.kind === "hook"), false);
       for (const line of linesOf(parsed)) assert.deepEqual(line.quotes, []);
-      assert.ok(parsed.notMeasured.some((sentence) => sentence.includes("No signature labels were supplied")));
+      assert.ok(parsed.notMeasured.some((sentence) => sentence.includes("Characters, mascots, art style, logo and palette were not labelled")));
     }
   });
 });
@@ -191,7 +191,7 @@ test("the payload reaches the breakdown result", async () => {
     for (const line of linesOf(parsed)) assert.deepEqual(line.quotes, []);
     assert.equal(run.stdout.includes(transcriptOf(idOf(1))), false);
     assert.equal(Object.hasOwn(parsed, "labels"), false);
-    assert.equal(parsed.notMeasured.some((sentence) => sentence.includes("No signature labels were supplied")), false);
+    assert.equal(parsed.notMeasured.some((sentence) => sentence.includes("Characters, mascots, art style, logo and palette were not labelled")), false);
     const savedPath = join(dir, "breakdowns", `${CHANNEL}.json`);
     assert.equal(existsSync(savedPath), true);
     assert.equal(readFileSync(savedPath, "utf8"), run.stdout);
@@ -221,7 +221,7 @@ test("below the existing floors, and a smuggled window", async () => {
     assert.equal(oneRun.status, 0, oneRun.stderr);
     const oneParsed = JSON.parse(oneRun.stdout) as BreakdownResult;
     assert.equal(oneParsed.notToCopy.some((item) => item.id.startsWith("signature-")), false);
-    assert.equal(oneParsed.notMeasured.some((sentence) => sentence.includes("No signature labels were supplied")), false);
+    assert.equal(oneParsed.notMeasured.some((sentence) => sentence.includes("Characters, mascots, art style, logo and palette were not labelled")), false);
 
     const partial = join(dir, "partial.json");
     writeFileSync(partial, JSON.stringify(snapshot(false)));

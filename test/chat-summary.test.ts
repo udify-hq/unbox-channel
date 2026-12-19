@@ -517,7 +517,7 @@ test("--format is rejected before a read, and --confirm prints no summary", asyn
     assert.equal(confirmed.status, 0, confirmed.stderr);
     assert.match(confirmed.stdout, /# Channel teardown:/);
     assert.match(confirmed.stdout, /Selected for a breakdown/);
-    assert.match(confirmed.stdout, /Transcript sources, in this order/);
+    assert.match(confirmed.stdout, /Transcripts are read in this order/);
     assert.match(confirmed.stderr, /Paused before reading transcripts\. Run the same command without --confirm to read them\./);
     assert.equal(confirmed.stdout.includes("Unbox channel breakdown ·"), false);
     assert.equal(confirmed.stdout.includes("Card:"), false);
@@ -573,7 +573,7 @@ test("--format chat prints the summary, writes the card, and a plain run does no
     });
     assert.equal(chat.status, 0, chat.stderr);
     assert.match(atRead, /Selected for a breakdown/);
-    assert.match(atRead, /Transcript sources, in this order/);
+    assert.match(atRead, /Transcripts are read in this order/);
     assert.doesNotMatch(atRead, /Read transcript/);
     assert.ok(atRead.indexOf("Selected for a breakdown") < chat.stderr.indexOf("Read transcript 1 of"));
     assert.match(chat.stderr, /Read transcript 1 of 2\. About 1 transcript reads left\./);

@@ -104,7 +104,7 @@ The sentence does not say the reference channel is eligible, in violation, or sa
 
 `patternsTried` counts keep rows only. The title trait `you` is one tried row whenever `selection.order` has at least one video. Each keep-flag name is one tried row when at least one selected video carries that name. A name on no video is not tried. A tried row below half is in `patternsTried` and not in `patternsShown`. Change rows and what-not-to-copy rows are outside this count. A script-skeleton row with no `beatOrder` value is not in `patternsTried`.
 
-When no keep line is shown: `No clear pattern.` The tried count is still printed: `Patterns tried: T. Shown: S.`
+When no keep line is shown: `No clear pattern.` The tried count is still printed: `Looked for T patterns. Showed S.` Amended 2026-12-19 (#203).
 
 ## Change to stand apart
 
@@ -163,7 +163,7 @@ Series names, name and handle, and signature visuals that were not labelled:
 
 `Not measured: series names. A named phrase is not defined.`
 
-`Not measured: channel name and handle. This command does not take --mine.`
+`Channel name and handle are not compared in this read.` Amended 2026-12-19 (#203).
 
 `Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied, and this breakdown does not read preview frames.`
 

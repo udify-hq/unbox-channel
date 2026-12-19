@@ -57,7 +57,7 @@ test("first upload is the oldest long-form video, and a missing date there is no
   assert.ok(t.limits.includes(t.cadence.firstUploadNotMeasured!));
   assert.ok(!t.limits.some((l) => /earliest of those/.test(l)));
   const md = renderMarkdown(t);
-  assert.match(md, /^# Channel teardown: Fictional\n\nSource: file\. Long-form videos counted: 3 \(left out: 0 Shorts\)\.\nMedian length: /);
+  assert.match(md, /^# Channel teardown: Fictional\n\nRead from a saved file\. Long-form videos counted: 3 \(left out: 0 Shorts\)\.\nMedian length: /);
   assert.doesNotMatch(md, /Earliest dated upload/);
   assert.doesNotMatch(md, /First upload: 2026-11-29/);
   assert.match(md, /First upload: Not measured: the oldest long-form video has no exact date \(2 of 3 long-form videos have one\)\./);
@@ -70,7 +70,7 @@ test("an empty channel is reported as not measured, and the reader's notes are k
   assert.equal(t.firstUpload, undefined);
   assert.deepEqual(t.limits, ["No long-form videos were found.", "The upload history could not be read."]);
   const md = renderMarkdown(t);
-  assert.match(md, /^# Channel teardown: Fictional\n\nSource: file\. Long-form videos counted: 0 \(left out: 0 Shorts\)\.\nMedian length: Not measured\.\n/);
+  assert.match(md, /^# Channel teardown: Fictional\n\nRead from a saved file\. Long-form videos counted: 0 \(left out: 0 Shorts\)\.\nMedian length: Not measured\.\n/);
   assert.doesNotMatch(md.slice(0, md.indexOf("## ")), /First upload|Earliest dated upload/);
   assert.match(md, /First upload: Not measured: no long-form videos\./);
   assert.match(md, /Channel age: not measured, for the same reason\./);

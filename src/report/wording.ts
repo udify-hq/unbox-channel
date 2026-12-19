@@ -249,7 +249,7 @@ const strippedUsual = (t: ChannelTeardown) => (t.usualLevel.notMeasured ?? "").r
 /** The Not measured reason under a part, using counts already stored. No digit is read out of the English sentence. */
 export function reasonVi(part: string, code: NotMeasuredCode, t: ChannelTeardown): string {
   if (code === "not-english") return 'tiêu đề không phải tiếng Anh, nên câu hỏi, chữ "you" và chữ viết hoa chưa được đo';
-  if (code === "needs-agent") return "cần một agent để gắn nhãn";
+  if (code === "needs-agent") return "thumbnail chưa được gắn nhãn";
   if (code === "calibration") return 'mốc "gấp 3 lần" có thể được tinh chỉnh sau';
   if (code === "few-dated") return cadenceMissingVi(t);
   if (code === "too-recent") return `${t.usualLevel.excluded.tooRecentOrAgeUnknown} video chưa đủ ${USUAL_LEVEL.minAgeDays} ngày, hoặc chưa rõ tuổi, nên chưa được so`;

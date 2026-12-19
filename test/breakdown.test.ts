@@ -189,15 +189,15 @@ test("quiet: ten readable videos and no shared pattern", () => {
   assert.match(markdown, /Transcript patterns count readable videos: 10 of 10\./);
   assert.match(markdown, /A shared system is the part worth learning when most of the content differs/);
   assert.match(markdown, /No clear pattern\./);
-  assert.match(markdown, /Patterns tried: 1\. Shown: 0\./);
+  assert.match(markdown, /Looked for 1 pattern\. Showed 0\./);
   assert.match(markdown, /## Channel playbook/);
   assert.match(markdown, /No playbook line\./);
   assert.match(markdown, /## Channel playbook/);
   assert.match(markdown, /No signature element found\./);
   assert.match(markdown, /Not measured: a trend shared by many channels\. This breakdown is one channel\./);
   assert.doesNotMatch(markdown, /A named phrase is not defined/);
-  assert.match(markdown, /Not measured: channel name and handle\. This command does not take --mine\./);
-  assert.match(markdown, /Not measured: characters, mascots, art style, logo and palette\. No signature labels were supplied\. Visual style does not label them\./);
+  assert.match(markdown, /Channel name and handle are not compared in this read\./);
+  assert.match(markdown, /Characters, mascots, art style, logo and palette were not labelled\./);
   assert.doesNotMatch(markdown, /recurrence/);
   assert.doesNotMatch(markdown, /Unbox estimate/);
   assert.doesNotMatch(markdown, BANNED);
@@ -603,7 +603,7 @@ test("a caller string that repeats a five-token window is dropped", () => {
   assert.equal(result.patternsTried, 1);
   const reading = findId(result, "reads-out");
   assert.equal(reading?.seen, 6);
-  assert.equal(result.notMeasured.includes("Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them."), false);
+  assert.equal(result.notMeasured.includes("Characters, mascots, art style, logo and palette were not labelled."), false);
   const catchphrase = findId(result, "catchphrase-1");
   assert.ok(catchphrase);
   assert.equal(catchphrase.text.includes(`"${PHRASE}"`), true);
@@ -824,13 +824,13 @@ test("the channel name and unlabelled signature visuals are not measured, and a 
   const ids = videos.map((item) => item.id);
   const bare = run(videos, { videos: readableOf(ids) });
   assert.equal(bare.notMeasured.some((sentence) => sentence.includes("A named phrase is not defined")), false);
-  assert.ok(bare.notMeasured.includes("Not measured: channel name and handle. This command does not take --mine."));
-  assert.ok(bare.notMeasured.includes("Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them."));
+  assert.ok(bare.notMeasured.includes("Channel name and handle are not compared in this read."));
+  assert.ok(bare.notMeasured.includes("Characters, mascots, art style, logo and palette were not labelled."));
   assert.equal(bare.notToCopy.some((line) => line.id.startsWith("signature-")), false);
 
   const one = run(videos, { videos: readableOf(ids), labels: { signature: { [ids[0]!]: "Mascot" } } });
   assert.equal(one.notToCopy.some((line) => line.id.startsWith("signature-")), false);
-  assert.equal(one.notMeasured.some((sentence) => sentence.includes("No signature labels were supplied")), false);
+  assert.equal(one.notMeasured.some((sentence) => sentence.includes("were not labelled")), false);
   assert.match(renderBreakdownParts(one), /No signature element found\./);
 
   const both = Object.fromEntries(ids.slice(0, 2).map((id, index) => [id, index === 0 ? "Mascot" : " mascot "]));
@@ -852,7 +852,7 @@ test("the channel name and unlabelled signature visuals are not measured, and a 
   assert.ok(layoutLine);
   assertPolicy(layoutLine, ["Generic or Repetitive Content"], "creators' reports", "measured+judgment");
   assert.match(layoutLine.text, /Layout "Wide card", seen in 2 of 6 videos\./);
-  assert.ok(laid.notMeasured.some((sentence) => sentence.includes("No signature labels were supplied")));
+  assert.ok(laid.notMeasured.some((sentence) => sentence.includes("were not labelled")));
 });
 
 test("the read is after the list, only for the selection, and a refusal stops the walk", async () => {
