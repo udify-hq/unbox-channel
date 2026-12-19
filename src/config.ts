@@ -25,6 +25,7 @@ export const BREAKDOWN = {
  * provisional stays true until calibration (#17). These are not a new threshold.
  */
 export const BREAKDOWN_LINES = {
+  /** Established and small channels. A channel with 1 to 9 long-form videos uses CHANNEL_TIER.earlyReadableFloor. */
   readableFloor: 6,
   recurrenceHigh: 0.8,
   recurrenceMedium: 0.65,
@@ -63,12 +64,34 @@ export const USUAL_LEVEL = {
   window: 10,
   /** Fewest neighbours on each side for a video to get a ratio. */
   minPerSide: 5,
-  /** Fewest eligible videos for the channel to be measured at all. */
+  /** Fewest eligible videos for the established tier. Smaller channels use CHANNEL_TIER. */
   minEligible: 20,
-  /** Videos younger than this are still gathering views and are left out. */
+  /** Videos younger than this are still gathering views. Established channels leave them out. */
   minAgeDays: 28,
   /** No ratio when the usual level is below this many views (no-key views are rounded). */
   minUsualLevel: 100,
+} as const;
+
+/**
+ * Small and new channels (issue #206; spec: design/specs/2026-12-19-small-channel-thresholds.md).
+ * These cuts are new and stay provisional until calibration. Established channels keep USUAL_LEVEL.
+ */
+export const CHANNEL_TIER = {
+  /** 1 or 2 long-form videos: list each video, and do not compare views. */
+  ultraMax: 2,
+  /** 3 to 9 long-form videos. */
+  earlyMax: 9,
+  /** Early tier: fewest compared videos for a ratio against the other videos. */
+  earlyMinCompared: 3,
+  /** Early tier: readable transcripts and measured visual styles. */
+  earlyReadableFloor: 3,
+  /** Small tier: most neighbours on each side. */
+  smallWindow: 4,
+  /** Small tier: fewest neighbours on each side before falling back to the other videos. */
+  smallMinPerSide: 2,
+  smallMinTop: 2,
+  smallMinRest: 5,
+  smallMinTopWithTrait: 2,
 } as const;
 
 /**

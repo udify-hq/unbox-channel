@@ -119,7 +119,7 @@ const unmeasured = (notMeasured: string, topWithComments = 0, restWithComments =
  * A keyword on more than TOPICS.maxShare of the videos whose comments were read is not a theme.
  */
 export function commentThemes(snapshot: ChannelSnapshot, usual: UsualLevel, names?: Readonly<Record<string, string>>): CommentThemes {
-  if (!usual.measured) return unmeasured(NOT_USUAL);
+  if (!usual.measured) return unmeasured(usual.notMeasured?.includes("listed on its own") ? usual.notMeasured : NOT_USUAL);
   const byId = new Map(snapshot.videos.map((video) => [video.id, video] as const));
   const topLines = usual.videos.filter((line) => line.outperformer);
   const restLines = usual.videos.filter((line) => !line.outperformer);

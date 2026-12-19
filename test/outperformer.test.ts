@@ -45,7 +45,7 @@ test("case 1: labelled at 3.0×, not at 2.9×; decided on the printed number", (
 });
 
 test("case 2: no label when the part is not measured", () => {
-  const s = channel(19, (i) => (i === 9 ? 100_000 : 10_000));
+  const s = channel(2, (i) => (i === 0 ? 100_000 : 10_000));
   const u = usualLevel(s, NOW);
   assert.equal(u.measured, false);
   assert.deepEqual(u.outperformer, { ratio: 3, provisional: true, count: 0 });

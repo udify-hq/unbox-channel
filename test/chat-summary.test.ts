@@ -168,8 +168,8 @@ test("the summary copies existing lines, caps each part, and stays quiet when a 
   assert.equal(built.keep.length, 0);
   assert.equal(built.change.length, 0);
   assert.equal(built.notToCopy.length, 0);
-  assert.equal(ideas.ideas.length, 0);
-  assert.ok(ideas.empty?.startsWith(EMPTY_IDEA));
+  assert.equal(ideas.ideas.length, 3);
+  assert.equal(ideas.empty, undefined);
 
   const quiet = renderChatSummary({
     report,
@@ -181,13 +181,14 @@ test("the summary copies existing lines, caps each part, and stays quiet when a 
   const header = `Unbox channel breakdown · [${TITLE}](https://www.youtube.com/channel/${CHANNEL}) · ${report.videos} long-form videos · read ${report.readDate}`;
   const rows = quiet.split("\n");
   assert.equal(rows[0], header);
-  assert.equal(rows[1], report.headline.text);
+  assert.equal(rows[1], "Early signal (2 videos)");
+  assert.equal(rows[2], report.headline.text);
   assert.ok(quiet.includes(TITLE));
   assert.ok(rows.includes("No clear pattern."));
   assert.ok(rows.includes("No playbook line."));
   assert.ok(rows.includes("No signature element found."));
-  assert.ok(ideas.empty !== undefined && quiet.includes(ideas.empty));
-  assert.equal(quiet.includes(EMPTY_IDEA), true);
+  assert.equal(quiet.includes("A next video can stay with the topic words already in these titles"), true);
+  assert.equal(quiet.includes(EMPTY_IDEA), false);
   assert.doesNotMatch(quiet, /\brecurrence\b/);
   assert.doesNotMatch(quiet, /Stand apart/);
   assert.doesNotMatch(quiet, /series names|a trend shared|channel name and handle/);
@@ -302,8 +303,9 @@ test("the summary copies existing lines, caps each part, and stays quiet when a 
     },
     { breakdown: baseResult({ keep: [kept] }) },
   );
-  assert.equal(figures.split("\n")[1], "This channel's usual level rose about 2.5× around upload 3 of 10 and stayed there (provisional)");
-  assert.equal(figures.split("\n")[2], ESTIMATE);
+  assert.equal(figures.split("\n")[1], "Early signal (2 videos)");
+  assert.equal(figures.split("\n")[2], "This channel's usual level rose about 2.5× around upload 3 of 10 and stayed there (provisional)");
+  assert.equal(figures.split("\n")[3], ESTIMATE);
   assert.ok(figures.includes("FIG-1"));
   assert.ok(figures.includes("FIG-2 4.0×"));
   assert.ok(figures.includes(ESTIMATE));
@@ -447,7 +449,7 @@ test("the fourth key figure is transcripts read, and the locked choices stay", a
     });
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /2 of 2\ntranscripts read for the breakdown/);
-    assert.doesNotMatch(run.stderr, /elapsed|time so far|\d+ seconds/);
+    assert.doesNotMatch(run.stderr.replaceAll("first 30 seconds", ""), /elapsed|time so far|\d+ seconds/);
     assert.match(run.stderr, /Read transcript 1 of 2\. About 1 transcript reads left\./);
     const reportPath = run.stdout.split("\n").find((row) => row.startsWith("Report: "))?.slice("Report: ".length);
     assert.ok(reportPath?.startsWith(dir));

@@ -1,4 +1,5 @@
-import { OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, USUAL_LEVEL, VIEWS_DROP } from "./config.ts";
+import { CHANNEL_TIER, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, TOP_VS_REST, USUAL_LEVEL, VIEWS_DROP } from "./config.ts";
+import { channelTier, confidenceBadge, type ChannelTier, type ConfidenceBadge } from "./signals/channel-tier.ts";
 import { cadenceLines, cadencePart, type Cadence } from "./signals/cadence.ts";
 import { commentThemeLines, commentThemes, type CommentThemes } from "./signals/comment-themes.ts";
 import { inflection, inflectionLines, type Inflection } from "./signals/inflection.ts";
@@ -11,6 +12,7 @@ import { notMeasuredUsualLevel, usualLevel, type RatioLine, type UsualLevel } fr
 import { usableFileTranscript } from "./ingest/transcripts.ts";
 import { median, ratioShown } from "./stats.ts";
 import { channelMarkdown } from "./channel-link.ts";
+import { STOPWORDS, words } from "./text.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
 
 /**
@@ -28,6 +30,16 @@ export interface VideoLine {
   views?: number;
   durationSeconds?: number;
   publishedAt?: string;
+}
+
+/** One ultra-new video, listed without a comparison. */
+export interface VideoNote {
+  id: string;
+  title: string;
+  titleStructure: string;
+  hook: string;
+  topic: string;
+  thumbnail: string;
 }
 
 export interface ChannelTeardown {
@@ -48,6 +60,12 @@ export interface ChannelTeardown {
   /** When the snapshot was read, if known. */
   readAt?: string;
   mostViewed: VideoLine[];
+  /** Confidence tier (src/signals/channel-tier.ts). */
+  tier: ChannelTier;
+  /** Badge at the top of the report. Absent on an established channel. */
+  confidence?: ConfidenceBadge;
+  /** Per-video lines for an ultra-new channel. */
+  videoNotes?: VideoNote[];
   /** Views relative to the channel's usual level (src/signals/usual-level.ts). */
   usualLevel: UsualLevel;
   /** Length distribution, per period, top vs rest (src/signals/length.ts). */
@@ -168,12 +186,18 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     now !== undefined
       ? usualLevel(snapshot, now)
       : notMeasuredUsualLevel("Not measured: no reference time was given, so video ages are unknown.");
-  const length = lengthPart(snapshot, ratio);
+  const tier = channelTier(snapshot, now);
+  const confidence = confidenceBadge(tier, long.length);
+  const compare = tier === "small"
+    ? { ...TOP_VS_REST, minTop: CHANNEL_TIER.smallMinTop, minRest: CHANNEL_TIER.smallMinRest, minTopWithTrait: CHANNEL_TIER.smallMinTopWithTrait }
+    : TOP_VS_REST;
+  const length = lengthPart(snapshot, ratio, undefined, compare);
   const titles = titleForms(snapshot);
   const thumbs = thumbnailPart(snapshot, opts.thumbnailLabels);
   const topics = topicGroups(snapshot, { ratios: new Map(ratio.videos.map((v) => [v.id, v.ratio] as const)) });
   const traits = [...lengthTraits(length), ...titleTraits(titles), ...topicTraits(topics), ...thumbs.traits];
-  const comparison = topVsRest(snapshot, ratio, traits);
+  const comparison = topVsRest(snapshot, ratio, traits, compare);
+  const videoNotes = tier === "ultra" ? long.map(videoNote) : undefined;
   const themes = commentThemes(snapshot, ratio, opts.commentThemeNames);
   const point: Inflection =
     now !== undefined ? inflection(snapshot, now, traits) : { found: false, notMeasured: "no reference time was given, so video ages are unknown.", of: 0, otherRises: [], changes: [] };
@@ -197,6 +221,9 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     longVideos: long.map(line),
     ...(snapshot.fetchedAt ? { readAt: snapshot.fetchedAt } : {}),
     mostViewed: mostViewed.map(line),
+    tier,
+    ...(confidence ? { confidence } : {}),
+    ...(videoNotes ? { videoNotes } : {}),
     usualLevel: ratio,
     length,
     cadence,
@@ -208,7 +235,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     inflection: point,
     ...(transcriptsRead ? { transcriptsRead } : {}),
     top,
-    limits: [...limits, ...usualLevelLimits(ratio, snapshot), ...(snapshot.notes ?? [])],
+    limits: [...limits, ...(tier === "ultra" ? [] : usualLevelLimits(ratio, snapshot)), ...(snapshot.notes ?? [])],
   };
 }
 
@@ -225,7 +252,41 @@ const row = (v: VideoLine) => `| ${v.title.replace(/\|/g, "\\|")} | ${count(v.vi
 
 /** The label as printed: "(provisional)" comes from the config flag, never typed into a template. */
 export const outperformerLabel = () => (OUTPERFORMER.provisional ? "outperformer (provisional)" : "outperformer");
-const ratioRow = (v: RatioLine) => `| ${v.title.replace(/\|/g, "\\|")} | ${count(v.views)} | ${count(Math.round(v.usualLevel))} | ${ratioShown(v.ratio).toFixed(1)}× | ${v.outperformer ? outperformerLabel() : ""} | ${v.publishedAt?.slice(0, 10) ?? "n/a"} |`;
+const ratioRow = (v: RatioLine) => `| ${v.title.replace(/\|/g, "\\|")} | ${count(v.views)} | ${count(Math.round(v.usualLevel))} | ${ratioShown(v.ratio).toFixed(1)}× | ${v.outperformer ? outperformerLabel() : ""} | ${v.publishedAt?.slice(0, 10) ?? "n/a"}${v.earlyViews ? " · early views" : ""} |`;
+
+function usualLevelLead(t: ChannelTeardown): string {
+  if (t.tier === "early") return "Usual level: median views of the other long-form videos.";
+  if (t.tier === "small") return `Usual level: median views of up to ${CHANNEL_TIER.smallWindow} videos before and ${CHANNEL_TIER.smallWindow} after, or of the other videos when a video sits near the start or end.`;
+  return `Usual level: median views of up to ${USUAL_LEVEL.window} videos before and ${USUAL_LEVEL.window} after, by upload order.`;
+}
+
+function videoNote(v: Video): VideoNote {
+  const titleWords = words(v.title);
+  const bits = [`${titleWords.length} ${titleWords.length === 1 ? "word" : "words"}`];
+  if (v.title.includes("?")) bits.push("a question");
+  if (titleWords.some((word) => /^\p{N}/u.test(word))) bits.push("contains a number");
+  const hookSegments = (v.transcriptSegments ?? []).filter((segment) => segment.startSeconds !== null && segment.startSeconds < 30);
+  const hookWords = hookSegments.flatMap((segment) => words(segment.text)).length;
+  const topic = [...new Set(titleWords.map((word) => word.toLowerCase()).filter((word) => word.length >= 3 && !STOPWORDS.has(word) && !/^\d+$/.test(word)))];
+  return {
+    id: v.id,
+    title: v.title,
+    titleStructure: bits.join(", "),
+    hook: hookSegments.length ? `first 30 seconds: ${hookWords} ${hookWords === 1 ? "word" : "words"}` : "Not measured: no transcript for the first 30 seconds.",
+    topic: topic.length ? topic.join(", ") : "Not measured: no topic word in the title.",
+    thumbnail: v.thumbnail ? `brightness ${v.thumbnail.brightness}, contrast ${v.thumbnail.contrast}` : "Not measured: thumbnail not read.",
+  };
+}
+
+function videoNoteSection(t: ChannelTeardown): string[] {
+  if (!t.videoNotes?.length) return [];
+  const lines = ["## Each video", ""];
+  for (const note of t.videoNotes) {
+    lines.push(`### ${note.title}`, "", `- Title structure: ${note.titleStructure}`, `- ${note.hook.startsWith("Not measured") ? note.hook : `Hook, ${note.hook}`}`, `- Topic: ${note.topic}`, `- Thumbnail: ${note.thumbnail}`, "");
+  }
+  if (!t.usualLevel.measured && t.usualLevel.notMeasured) lines.push(t.usualLevel.notMeasured, "");
+  return lines;
+}
 
 function usualLevelSection(t: ChannelTeardown): string[] {
   const u = t.usualLevel;
@@ -234,7 +295,7 @@ function usualLevelSection(t: ChannelTeardown): string[] {
   const long = t.videos;
   return [
     ...head,
-    `Unbox estimate · not YouTube data. Usual level: median views of up to ${USUAL_LEVEL.window} videos before and ${USUAL_LEVEL.window} after, by upload order. ${u.measuredCount} of ${long} long-form videos measured.`,
+    `Unbox estimate · not YouTube data. ${usualLevelLead(t)} ${u.measuredCount} of ${long} long-form videos measured.`,
     "",
     `${u.outperformer.count} of ${u.measuredCount} measured videos are at ${OUTPERFORMER.ratio.toFixed(1)}× or more${u.outperformer.count ? ` (outperformer${OUTPERFORMER.provisional ? ", provisional threshold" : ""})` : ""}.`,
     "",
@@ -351,6 +412,7 @@ export function renderMarkdown(t: ChannelTeardown): string {
   const out = [
     `# Channel teardown: ${channelMarkdown(t.channel)}`,
     "",
+    ...(t.confidence ? [t.confidence.en, ""] : []),
     fewVideoMode(t) && t.excluded.shorts > 0
       ? `${sourceReadLine(t.source)} ${longFormCountLine(t.videos, t.excluded.shorts, true)}.`
       : `${sourceReadLine(t.source)} ${t.videos === 1 ? "Long-form video counted" : "Long-form videos counted"}: ${t.videos} (left out: ${shorts(t.excluded.shorts)}).`,
@@ -369,7 +431,7 @@ export function renderMarkdown(t: ChannelTeardown): string {
     ...t.newest.map(row),
     "",
     ...(drop ? [drop.en, ""] : []),
-    ...usualLevelSection(t),
+    ...(t.tier === "ultra" ? videoNoteSection(t) : usualLevelSection(t)),
     "",
     ...titleFormsSection(t),
     "",

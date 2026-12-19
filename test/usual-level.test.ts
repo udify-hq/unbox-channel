@@ -44,14 +44,13 @@ test("case 1: a flat channel gives ratios close to 1, in a stable order", () => 
   }
 });
 
-test("case 2: 19 eligible videos is not measured, with the count", () => {
+test("case 2: 19 long-form videos use the small-channel comparison", () => {
   const s = channel(19, () => 5_000);
   const u = usualLevel(s, NOW);
   check(s, u);
-  assert.equal(u.measured, false);
-  assert.equal(u.videos.length, 0);
-  assert.equal(u.excluded.channelBelowMinimum, 19);
-  assert.match(u.notMeasured!, /19 eligible long-form videos older than 28 days, 20 needed/);
+  assert.equal(u.measured, true);
+  assert.equal(u.videos.length, 19);
+  assert.ok(u.videos.every((video) => video.usualLevel === 5_000 && video.ratio === 1));
 });
 
 test("case 3: a video from 3 days ago is neither listed nor a neighbour", () => {
@@ -106,15 +105,14 @@ test("case 6: on a steady rise every measured ratio is between 0.9 and 1.1, and 
   assert.equal(u.videos.find((v) => v.id === "vid00000020")!.neighbours, 20);
 });
 
-test("case 7: with no dated video nothing is measured, and the reason says why", () => {
+test("case 7: with no dated video a 30-video channel is a small sample, and the videos stay in", () => {
   const s = channel(30, () => 7_000, () => ({ publishedAt: undefined }));
   for (const v of s.videos) delete v.publishedAt;
   const u = usualLevel(s, NOW);
   check(s, u);
-  assert.equal(u.measured, false);
-  assert.equal(u.excluded.tooRecentOrAgeUnknown, 30);
-  assert.match(u.notMeasured!, /no video has a known date/);
-  assert.match(u.notMeasured!, /YOUTUBE_API_KEY/);
+  assert.equal(u.measured, true);
+  assert.equal(u.videos.length, 30);
+  assert.equal(u.videos.every((video) => video.earlyViews !== true), true);
 });
 
 test("case 8: a usual level under 100 views gives no ratio", () => {

@@ -7,7 +7,8 @@
  * That match is not a line to reuse, and it is not a longer transcript excerpt.
  */
 
-import { BREAKDOWN_LINES, SHORTS_MAX_SECONDS, THUMBNAILS, TITLE_FRAMES, VIDEO_TEARDOWN } from "../config.ts";
+import { BREAKDOWN_LINES, CHANNEL_TIER, SHORTS_MAX_SECONDS, THUMBNAILS, TITLE_FRAMES, TOP_VS_REST, VIDEO_TEARDOWN } from "../config.ts";
+import { channelTier, readableFloorFor } from "./channel-tier.ts";
 import { cleanTranscriptSegments, cleanTranscriptText, isUsableSegments, isUsableTranscriptText } from "../ingest/transcripts.ts";
 import { clock } from "../teardown.ts";
 import { sentences, STOPWORDS, words } from "../text.ts";
@@ -585,8 +586,9 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
   const readableRows = rows.filter((row) => row.readable);
   const readableIds = new Set(readableRows.map((row) => row.videoId));
   const readable = readableRows.length;
-  const belowFloor = readable < BREAKDOWN_LINES.readableFloor;
-  const transcriptsNotMeasured = belowFloor ? `Not measured: transcripts for ${readable} of ${order.length} selected videos. ${BREAKDOWN_LINES.readableFloor} needed.` : undefined;
+  const floor = readableFloorFor(snapshot);
+  const belowFloor = readable < floor;
+  const transcriptsNotMeasured = belowFloor ? `Not measured: transcripts for ${readable} of ${order.length} selected videos. ${floor} needed.` : undefined;
   const windows = new Set<string>();
   for (const row of readableRows) for (const key of windowsOf(row)) windows.add(key);
 
@@ -800,7 +802,9 @@ function savedTitleFields(snapshot: ChannelSnapshot, forms: TitleFormsResult): P
   const fetchedAt = snapshot.fetchedAt;
   const now = fetchedAt === undefined ? Number.NaN : Date.parse(fetchedAt);
   if (!Number.isFinite(now)) return { longFormTitles, titleTraitsNotMeasured: NO_REFERENCE_TIME };
-  const comparison = topVsRest(snapshot, usualLevel(snapshot, now), titleTraits(forms));
+  const tier = channelTier(snapshot, now);
+  const compare = tier === "small" ? { ...TOP_VS_REST, minTop: CHANNEL_TIER.smallMinTop, minRest: CHANNEL_TIER.smallMinRest, minTopWithTrait: CHANNEL_TIER.smallMinTopWithTrait } : TOP_VS_REST;
+  const comparison = topVsRest(snapshot, usualLevel(snapshot, now), titleTraits(forms), compare);
   if (!comparison.measured) return { longFormTitles, titleTraitsNotMeasured: comparison.notMeasured };
   const patterns = new Map<string, string>(forms.frames.map((frame) => [`frame:${frame.id.replace("frame-", "")}`, frame.pattern]));
   const titleTraitsMoreCommon = comparison.traits.filter((trait) => trait.reported).flatMap((trait) => {

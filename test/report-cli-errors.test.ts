@@ -112,17 +112,18 @@ test("English and Vietnamese reports never double the Not measured prefix", () =
   }
 });
 
-test("a channel below the usual-level minimum names videos, not channels", () => {
+test("a small channel names videos, not channels", () => {
   const teardown = teardownChannel(example("small-channel"), { now: NOW });
+  assert.equal(teardown.usualLevel.measured, true);
   const line = teardown.limits.find((item) => item.startsWith("Views relative to the usual level: left out "));
   assert.ok(line, teardown.limits.join("\n"));
   assert.doesNotMatch(line, /\d+ channel below the minimum/);
-  assert.match(line, /\d+ videos? while the channel is below the minimum/);
+  assert.match(line, /Short/);
 
   const html = renderHtml(buildReport(teardown), { markdown: renderMarkdown(teardown) });
   const vi = viOf(html);
   assert.doesNotMatch(vi, /\d+ kênh dưới mức tối thiểu/);
-  assert.match(vi, /\d+ video khi kênh dưới mức tối thiểu/);
+  assert.match(vi, /Short/);
 
   const measured = teardownChannel(example("outliers-channel"), { now: NOW });
   assert.equal(measured.limits.some((item) => item.includes("below the minimum")), false);

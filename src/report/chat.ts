@@ -50,7 +50,7 @@ function followUps(report: Report, mineCompared: boolean): { text: string; comma
 /** Markdown for one finished breakdown. The same inputs give the same text. */
 export function renderChatSummary(input: ChatSummaryInput): string {
   const { report, breakdown, ideas } = input;
-  const lines: string[] = [header(report), report.headline.text];
+  const lines: string[] = [header(report), ...(report.teardown.confidence ? [report.teardown.confidence.en] : []), report.headline.text];
   if (report.headline.estimate) lines.push(ESTIMATE);
   lines.push("", "## Key figures", "");
   for (const figure of report.figures.slice(0, 4)) {

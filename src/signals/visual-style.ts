@@ -707,11 +707,12 @@ function videosWith(measured: readonly VisualLineVideo[], has: (style: VisualSty
 }
 
 /** Keep and change lines for the selected videos, in that order. Title lines are not touched. */
-export function buildVisualLines(input: { videos: readonly VisualLineVideo[] }): VisualLines {
+export function buildVisualLines(input: { videos: readonly VisualLineVideo[]; minMeasured?: number }): VisualLines {
   const videos = input.videos;
+  const floor = input.minMeasured ?? VISUAL_STYLE.minMeasured;
   const measured = videos.filter((video) => video.style?.measured === true);
-  if (measured.length < VISUAL_STYLE.minMeasured) {
-    const notMeasured = [`Not measured: visual style. Storyboards for ${measured.length} of ${videos.length} selected videos. ${VISUAL_STYLE.minMeasured} needed.`];
+  if (measured.length < floor) {
+    const notMeasured = [`Not measured: visual style. Storyboards for ${measured.length} of ${videos.length} selected videos. ${floor} needed.`];
     const missing = videos.filter((video) => video.style?.measured !== true);
     const noPreview = missing.filter((video) => (video.style?.notMeasured[0] ?? NO_STORYBOARD) === NO_STORYBOARD).length;
     if (noPreview > 0) notMeasured.push(previewMissingLine(noPreview, videos.length));
