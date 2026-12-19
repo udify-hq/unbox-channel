@@ -1,4 +1,4 @@
-import type { BreakdownLine, BreakdownResult } from "../signals/breakdown.ts";
+import { catchphraseMoreNote, type BreakdownLine, type BreakdownResult } from "../signals/breakdown.ts";
 import { nextVideoDirectionLine, type NextVideoIdea, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { longFormCountLine } from "../teardown.ts";
 import type { NotMeasuredLine, Report } from "./build.ts";
@@ -88,6 +88,10 @@ export function renderChatSummary(input: ChatSummaryInput): string {
   const leave = breakdown.notToCopy.slice(0, 3);
   if (leave.length === 0) lines.push("No signature element found.", "");
   else for (const item of leave) lines.push(`- ${item.text}${policyClause(item)}`, "");
+  const catchphrases = breakdown.notToCopy.filter((item) => item.id.startsWith("catchphrase-")).length;
+  const shownCatchphrases = leave.filter((item) => item.id.startsWith("catchphrase-")).length;
+  const hiddenCatchphrases = catchphrases - shownCatchphrases + (breakdown.catchphrasesLeftOut ?? 0);
+  if (hiddenCatchphrases > 0) lines.push(catchphraseMoreNote(hiddenCatchphrases), "");
 
   lines.push("## Change", "");
   const change = breakdown.change[0];

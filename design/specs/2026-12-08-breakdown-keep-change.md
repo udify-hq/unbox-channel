@@ -149,6 +149,7 @@ Catchphrases, under the recommendations in decisions 5 and 6:
 - Split on whitespace. Lowercase. Strip characters that are not letters or digits from the ends of each token. Drop a token that becomes empty.
 - A window is five consecutive tokens, in order. Stopwords stay. The function does not stem and does not skip words.
 - A window counts once per video. It is a line when it occurs in at least two readable videos.
+- Overlapping windows from the same repeated passage, sharing at least two videos, collapse to one line. What not to copy shows at most 8 of those lines, and says how many more repeated phrases were found.
 - Evidence is those video ids, their public titles, and the `startSeconds` of the segment that holds the first token, when that time is a number. A null time is omitted, not guessed. A window that spans two segments starts at the first token's segment.
 - The five tokens are not written into the line, the id, the markdown, or the JSON. Identification until #28 is the video and the timestamp. See Quotes.
 

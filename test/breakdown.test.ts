@@ -248,7 +248,7 @@ test("a 5-word sequence keeps stopwords, case and order, and strips punctuation 
   assert.equal(stemmed.notToCopy.filter((line) => line.id.startsWith("catchphrase-")).length, 0);
 });
 
-test("one repeated 12-word sentence is eight windows, and each window is its own line", () => {
+test("one repeated 12-word sentence collapses overlapping windows to one line", () => {
   const sentence = "copper hinges squeak when the oak door swings open at midday sharp";
   assert.equal(sentence.split(" ").length, 12);
   const videos = Array.from({ length: 6 }, (_, index) => video(index + 1));
@@ -256,13 +256,12 @@ test("one repeated 12-word sentence is eight windows, and each window is its own
     videos: videos.map((item, index) => (index < 2 ? { videoId: item.id, text: spoken(item.id, sentence) } : seg(item.id))),
   });
   const lines = result.notToCopy.filter((line) => line.id.startsWith("catchphrase-"));
-  assert.equal(lines.length, 8);
-  assert.deepEqual(lines.map((line) => line.id), Array.from({ length: 8 }, (_, index) => `catchphrase-${index + 1}`));
-  for (const line of lines) {
-    assert.equal(line.seen, 2);
-    assert.equal(line.quotes.length, 0);
-    assert.equal(line.recurrence, undefined);
-  }
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0]?.id, "catchphrase-1");
+  assert.equal(lines[0]?.seen, 2);
+  assert.equal(lines[0]?.quotes.length, 0);
+  assert.equal(lines[0]?.recurrence, undefined);
+  assert.equal(result.catchphrasesLeftOut, undefined);
   assert.equal(JSON.stringify(result).includes("copper hinges"), false);
   assert.equal(renderBreakdownParts(result).includes("copper hinges"), false);
 });
