@@ -28,6 +28,8 @@ export interface ViewerInsightItem {
 
 export interface ViewerInsights {
   measured: boolean;
+  /** The 2-comment cut stays provisional until calibration. The printed sentence does not add the word. */
+  provisional: boolean;
   notMeasured?: string;
   questions: ViewerInsightItem[];
   requests: ViewerInsightItem[];
@@ -38,8 +40,8 @@ export interface ViewerInsights {
 type Group = "requests" | "questions" | "friction" | "praise";
 
 const REQUESTS = ["can you cover", "part 2", "part two", "make a video", "please cover", "follow up", "follow-up", "làm thêm", "phần 2", "làm video", "làm tiếp"] as const;
-const PRAISE = ["love", "clear", "easy to follow", "well explained", "helpful", "great explanation", "dễ hiểu", "rõ ràng", "hay quá", "cảm ơn"] as const;
-const FRICTION = ["too fast", "too slow", "hard to hear", "can't hear", "cannot hear", "audio", "confusing", "missing example", "not enough detail", "too quiet", "nhanh quá", "chậm quá", "khó nghe", "không rõ", "thiếu ví dụ"] as const;
+const PRAISE = ["love", "clear", "easy to follow", "well explained", "helpful", "great explanation", "dễ hiểu", "rõ ràng", "hay quá"] as const;
+const FRICTION = ["too fast", "too slow", "hard to hear", "can't hear", "cannot hear", "audio", "confusing", "missing example", "not enough detail", "too quiet", "not clear", "isn't clear", "is not clear", "unclear", "not helpful", "isn't helpful", "nhanh quá", "chậm quá", "khó nghe", "không rõ", "không dễ hiểu", "thiếu ví dụ"] as const;
 const QUESTION_START = ["what", "why", "how", "when", "where", "who", "which", "tại sao", "thế nào", "làm sao"] as const;
 
 const OFF = "Not measured: comments are turned off.";
@@ -81,15 +83,32 @@ export function insightCommentVideoIds(snapshot: ChannelSnapshot): string[] {
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-function hasPhrase(text: string, phrase: string): boolean {
+function phraseIndex(text: string, phrase: string): number {
   const hay = text.toLowerCase();
-  const needle = phrase.toLowerCase();
-  if (needle.includes(" ") || needle.includes("-") || /[^\u0000-\u007f]/.test(needle)) return hay.includes(needle);
-  return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escapeRegExp(needle)}(?:$|[^\\p{L}\\p{N}])`, "u").test(hay);
+  const needle = escapeRegExp(phrase.toLowerCase()).replace(/ /g, "\\s+");
+  const match = new RegExp(`(?:^|[^\\p{L}\\p{N}])(${needle})(?=$|[^\\p{L}\\p{N}])`, "u").exec(hay);
+  if (!match || match.index === undefined || match[1] === undefined) return -1;
+  return match.index + match[0].length - match[1].length;
+}
+
+function hasPhrase(text: string, phrase: string): boolean {
+  return phraseIndex(text, phrase) >= 0;
+}
+
+function negatedBefore(text: string, index: number): boolean {
+  const before = text.toLowerCase().slice(0, index);
+  return /(?:^|[^\p{L}\p{N}])(?:not|never|no|isn't|aren't|wasn't|weren't|cannot|can't|don't|doesn't|didn't|không|chưa|chẳng)(?:\s+[\p{L}']+){0,2}\s*$/u.test(before);
 }
 
 function firstPhrase(text: string, phrases: readonly string[]): string | undefined {
   return phrases.find((phrase) => hasPhrase(text, phrase));
+}
+
+function praisePhrase(text: string): string | undefined {
+  return PRAISE.find((phrase) => {
+    const index = phraseIndex(text, phrase);
+    return index >= 0 && !negatedBefore(text, index);
+  });
 }
 
 function isQuestion(text: string): boolean {
@@ -102,7 +121,7 @@ function groupOf(comment: string): Group | undefined {
   if (firstPhrase(comment, REQUESTS)) return "requests";
   if (isQuestion(comment)) return "questions";
   if (firstPhrase(comment, FRICTION)) return "friction";
-  if (firstPhrase(comment, PRAISE)) return "praise";
+  if (praisePhrase(comment)) return "praise";
   return undefined;
 }
 
@@ -131,6 +150,11 @@ function gapOf(phrase: string): FrictionGap {
       return "depth";
     case "confusing":
     case "không rõ":
+    case "not clear":
+    case "isn't clear":
+    case "is not clear":
+    case "unclear":
+    case "không dễ hiểu":
       return "clarity";
     default:
       return "other";
@@ -197,6 +221,7 @@ function itemsFor(group: Group, hits: Hit[]): ViewerInsightItem[] {
 
 const empty = (notMeasured: string): ViewerInsights => ({
   measured: false,
+  provisional: VIEWER_INSIGHTS.provisional,
   notMeasured,
   questions: [],
   requests: [],
@@ -225,6 +250,7 @@ export function viewerInsights(snapshot: ChannelSnapshot): ViewerInsights {
   }
   return {
     measured: true,
+    provisional: VIEWER_INSIGHTS.provisional,
     questions: itemsFor("questions", buckets.questions),
     requests: itemsFor("requests", buckets.requests),
     praise: itemsFor("praise", buckets.praise),
@@ -292,4 +318,66 @@ export function viewerInsightLinesVi(part: ViewerInsights): string[] {
     ...viGroup(HEADINGS_VI.friction, part.friction),
   );
   return out;
+}
+
+export interface ViewerInsightGroupView {
+  heading: string;
+  items: { line: string; excerpts: string[] }[];
+}
+
+export interface ViewerInsightView {
+  heading: string;
+  intro: string;
+  quiet?: string;
+  groups: ViewerInsightGroupView[];
+}
+
+function itemLine(item: ViewerInsightItem, lang: "en" | "vi"): string {
+  if (lang === "vi") return `${item.label}: ${item.comments} bình luận trên ${item.videos} video.`;
+  return `${item.label}: ${item.comments} comments on ${item.videos} ${item.videos === 1 ? "video" : "videos"}.`;
+}
+
+function excerptLine(excerpt: ViewerInsightExcerpt, lang: "en" | "vi"): string {
+  const label = lang === "vi" ? "Đoạn" : "Excerpt";
+  return `${label}: "${excerpt.text}" — ${excerpt.title} (${excerpt.videoId})`;
+}
+
+/** Structured copy for the HTML section. Markdown keeps viewerInsightLines. */
+export function viewerInsightView(part: ViewerInsights, lang: "en" | "vi"): ViewerInsightView {
+  const vi = lang === "vi";
+  const heading = vi ? "Góc nhìn người xem" : "Viewer insights";
+  const intro = vi
+    ? "Bình luận là điều một số người xem đã viết, không phải cả khán giả. Đây là tương quan, không phải nguyên nhân."
+    : INTRO;
+  if (!part.measured) {
+    const quiet = vi
+      ? part.notMeasured === OFF
+        ? "Chưa đo được: bình luận đã tắt."
+        : "Chưa đo được: chưa đọc bình luận."
+      : (part.notMeasured ?? UNREAD);
+    return { heading, intro, quiet, groups: [] };
+  }
+  if (part.questions.length + part.requests.length + part.praise.length + part.friction.length === 0) {
+    const quiet = vi
+      ? "Không thấy câu hỏi, yêu cầu, lời khen hay góp ý lặp lại trong các bình luận đã đọc."
+      : QUIET;
+    return { heading, intro, quiet, groups: [] };
+  }
+  const headings = vi ? HEADINGS_VI : HEADINGS;
+  const groups: ViewerInsightGroupView[] = [];
+  const add = (key: Group, items: ViewerInsightItem[]) => {
+    if (items.length === 0) return;
+    groups.push({
+      heading: headings[key],
+      items: items.map((item) => ({
+        line: itemLine(item, lang),
+        excerpts: item.excerpts.map((excerpt) => excerptLine(excerpt, lang)),
+      })),
+    });
+  };
+  add("questions", part.questions);
+  add("requests", part.requests);
+  add("praise", part.praise);
+  add("friction", part.friction);
+  return { heading, intro, groups };
 }

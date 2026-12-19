@@ -49,6 +49,8 @@ test("the insight floor is 2 comments, and it stays provisional", () => {
   assert.equal(VIEWER_INSIGHTS.minComments, 2);
   assert.equal(VIEWER_INSIGHTS.maxExcerpts, 2);
   assert.equal(VIEWER_INSIGHTS.provisional, true);
+  const part = viewerInsights(channel(3, () => ({ comments: ["The bench is blue."] })));
+  assert.equal(part.provisional, true);
 });
 
 test("four groups are found, and a one-off comment stays out", () => {
@@ -148,6 +150,25 @@ test("a recurring question becomes the first next video idea", () => {
   assert.doesNotMatch(ideas.ideas[0]!.lines.join(" "), /Fictional kettle repair/);
 });
 
+test("negated praise and a bare thanks stay out of What viewers love", () => {
+  const negated = channel(4, (i) => ({
+    comments: i < 2 ? ["The steps are not clear.", "This is not helpful."] : ["The bench is blue."],
+  }));
+  const negatedPart = viewerInsights(negated);
+  assert.equal(negatedPart.praise.length, 0);
+  assert.ok(negatedPart.friction.some((item) => item.comments >= 2 && item.gap === "clarity"));
+
+  const thanks = channel(4, (i) => ({
+    comments: i < 2 ? ["Cảm ơn bạn."] : ["Bàn sạch."],
+  }));
+  assert.equal(viewerInsights(thanks).praise.length, 0);
+
+  const year = channel(4, (i) => ({
+    comments: i < 2 ? ["I watched part 2023 of the kettle series."] : ["The bench is blue."],
+  }));
+  assert.equal(viewerInsights(year).requests.length, 0);
+});
+
 test("HTML, the chat summary, and the extension surface show Viewer insights", () => {
   const snap = channel(5, (i) => ({
     comments: i < 2 ? ["Why does the kettle click twice?", "Can you cover the lid, part 2?"] : ["The bench is blue."],
@@ -156,8 +177,16 @@ test("HTML, the chat summary, and the extension surface show Viewer insights", (
   const markdown = renderMarkdown(teardown);
   const report = buildReport(teardown);
   const html = renderHtml(report, { markdown });
-  assert.match(html, /Viewer insights/);
-  assert.match(html, /Top viewer questions/);
+  const english = html.split('<div class="vi"')[0] ?? "";
+  assert.match(english, /<h2>Viewer insights<\/h2>/);
+  assert.match(english, /<h3>Top viewer questions<\/h3>/);
+  assert.match(english, /<li>/);
+  assert.equal(english.includes("### Top viewer questions"), false);
+  assert.equal((english.match(/Top viewer questions/g) ?? []).length, 1);
+  const vietnamese = renderHtml(report, { markdown, lang: "vi" }).split('<div class="vi"')[1] ?? "";
+  assert.match(vietnamese, /<h3>Khán giả đang hỏi gì nhiều nhất<\/h3>/);
+  assert.equal(vietnamese.includes("### Khán giả đang hỏi gì nhiều nhất"), false);
+  assert.equal((vietnamese.match(/Khán giả đang hỏi gì nhiều nhất/g) ?? []).length, 1);
   const extension = renderHtml(report, { markdown, surface: "extension" });
   assert.match(extension, /Viewer insights/);
   assert.match(extension, /<details[^>]*open/);

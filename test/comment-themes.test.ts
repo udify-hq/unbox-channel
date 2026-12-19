@@ -367,8 +367,9 @@ test("the section is in the English evidence and not in the side-by-side summary
   const md = renderMarkdown(teardown);
   const html = renderHtml(buildReport(teardown), { markdown: md });
   const english = html.split('<div class="vi"')[0] ?? "";
-  assert.match(english, /## Viewer insights/);
+  assert.match(english, /<h2>Viewer insights<\/h2>/);
   assert.match(english, /Not measured: no comments were read\./);
+  assert.doesNotMatch(english, /## Viewer insights/);
   const list = english.split("<h2>About these numbers</h2>")[1] ?? "";
   assert.doesNotMatch(list, /Viewer insights/);
   const vietnamese = html.split('<div class="vi"')[1] ?? "";

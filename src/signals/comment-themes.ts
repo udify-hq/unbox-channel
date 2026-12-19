@@ -206,4 +206,4 @@ export function commentThemeLines(part: CommentThemes): string[] {
   return out;
 }
 
-export { insightCommentVideoIds, redactIdentifiers, viewerInsightLines, viewerInsightLinesVi, viewerInsights, type ViewerInsightItem, type ViewerInsights } from "./viewer-insights.ts";
+export { insightCommentVideoIds, redactIdentifiers, viewerInsightLines, viewerInsightLinesVi, viewerInsightView, viewerInsights, type ViewerInsightItem, type ViewerInsights } from "./viewer-insights.ts";
