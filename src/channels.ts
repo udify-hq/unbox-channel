@@ -1,4 +1,5 @@
 import { CHANNELS, INFLECTION, THUMBNAILS } from "./config.ts";
+import { channelMarkdown } from "./channel-link.ts";
 import { renderMarkdown, type ChannelTeardown } from "./teardown.ts";
 
 /**
@@ -125,8 +126,7 @@ export function compareChannels(channels: ChannelTeardown[]): ChannelsSideBySide
 }
 
 function headers(channels: ChannelTeardown[]): string[] {
-  const titles = channels.map((c) => c.channel.title);
-  return channels.map((c) => cell(titles.filter((t) => t === c.channel.title).length > 1 ? `${c.channel.title} (${c.channel.id})` : c.channel.title));
+  return channels.map((c) => cell(channelMarkdown(c.channel)));
 }
 
 /** Side-by-side summary, then each channel's own teardown, unchanged. */

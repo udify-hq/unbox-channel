@@ -119,6 +119,10 @@ export interface BreakdownVideoResult {
 
 export interface BreakdownResult {
   channelId: string;
+  /** Channel name for a later title check. The id stays the key. */
+  channelTitle?: string;
+  /** @handle without the leading @, when the snapshot has one. */
+  channelHandle?: string;
   order: string[];
   selected: number;
   readable: number;
@@ -761,6 +765,8 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
 
   return {
     channelId: snapshot.channel.id,
+    channelTitle: snapshot.channel.title,
+    ...(snapshot.channel.handle ? { channelHandle: snapshot.channel.handle } : {}),
     order,
     selected: order.length,
     readable,

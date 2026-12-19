@@ -50,7 +50,7 @@ export interface Video {
 }
 
 export interface ChannelSnapshot {
-  channel: { id: string; title: string; url?: string; about?: string };
+  channel: { id: string; title: string; url?: string; about?: string; handle?: string };
   /** Where the data came from: "public-pages", "rss" (feed only), "youtube-data-api", or "file". */
   source: string;
   fetchedAt?: string;

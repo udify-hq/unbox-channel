@@ -81,7 +81,7 @@ export function parseFeed(xml: string): ChannelSnapshot {
     };
   });
   return {
-    channel: { id: channelId, title: tag(head, "title") ?? channelId, url: `https://www.youtube.com/channel/${channelId}` },
+    channel: { id: channelId, title: tag(head, "title") ?? "YouTube channel", url: `https://www.youtube.com/channel/${channelId}` },
     source: "rss",
     videos,
   };
@@ -99,25 +99,77 @@ function notFound(ref: ChannelRef): string {
   return `No YouTube channel found at ${ref.pageUrl}. Check the link, or pass the @handle, the channel ID (UC...) or a link to one of its videos.`;
 }
 
+function handleFromHtml(html: string): string | undefined {
+  const found = html.match(/"canonicalBaseUrl":"\/@([\w.-]+)"/)
+    ?? html.match(/"vanityChannelUrl":"https?:\/\/(?:www\.)?youtube\.com\/@([\w.-]+)"/i)
+    ?? html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/@([\w.-]+)"/i);
+  const handle = found?.[1];
+  return handle && /^[\w.-]{3,30}$/.test(handle) ? handle : undefined;
+}
+
+/** A handle counts only when the nearest channel id beside it is this channel. */
+function handleForChannel(html: string, channelId: string): string | undefined {
+  const marks = [...html.matchAll(/"canonicalBaseUrl":"\/@([\w.-]+)"|"vanityChannelUrl":"https?:\/\/(?:www\.)?youtube\.com\/@([\w.-]+)"/gi)];
+  for (const mark of marks) {
+    const handle = mark[1] ?? mark[2];
+    if (!handle || !/^[\w.-]{3,30}$/.test(handle) || mark.index === undefined) continue;
+    const from = Math.max(0, mark.index - 400);
+    const slice = html.slice(from, mark.index + mark[0].length + 400);
+    const ids = [...slice.matchAll(/UC[\w-]{22}/g)];
+    if (ids.length === 0) continue;
+    let nearest = ids[0]!;
+    let best = Math.abs((nearest.index ?? 0) + from - mark.index);
+    for (const id of ids) {
+      const distance = Math.abs((id.index ?? 0) + from - mark.index);
+      if (distance < best) {
+        nearest = id;
+        best = distance;
+      }
+    }
+    if (nearest[0] === channelId) return handle;
+  }
+  return undefined;
+}
+
+function handleFromCustomUrl(customUrl: string | undefined): string | undefined {
+  const raw = customUrl?.trim();
+  if (!raw?.startsWith("@")) return undefined;
+  const handle = raw.slice(1);
+  return /^[\w.-]{3,30}$/.test(handle) ? handle : undefined;
+}
+
+function withHandle(snapshot: ChannelSnapshot, handle: string | undefined): ChannelSnapshot {
+  if (!handle) return snapshot;
+  return { ...snapshot, channel: { ...snapshot.channel, handle, url: `https://www.youtube.com/@${handle}` } };
+}
+
 /** Without a key, find the channel ID by reading one public YouTube page (the channel page, or a video page). */
 export async function resolveFromPage(ref: ChannelRef, fetcher: Fetcher): Promise<string> {
+  return (await resolveChannelPage(ref, fetcher)).id;
+}
+
+async function resolveChannelPage(ref: ChannelRef, fetcher: Fetcher): Promise<{ id: string; handle?: string }> {
   const url = ref.videoId ? `https://www.youtube.com/watch?v=${ref.videoId}` : (ref.pageUrl ?? `https://www.youtube.com/@${encodeURIComponent(ref.handle!)}`);
   const res = await fetcher(url);
   if (res.status === 404) throw new Error(notFound(ref));
   if (!res.ok) throw new Error(`Looking up ${url} failed with HTTP ${res.status}.`);
   const html = await res.text();
+  const owner = ref.videoId ? html.match(/"videoDetails"\s*:\s*\{([\s\S]*?)\}/)?.[1]?.match(/"channelId":"(UC[\w-]{22})"/) : undefined;
   const m = ref.videoId
-    ? (html.match(/"channelId":"(UC[\w-]{22})"/) ?? html.match(/itemprop="channelId" content="(UC[\w-]{22})"/))
+    ? (owner ?? html.match(/"channelId":"(UC[\w-]{22})"/) ?? html.match(/itemprop="channelId" content="(UC[\w-]{22})"/))
     : (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/) ?? html.match(/"(?:channelId|externalId)":"(UC[\w-]{22})"/));
   if (!m) throw new Error(`Could not find the channel ID from ${url}. Pass the channel ID (UC...) instead, or set YOUTUBE_API_KEY.`);
-  return m[1]!;
+  // A watch page also names other channels. Keep a handle only when it sits beside this channel id.
+  // A channel page may also use its own canonical @handle link.
+  const handle = ref.handle ?? handleForChannel(html, m[1]!) ?? (ref.videoId ? undefined : handleFromHtml(html));
+  return handle ? { id: m[1]!, handle } : { id: m[1]! };
 }
 
 export async function fetchFromFeed(ref: ChannelRef, fetcher: Fetcher): Promise<ChannelSnapshot> {
   // A channel ID needs no lookup: the feed is read directly.
-  const id = ref.id ?? (await resolveFromPage(ref, fetcher));
-  const xml = await get(fetcher, `https://www.youtube.com/feeds/videos.xml?channel_id=${id}`, "Reading the public channel feed");
-  return parseFeed(xml);
+  const resolved = ref.id ? { id: ref.id, ...(ref.handle ? { handle: ref.handle } : {}) } : await resolveChannelPage(ref, fetcher);
+  const xml = await get(fetcher, `https://www.youtube.com/feeds/videos.xml?channel_id=${resolved.id}`, "Reading the public channel feed");
+  return withHandle(parseFeed(xml), resolved.handle);
 }
 
 export function parseIsoDuration(d: string): number | undefined {
@@ -140,7 +192,7 @@ export async function fetchFromApi(ref: ChannelRef, key: string, maxVideos: numb
     if (!res.ok) throw new Error(`YouTube Data API ${path} failed (HTTP ${res.status}): ${body.error?.message ?? "unknown error"}`);
     return body;
   };
-  type Ch = { id: string; snippet: { title: string; description?: string }; contentDetails: { relatedPlaylists: { uploads: string } } };
+  type Ch = { id: string; snippet: { title: string; description?: string; customUrl?: string }; contentDetails: { relatedPlaylists: { uploads: string } } };
   let lookup: Record<string, string>;
   if (ref.id) lookup = { id: ref.id };
   else if (ref.handle) lookup = { forHandle: `@${ref.handle}` };
@@ -181,11 +233,14 @@ export async function fetchFromApi(ref: ChannelRef, key: string, maxVideos: numb
         views: v.statistics?.viewCount ? Number(v.statistics.viewCount) : undefined,
       });
   }
-  return {
-    channel: { id: ch.id, title: ch.snippet.title, url: `https://www.youtube.com/channel/${ch.id}`, about: ch.snippet.description ?? "" },
-    source: "youtube-data-api",
-    videos,
-  };
+  return withHandle(
+    {
+      channel: { id: ch.id, title: ch.snippet.title, url: `https://www.youtube.com/channel/${ch.id}`, about: ch.snippet.description ?? "" },
+      source: "youtube-data-api",
+      videos,
+    },
+    handleFromCustomUrl(ch.snippet.customUrl) ?? ref.handle,
+  );
 }
 
 export interface FetchOptions {

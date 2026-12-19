@@ -81,7 +81,7 @@ export interface TimelinePoint {
 }
 
 export interface Report {
-  channel: { id: string; title: string };
+  channel: { id: string; title: string; handle?: string; url?: string };
   videos: number;
   readDate?: string;
   headline: Headline;

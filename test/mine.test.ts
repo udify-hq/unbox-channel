@@ -627,7 +627,8 @@ test("16. the same snapshots, breakdown and input give the same JSON", () => {
     result.rows.map((item) => item.id),
     compareMine(reference, mine, breakdown, input).rows.map((item) => item.id),
   );
-  assert.match(renderMine(result), new RegExp(`Fictional Mine \\(${MINE_ID}\\)\\.`));
+  assert.match(renderMine(result), new RegExp(`\\[Fictional Mine\\]\\(https://www\\.youtube\\.com/channel/${MINE_ID}\\)\\.`));
+  assert.equal(renderMine(result).replaceAll(`https://www.youtube.com/channel/${MINE_ID}`, "").includes(MINE_ID), false);
   assert.match(renderMine(result), /\| Row \| Reference range \| Your channel \|/);
 });
 

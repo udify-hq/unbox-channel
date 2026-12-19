@@ -44,6 +44,10 @@ Changes made for Unbox:
 - uploads.ts also reads a view count from a metadata part's short text ("1.4M views"), which is
   all that continuation pages of the uploads list give, and its cache version is 2 so lists kept
   without those counts are read again.
+- youtube.ts stores the channel @handle when the request, the channel page or the Data API
+  `customUrl` gives one, and a missing feed title becomes "YouTube channel" instead of the channel id.
+  A watch-page handle is kept only when it sits beside the owner channel id.
+  files.ts keeps a handle already on the snapshot, and reads one from a youtube.com/@handle URL.
 
 Bundled font
 ------------

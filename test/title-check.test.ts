@@ -140,13 +140,13 @@ test("2. a near-duplicate is not a clean bill, and a score under 70 is not a lin
   assert.equal(hit.videoId, "fict0000001");
   assert.equal(hit.title, "Fixing a dead power bank");
   assert.equal(hit.channelId, CH0);
-  assert.match(exact.text, /Similarity 100% to fict0000001 on UCfictionalDraftBench000\. Threshold 70% \(provisional\)\./);
-  assert.match(exact.text, /Evidence: "Fixing a dead power bank" \(fict0000001\) on UCfictionalDraftBench000\./);
+  assert.match(exact.text, /Similarity 100% to fict0000001 on this channel\. Threshold 70% \(provisional\)\./);
+  assert.match(exact.text, /Evidence: "Fixing a dead power bank" \(fict0000001\) on this channel\./);
   assert.doesNotMatch(exact.text, /\bsafe\b|\boriginal\b|near-duplicate|near duplicate/i);
 
   const close = markdown("Fixing a dead power supply", [{ channelId: CH0, longFormTitles: [{ videoId: "fict0000001", title: "Fixing a dead power bank" }], titleTraitsMoreCommon: [] }]);
   assert.equal(close.result.drafts[0]!.nearDuplicate?.percent, 75);
-  assert.match(close.text, /Similarity 75% to fict0000001 on UCfictionalDraftBench000\. Threshold 70% \(provisional\)\./);
+  assert.match(close.text, /Similarity 75% to fict0000001 on this channel\. Threshold 70% \(provisional\)\./);
   assert.equal(close.result.drafts[0]!.frames.length, 0);
 
   const far = markdown("How to fix a radio", [{ channelId: CH0, longFormTitles: [{ videoId: "fict0000093", title: "How to fix a kettle" }], titleTraitsMoreCommon: [] }]);
@@ -169,8 +169,8 @@ test("3. a frame is reported without a percentage, including one below the 30% c
   assert.deepEqual(draft.frames[0]!.evidence.map((item) => item.videoId), ["fict0000001", "fict0000002", "fict0000003"]);
   assert.equal(draft.frames[1]!.seen, 3);
   assert.equal(draft.frames[1]!.of, 4);
-  assert.match(text, /Title frame "\[-ing word\] a \[…\]", the same frame once topic words are masked, seen in 3 of 8 titles on UCfictionalDraftBench000\. Evidence: "Fixing a dead power bank" \(fict0000001\); "Making a test lead set" \(fict0000002\); "Building a crystal set" \(fict0000003\)\./);
-  assert.match(text, /Title frame "\[-ing word\] a \[…\]", the same frame once topic words are masked, seen in 3 of 4 titles on UCfictionalDraftBench001\. Evidence: "Sanding a rough board" \(fict0000011\); "Gluing a loose joint" \(fict0000012\); "Planing a warped top" \(fict0000013\)\./);
+  assert.match(text, /Title frame "\[-ing word\] a \[…\]", the same frame once topic words are masked, seen in 3 of 8 titles on this channel\. Evidence: "Fixing a dead power bank" \(fict0000001\); "Making a test lead set" \(fict0000002\); "Building a crystal set" \(fict0000003\)\./);
+  assert.match(text, /Title frame "\[-ing word\] a \[…\]", the same frame once topic words are masked, seen in 3 of 4 titles on this channel\. Evidence: "Sanding a rough board" \(fict0000011\); "Gluing a loose joint" \(fict0000012\); "Planing a warped top" \(fict0000013\)\./);
   assert.doesNotMatch(section(text, "#### Too close to an existing title"), /provisional|fill in|___/);
   assert.equal(text, windingMarkdown());
 
@@ -199,7 +199,7 @@ test("4. a phrase needs two breakdowns and does not replace the frame lines", ()
   assert.deepEqual(one.result.drafts[0]!.phrases, []);
   assert.equal(one.text.includes("Phrase"), false);
   assert.equal(one.result.drafts[0]!.frames.length, 1);
-  assert.match(one.text, /seen in 3 of 8 titles on UCfictionalDraftBench000/);
+  assert.match(one.text, /seen in 3 of 8 titles on this channel/);
 
   const third = channel0();
   third.channelId = "UCfictionalDraftBench002";
@@ -230,7 +230,8 @@ test("6. part 2 copies counts, stays quiet, and does not add channels together",
   assert.deepEqual(draft.traits[1]!.rest, [2, 22]);
   assert.match(coils.text, new RegExp(NUMBER_LINE.replace(/[()]/g, "\\$&")));
   assert.match(coils.text, new RegExp(YOU_LINE.replace(/[()]/g, "\\$&")));
-  assert.match(coils.text, new RegExp(`${NUMBER_LINE.replace(/[()]/g, "\\$&")} \\(${CH0}\\)`));
+  assert.match(coils.text, new RegExp(`${NUMBER_LINE.replace(/[()]/g, "\\$&")} \\(this channel\\)`));
+  assert.equal(coils.text.includes(CH0), false);
   assert.match(section(coils.text, "#### Follows a measured pattern"), new RegExp(ESTIMATE.replace(/[·.]/g, "\\$&")));
   assert.equal(coils.text.includes("6 words or fewer"), false);
   assert.equal(coils.text.includes("words-short"), false);
@@ -250,7 +251,8 @@ test("6. part 2 copies counts, stays quiet, and does not add channels together",
   const missing = markdown("3 coils on your bench", [{ channelId: CH0, longFormTitles: rows(channel0Titles), titleTraitsNotMeasured: reason }]);
   assert.deepEqual(missing.result.drafts[0]!.traits, []);
   assert.deepEqual(missing.result.drafts[0]!.traitsNotMeasured, [NOT_MEASURED(CH0)]);
-  assert.match(missing.text, new RegExp(NOT_MEASURED(CH0).replace(/[()]/g, "\\$&")));
+  assert.match(missing.text, /Not measured: title traits more common among top videos are not in this breakdown \(this channel\)\./);
+  assert.equal(missing.text.includes(CH0), false);
   assert.equal(missing.text.includes(reason), false);
   assert.equal(missing.text.includes("4 of 5"), false);
   assert.equal(section(missing.text, "#### Follows a measured pattern").includes(ESTIMATE), false);
@@ -283,7 +285,8 @@ test("6. part 2 copies counts, stays quiet, and does not add channels together",
   assert.equal(unknown.text.includes("Longer than the median"), false);
 
   const mixed = markdown("Winding a coil form", [channel0(), { channelId: CH1, longFormTitles: rows(channel1Titles) }]);
-  assert.match(mixed.text, new RegExp(NOT_MEASURED(CH1).replace(/[()]/g, "\\$&")));
+  assert.match(mixed.text, /Not measured: title traits more common among top videos are not in this breakdown \(this channel\)\./);
+  assert.equal(mixed.text.includes(CH1), false);
   assert.match(mixed.text, new RegExp(NO_PATTERN.replace(".", "\\.")));
   assert.equal(mixed.result.drafts[0]!.traits.length, 0);
 });
@@ -408,8 +411,8 @@ test("10. wording never calls the draft safe or original, and a copied title sta
   assert.equal(lamp.result.drafts[0]!.nearDuplicate?.percent, 100);
   assert.equal(lamp.result.drafts[0]!.frames.length, 0);
   assert.equal(lamp.result.drafts[0]!.phrases.length, 0);
-  assert.match(lamp.text, /Similarity 100% to fict0000091 on UCfictionalLampBench000\. Threshold 70% \(provisional\)\./);
-  assert.match(lamp.text, /Evidence: "The original bench lamp" \(fict0000091\) on UCfictionalLampBench000\./);
+  assert.match(lamp.text, /Similarity 100% to fict0000091 on this channel\. Threshold 70% \(provisional\)\./);
+  assert.match(lamp.text, /Evidence: "The original bench lamp" \(fict0000091\) on this channel\./);
   const similarity = lamp.text.split("\n").filter((line) => line.startsWith("Similarity"));
   assert.equal(similarity.length, 1);
   assert.doesNotMatch(similarity[0]!, /\boriginal\b|\bsafe\b/i);
@@ -640,9 +643,9 @@ Checked against local breakdown files. Nothing was read from YouTube.
 
 #### Too close to an existing title
 
-Title frame "[-ing word] a […]", the same frame once topic words are masked, seen in 3 of 8 titles on UCfictionalDraftBench000. Evidence: "Fixing a dead power bank" (fict0000001); "Making a test lead set" (fict0000002); "Building a crystal set" (fict0000003).
+Title frame "[-ing word] a […]", the same frame once topic words are masked, seen in 3 of 8 titles on this channel. Evidence: "Fixing a dead power bank" (fict0000001); "Making a test lead set" (fict0000002); "Building a crystal set" (fict0000003).
 
-Title frame "[-ing word] a […]", the same frame once topic words are masked, seen in 3 of 4 titles on UCfictionalDraftBench001. Evidence: "Sanding a rough board" (fict0000011); "Gluing a loose joint" (fict0000012); "Planing a warped top" (fict0000013).
+Title frame "[-ing word] a […]", the same frame once topic words are masked, seen in 3 of 4 titles on this channel. Evidence: "Sanding a rough board" (fict0000011); "Gluing a loose joint" (fict0000012); "Planing a warped top" (fict0000013).
 
 Phrase "[-ing word] a […]", seen in 2 of 2 channels.
 

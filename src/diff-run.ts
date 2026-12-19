@@ -84,7 +84,12 @@ function loadBreakdown(file: string): { ok: true; breakdown: TitleCheckBreakdown
     if (typeof item.videoId !== "string" || typeof item.title !== "string") return { ok: false, error: notBreakdown(file) };
     longFormTitles.push({ videoId: item.videoId, title: item.title });
   }
-  const breakdown: TitleCheckBreakdown = { channelId: doc.channelId, longFormTitles };
+  const breakdown: TitleCheckBreakdown = {
+    channelId: doc.channelId,
+    longFormTitles,
+    ...(typeof doc.channelTitle === "string" ? { channelTitle: doc.channelTitle } : {}),
+    ...(typeof doc.channelHandle === "string" ? { channelHandle: doc.channelHandle } : {}),
+  };
   if ("titleTraitsMoreCommon" in doc) {
     if (!Array.isArray(doc.titleTraitsMoreCommon)) return { ok: false, error: notBreakdown(file) };
     const traits: TitleCheckTrait[] = [];
