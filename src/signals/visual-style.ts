@@ -682,7 +682,7 @@ function changeLine(id: string, display: string, pattern: string, videos: readon
   return {
     id,
     part: "change",
-    text: `${display}, seen in ${videos.length} of ${of} videos. If your channel copies this, it will look like ${pattern}.`,
+    text: `${display}, seen in ${videos.length} of ${of} videos.`,
     seen: videos.length,
     of,
     kind,

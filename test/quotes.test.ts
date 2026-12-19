@@ -462,7 +462,7 @@ test("explain prints one sentence and no numeric cap", () => {
   assert.match(text, /sentences\(\)/);
   assert.match(text, /never the whole transcript/);
   assert.match(text, /not a line to reuse/);
-  assert.match(text, /What not to copy line carry no quote/);
+  assert.match(text, /playbook line carries no quote/);
   assert.doesNotMatch(text, /Breakdown quotes stay empty/);
   assert.doesNotMatch(text, /at most 25 words/);
   assert.doesNotMatch(text, /at most 5 quotes/);

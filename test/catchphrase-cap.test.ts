@@ -60,7 +60,7 @@ test("overlapping repeated phrases collapse, and the list is capped with a note"
   });
   const lines = result.notToCopy.filter((line) => line.id.startsWith("catchphrase-"));
   const markdown = renderBreakdownParts(result);
-  const section = markdown.slice(markdown.indexOf("## What not to copy"));
+  const section = markdown.slice(markdown.indexOf("## Channel playbook"));
 
   assert.equal(CATCHPHRASE_SHOWN, 8);
   assert.equal(lines.length, CATCHPHRASE_SHOWN);
@@ -173,7 +173,7 @@ test("HTML and chat stay quiet when no catchphrase was left out", () => {
 const catchphraseLine = (n: number): BreakdownLine => ({
   id: `catchphrase-${n}`,
   part: "not-to-copy",
-  text: `Repeated in 2 videos: "amber lantern waits by noon". If your channel copies this, it will look like this line.`,
+  text: `Repeated in 2 videos: "amber lantern waits by noon". `,
   seen: 2,
   of: 6,
   ofWhat: "readable videos",
@@ -220,7 +220,7 @@ test("chat counts catchphrases hidden by its 3-line limit together with the cap"
     reportPath: "/tmp/unbox-fictional/report.html",
     cardPath: "/tmp/unbox-fictional/report-card.png",
   });
-  const leave = crowded.split("## What not to copy")[1]?.split("##")[0] ?? "";
+  const leave = crowded.split("## Channel playbook")[1]?.split("##")[0] ?? "";
   assert.match(leave, /and 10 more repeated phrases\./);
   assert.equal(leave.includes("and 5 more repeated phrases."), false);
   assert.equal((leave.match(/Repeated in 2 videos:/g) ?? []).length, 3);

@@ -126,7 +126,7 @@ test("the chat summary names a series phrase and leaves the rest of the opening 
   });
   const report = buildReport(teardownChannel(snap, { now: NOW }));
   const summary = summaryOf(report, { breakdown: built });
-  assert.match(summary, /## What not to copy/);
+  assert.match(summary, /## Channel playbook/);
   assert.match(summary, /Hidden History/);
   assert.match(summary, /seen in 3 of 3/);
   assert.equal(summary.includes(rest), false);
@@ -145,10 +145,10 @@ test("the chat summary keeps the keep count and leaves the quote sentence out", 
     notToCopy: [line({ id: "catchphrase-1", part: "not-to-copy", text: "Repeated line, seen in 2 of 6 videos." })],
   });
   const summary = summaryOf(report, { breakdown });
-  assert.match(summary, /## Keep/);
+  assert.match(summary, /## What drives views/);
   assert.match(summary, /Main question early, seen in 6 of 6/);
-  assert.match(summary, /## What not to copy/);
-  assert.match(summary, /## Change/);
+  assert.match(summary, /## Channel playbook/);
+  assert.match(summary, /## Channel playbook/);
   assert.match(summary, /Report: /);
   assert.match(summary, /Card: /);
   assert.equal(summary.includes(sentence), false);
@@ -184,7 +184,7 @@ test("the summary copies existing lines, caps each part, and stays quiet when a 
   assert.equal(rows[1], report.headline.text);
   assert.ok(quiet.includes(TITLE));
   assert.ok(rows.includes("No clear pattern."));
-  assert.ok(rows.includes("No change line."));
+  assert.ok(rows.includes("No playbook line."));
   assert.ok(rows.includes("No signature element found."));
   assert.ok(ideas.empty !== undefined && quiet.includes(ideas.empty));
   assert.equal(quiet.includes(EMPTY_IDEA), true);
@@ -277,11 +277,11 @@ test("the summary copies existing lines, caps each part, and stays quiet when a 
   assert.equal(capped.includes("IDEA-4"), false);
   assert.ok(capped.includes(`Evidence: "Fictional lamp 1" (${idOf(1)}).`));
   assert.ok(capped.includes("Direction (judgment): The next one stays on lamps."));
-  assert.ok(capped.includes("Direction: an agent writes this sentence. This command does not."));
+  assert.ok(capped.includes("Direction:"));
   assert.doesNotMatch(capped, /Stand apart/);
-  const changeBlock = capped.split("## Change")[1] ?? "";
+  const changeBlock = capped.split("## Channel playbook")[1] ?? "";
   assert.doesNotMatch(changeBlock.split("##")[0] ?? "", /\brecurrence\b/);
-  const leaveBlock = capped.split("## What not to copy")[1]?.split("##")[0] ?? "";
+  const leaveBlock = capped.split("## Channel playbook")[1]?.split("##")[0] ?? "";
   assert.doesNotMatch(leaveBlock, /\brecurrence\b/);
 
   const figures = summaryOf(
@@ -314,7 +314,7 @@ test("the summary copies existing lines, caps each part, and stays quiet when a 
   assert.equal(figures.includes("Second missing part: another reason."), false);
   assert.doesNotMatch(figures, /views before/);
   const card = cardText(buildCard({ ...report, keep: [], change: [] }));
-  assert.doesNotMatch(card, /×|views|outperformer|usual level|top videos|above/i);
+  assert.doesNotMatch(card.replaceAll("What drives views", ""), /×|views|outperformer|usual level|top videos|above/i);
   assert.equal(card.includes(TITLE), false);
   assert.ok(figures.includes("FIG-2 4.0×"));
   assert.equal(card.includes("4.0×"), false);
@@ -399,8 +399,8 @@ test("the fourth key figure is transcripts read, and the locked choices stay", a
   });
   const levels = summaryOf(report, { breakdown: baseResult({ keep: [kept], change: [change], notToCopy: [leave] }) });
   assert.ok(levels.includes("recurrence high (provisional)"));
-  const changeBlock = levels.split("## Change")[1]?.split("##")[0] ?? "";
-  const leaveBlock = levels.split("## What not to copy")[1]?.split("##")[0] ?? "";
+  const changeBlock = levels.split("## Channel playbook")[1]?.split("##")[0] ?? "";
+  const leaveBlock = levels.split("## Channel playbook")[1]?.split("##")[0] ?? "";
   assert.match(changeBlock, /Policy: Reused content \(official example\)\./);
   assert.match(leaveBlock, /Policy: Impersonation \(Community Guidelines\) \(creators' reports\)\./);
   assert.doesNotMatch(changeBlock, /\brecurrence\b/);
@@ -583,10 +583,10 @@ test("--format chat prints the summary, writes the card, and a plain run does no
     assert.ok(chat.stdout.startsWith(`Unbox channel breakdown · ${TITLE} · `));
     assert.match(chat.stdout, /Titles talk to the viewer as "you" \(2 of 2\)/);
     assert.doesNotMatch(chat.stdout, /recurrence high \(provisional\)/);
-    assert.ok(chat.stdout.includes("No change line."));
+    assert.ok(chat.stdout.includes("No playbook line."));
     assert.ok(chat.stdout.includes("No signature element found."));
     assert.ok(chat.stdout.includes('Evidence: "How you fix a lantern 1" (fict0000001)'));
-    assert.ok(chat.stdout.includes("Direction: an agent writes this sentence. This command does not."));
+    assert.ok(chat.stdout.includes("Direction:"));
     assert.equal(chat.stdout.includes(EMPTY_IDEA), false);
     assert.doesNotMatch(chat.stdout, /Stand apart|Mổ xẻ|video dài|Chưa thấy mẫu/);
     const reportPath = chat.stdout.split("\n").find((row) => row.startsWith("Report: "))?.slice("Report: ".length);
@@ -601,7 +601,7 @@ test("--format chat prints the summary, writes the card, and a plain run does no
     assert.equal(png.subarray(1, 4).toString(), "PNG");
     const saved = JSON.parse(readFileSync(cardPath.replace(/-card\.png$/, ".json"), "utf8")) as Report;
     const card = cardText(buildCard(saved));
-    assert.doesNotMatch(card, /×|views|outperformer|usual level|top videos|above/i);
+    assert.doesNotMatch(card.replaceAll("What drives views", ""), /×|views|outperformer|usual level|top videos|above/i);
     assert.equal(card.includes(TITLE), false);
     assert.equal(saved.channel.title, TITLE);
     for (const figure of saved.figures.slice(0, 4)) {

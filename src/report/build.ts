@@ -322,7 +322,7 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
     if (change[0]) lead.push(leadWithCount(change[0].text, change[0].count));
   } else {
     if (keep[0]) lead.push(`More common among top videos: ${keep[0].text.toLowerCase()}, ${keep[0].count![0]} of ${keep[0].count![1]}.`);
-    if (change[0]) lead.push(`What would make your channel look like this one: ${change[0].text}, ${change[0].count![0]} of ${change[0].count![1]}.`);
+    if (change[0]) lead.push(`A repeated pattern on this channel: ${change[0].text}, ${change[0].count![0]} of ${change[0].count![1]}.`);
   }
 
   return {
@@ -340,7 +340,7 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
     oneChannel: true,
     notMeasured,
     notInThisVersion: [
-      ...(fromBreakdown ? [] : ["channel breakdown from transcripts (Keep, Change, What not to copy)"]),
+      ...(fromBreakdown ? [] : ["channel breakdown from transcripts (What drives views, Channel playbook)"]),
       "video teardown",
       "title check",
       "next video ideas",

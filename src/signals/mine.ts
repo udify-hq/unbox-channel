@@ -246,7 +246,7 @@ function nameRow(reference: ChannelSnapshot, mine: ChannelSnapshot): MineRow {
       part: "neither",
       text: "Channel name. Policy: Impersonation (Community Guidelines) (official example).",
       referenceRange: referenceTitle,
-      userText: `Same channel name "${referenceTitle}". If your channel copies this, it will look like this name. · same name`,
+      userText: `Same channel name "${referenceTitle}". · same name`,
       verdict: "same name",
       notMeasured: HANDLE,
     };

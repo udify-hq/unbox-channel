@@ -58,19 +58,19 @@ test("figure cards never say Not measured, and the list has one period", () => {
 test("the three rows use the plain titles, including when a column is empty", () => {
   const html = renderHtml(buildReport(teardownChannel(example("small-channel"), { now: NOW })));
   const en = enOf(html);
-  assert.match(en, /What works here/);
-  assert.match(en, /What to avoid copying/);
-  assert.match(en, /Try next/);
-  assert.match(en, /Nothing here you'd need to avoid\./);
+  assert.match(en, /What drives views/);
+  assert.match(en, /Channel playbook/);
+  assert.match(en, /Next video ideas/);
+  assert.match(en, /No playbook pattern yet\./);
   assert.doesNotMatch(en, /No step to take in this version/);
   assert.doesNotMatch(en, /No clear inflection\./);
   const estimate = en.match(/Our estimate, not YouTube's numbers\./g) ?? [];
   assert.ok(estimate.length <= 1);
   const vi = viOf(html);
-  assert.match(vi, /Điều đang hiệu quả/);
-  assert.match(vi, /Điều nên tránh bắt chước/);
-  assert.match(vi, /Thử tiếp/);
-  assert.match(vi, /Không có gì bạn cần tránh giống\./);
+  assert.match(vi, /Công thức kéo view/);
+  assert.match(vi, /Khuôn mẫu & dấu ấn kênh/);
+  assert.match(vi, /Ý tưởng video tiếp theo/);
+  assert.match(vi, /Chưa thấy khuôn mẫu\./);
 });
 
 test("the extension surface hides CLI and agent hints, and the CLI keeps the evidence hint", () => {

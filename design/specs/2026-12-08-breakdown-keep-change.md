@@ -6,6 +6,8 @@
 
 
 > **Note, 2026-12-19 (#201).** The maintainer approved printing the 5-word match on each catchphrase line, so a creator can tell which repeated line it is. The match is not a line to reuse, and no longer transcript excerpt is printed. The withholding rules below are the record of the earlier decision and are not rewritten except where this note and the amended bullets say otherwise.
+>
+> **Note, 2026-12-19 (#202).** The user-facing headings are What drives views and Channel playbook. The copies sentence is not printed. Keep, Change, and What not to copy below are the record of the earlier headings. See [2026-12-19-reverse-engineering-report.md](2026-12-19-reverse-engineering-report.md).
 
 - Issue: #11
 - PRD: [R3](../../docs/PRD.md) (keep, change to stand apart, what not to copy); [R2](../../docs/PRD.md) item 3 (read the selected transcripts and return the breakdown); principles 1, 2, 3, 4, 5, 6, 7, 8 and 9; section 8 (measured or judgment, transcript sources, the 7-day cache); section 9 (transcripts for 6 of the 10; a keep pattern seen in at least half of the readable videos); section 11 (spaced requests, stop at the first refusal); section 14 items 9, 10 and 21; [docs/policy-map.md](../../docs/policy-map.md). The quote cap is principle 8 and issue #28. This spec does not set it.

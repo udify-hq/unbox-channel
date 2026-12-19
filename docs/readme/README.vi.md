@@ -26,16 +26,16 @@ Cần Node 22 trở lên. Lệnh này đọc trang công khai và không cần k
 ## Bạn nhận được gì
 
 - **Một kênh, được mổ xẻ.** Video dài nhiều lượt xem nhất và mới nhất, dạng tiêu đề, nhóm chủ đề, độ dài, thumbnail, nhịp đăng và lần đăng dài đầu tiên. Tối đa 5 kênh cạnh nhau.
-- **Điều giữ lại, và điều cần đổi.** `breakdown` đọc transcript của các video đã chọn, rồi khung hình xem trước storyboard công khai của chúng trừ khi lần đi đó dừng vì bị từ chối, và in phần giữ lại, thay đổi để khác biệt, và không được chép. Mỗi dòng có một số đếm. Mức lặp lại vẫn provisional cho đến khi hiệu chỉnh.
+- **Công thức kéo view, và khuôn mẫu kênh.** `breakdown` đọc transcript của các video đã chọn, rồi khung hình xem trước storyboard công khai của chúng trừ khi lần đi đó dừng vì bị từ chối, và in Công thức kéo view và Khuôn mẫu & dấu ấn kênh. Mỗi dòng có một số đếm. Mức lặp lại vẫn provisional cho đến khi hiệu chỉnh. Sửa ngày 2026-12-19.
 - **Một video.** `video` đo hook, cấu trúc, nhịp độ, và phong cách hình ảnh từ khung hình xem trước công khai: nhịp dựng, loại cảnh quay, khung hình, chữ trên màn hình và màu sắc.
 - **Tiêu đề nháp của bạn.** `diff` kiểm tra tiêu đề với các bản phân tích đã lưu. Chỉ tiêu đề. Lệnh không đọc YouTube, và không viết hướng.
-- **Ý tưởng video tiếp theo.** Trong bản 0.3.0, `breakdown` in tối đa 3 hướng sau phần không được chép, từ những dòng đã đo. Lệnh không viết câu hướng. Báo cáo HTML chưa hiện mục này. Phần tóm tắt trong chat thì có, trong bản 0.3.0.
+- **Ý tưởng video tiếp theo.** `breakdown` in tối đa 3 hướng từ những dòng đã đo. Khi không có câu của người gọi, mã tự viết hướng đi. Báo cáo HTML hiện mục này ở cột thứ ba. Mọi mục thu gọn mở sẵn. Sửa ngày 2026-12-19.
 - **Kênh của bạn cạnh kênh tham chiếu.** Trong bản 0.3.0, `breakdown --mine <snapshot.json>` thêm kênh của bạn thành một cột cạnh kênh tham chiếu. Lệnh nhận một tệp snapshot và không lấy kênh trực tiếp. `channel` từ chối `--mine`. Breakdown là lệnh mặc định trong bản 0.3.0.
 - **Người xem nói gì.** Trong bản 0.3.0, `channel` in `## Viewer comment themes` sau phần video top so với phần còn lại. Một từ khóa là một chủ đề. Bình luận là điều một số người xem đã viết, không phải cả khán giả. Nhãn so sánh vẫn provisional.
 
 `channel` lưu một báo cáo HTML trong thư mục cache và in đường dẫn. `share` vẽ một thẻ từ báo cáo gần nhất, về điều bạn học được. Thẻ không hiện lượt xem hay tỷ lệ.
 
-**Tình trạng: bản 0.4.0, phát hành sớm.** Đây là phần đã nằm trên main sau 0.3.0: câu chữ dễ đọc, báo cáo tiếng Việt đầy đủ, chế độ ít video, và tiêu đề dẫn bằng một phát hiện. Chân trang ghi Làm bằng Unbox 0.4.0. Lần hiệu chỉnh đầu trên 5 kênh thật giữ nguyên các ngưỡng. Issue #17 chưa xong. Dấu "provisional" vẫn giữ. Các lệnh nằm trong [tài liệu tham chiếu](../reference.md#status) (tiếng Anh) và trong [ROADMAP.md](../../ROADMAP.md).
+**Tình trạng: bản 0.4.0, phát hành sớm.** Đây là phần đã nằm trên main sau 0.3.0: câu chữ dễ đọc, báo cáo tiếng Việt đầy đủ, chế độ ít video, và tiêu đề dẫn bằng một phát hiện. Sau đó, báo cáo dùng Công thức kéo view, Khuôn mẫu & dấu ấn kênh, và Ý tưởng video tiếp theo, và mọi mục thu gọn mở sẵn. Chân trang ghi Làm bằng Unbox 0.4.0. Lần hiệu chỉnh đầu trên 5 kênh thật giữ nguyên các ngưỡng. Issue #17 chưa xong. Dấu "provisional" vẫn giữ. Các lệnh nằm trong [tài liệu tham chiếu](../reference.md#status) (tiếng Anh) và trong [ROADMAP.md](../../ROADMAP.md).
 
 **Dự án anh em:** [Unslop: AI Channel Check](https://github.com/udify-hq/unslop-channel) kiểm tra kênh của chính bạn theo chính sách của YouTube về nội dung lặp lại và dùng lại, trước khi bạn đăng. Dùng Unbox để học từ kênh khác, và Unslop để chắc rằng kênh của bạn không bị lặp lại.
 

@@ -1,5 +1,5 @@
 import { catchphraseMoreNote, type BreakdownLine, type BreakdownResult } from "../signals/breakdown.ts";
-import { nextVideoDirectionLine, type NextVideoIdea, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
+import { ideaSupportBullets, nextVideoDirectionLine, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { longFormCountLine } from "../teardown.ts";
 import type { NotMeasuredLine, Report } from "./build.ts";
 import { fewVideoMode } from "./headline.ts";
@@ -34,11 +34,6 @@ function policyClause(item: BreakdownLine): string {
   return ` Policy: ${item.policy.sections.join("; ")} (${item.policy.evidenceLevel}).`;
 }
 
-function evidenceLine(idea: NextVideoIdea): string | undefined {
-  if (idea.evidence.length === 0) return undefined;
-  return `Evidence: ${idea.evidence.map((item) => `"${item.title}" (${item.videoId})`).join("; ")}.`;
-}
-
 function followUps(report: Report, mineCompared: boolean): { text: string; command?: string }[] {
   const steps: { text: string; command?: string }[] = [];
   const fixable = report.notMeasured.find((item) => FIXABLE.has(item.code));
@@ -67,35 +62,31 @@ export function renderChatSummary(input: ChatSummaryInput): string {
     lines.push("");
   }
 
-  lines.push("## Next video ideas", "");
-  const shown = ideas.ideas.slice(0, 3);
-  if (shown.length === 0) lines.push(ideas.empty ?? "No idea with enough evidence.", "");
-  else {
-    for (const idea of shown) {
-      for (const row of idea.lines) lines.push(row);
-      const evidence = evidenceLine(idea);
-      if (evidence) lines.push(evidence);
-      lines.push(nextVideoDirectionLine(idea.sentence), "");
-    }
-  }
-
-  lines.push("## Keep", "");
+  lines.push("## What drives views", "");
   const keep = breakdown.keep.slice(0, 3);
   if (keep.length === 0) lines.push("No clear pattern.", "");
   else for (const item of keep) lines.push(`- ${item.text}`, "");
 
-  lines.push("## What not to copy", "");
+  lines.push("## Channel playbook", "");
+  const change = breakdown.change[0];
+  lines.push(change ? `- ${change.text}${policyClause(change)}` : "No playbook line.", "");
   const leave = breakdown.notToCopy.slice(0, 3);
-  if (leave.length === 0) lines.push("No signature element found.", "");
+  if (leave.length === 0 && !change) lines.push("No signature element found.", "");
   else for (const item of leave) lines.push(`- ${item.text}${policyClause(item)}`, "");
   const catchphrases = breakdown.notToCopy.filter((item) => item.id.startsWith("catchphrase-")).length;
   const shownCatchphrases = leave.filter((item) => item.id.startsWith("catchphrase-")).length;
   const hiddenCatchphrases = catchphrases - shownCatchphrases + (breakdown.catchphrasesLeftOut ?? 0);
   if (hiddenCatchphrases > 0) lines.push(catchphraseMoreNote(hiddenCatchphrases), "");
 
-  lines.push("## Change", "");
-  const change = breakdown.change[0];
-  lines.push(change ? `- ${change.text}${policyClause(change)}` : "No change line.", "");
+  lines.push("## Next video ideas", "");
+  const shown = ideas.ideas.slice(0, 3);
+  if (shown.length === 0) lines.push(ideas.empty ?? "No idea with enough evidence.", "");
+  else {
+    for (const idea of shown) {
+      for (const bullet of ideaSupportBullets(idea)) lines.push(bullet);
+      lines.push(nextVideoDirectionLine(idea.sentence, idea), "");
+    }
+  }
 
   lines.push(`Report: ${input.reportPath}`, `Card: ${input.cardPath}`, "");
 

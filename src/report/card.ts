@@ -42,8 +42,8 @@ export function buildCard(r: Report, opts: { angle?: string; showName?: boolean 
 /** The text version, for pasting. */
 export function cardText(c: Card): string {
   const out = [c.title, ""];
-  out.push("Keep:", ...(c.keep.length ? c.keep.map((k) => `- ${k}`) : ["- run a breakdown first"]), "");
-  if (c.change.length) out.push("Change to stand apart:", ...c.change.map((k) => `- ${k}`), "");
+  out.push("What drives views:", ...(c.keep.length ? c.keep.map((k) => `- ${k}`) : ["- run a breakdown first"]), "");
+  if (c.change.length) out.push("Channel playbook:", ...c.change.map((k) => `- ${k}`), "");
   if (c.angle) out.push(`My angle: ${c.angle}`, "");
   out.push(c.footer, c.mark);
   return out.join("\n") + "\n";
@@ -116,8 +116,8 @@ export function renderCardSvg(c: Card): string {
       yy += 12;
     }
   };
-  col(76, "Keep", c.keep, "Run a breakdown first");
-  col(652, "Change to stand apart", c.change, "Nothing found yet");
+  col(76, "What drives views", c.keep, "Run a breakdown first");
+  col(652, "Channel playbook", c.change, "Nothing found yet");
   if (angleLines.length) {
     let ay = top + cardH + 44;
     for (const l of angleLines) {

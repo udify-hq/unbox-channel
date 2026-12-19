@@ -650,7 +650,7 @@ Phrase "[-ing word] a […]", seen in 2 of 2 channels.
 
 No clear pattern.
 
-#### Ways to stand apart
+#### Other angles
 
 Not measured: directions. An agent writes 2 or 3, and this command does not.
 

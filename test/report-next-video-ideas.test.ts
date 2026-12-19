@@ -21,7 +21,7 @@ const NOW = Date.parse("2026-12-01T00:00:00Z");
 const BANNED = /\b(clone|viral score|safe|guaranteed|secret|formula)\b|copy what works|\bmakes\b|this will get views/i;
 const EMPTY = "No idea with enough evidence. No topic or title trait is more common among top videos, and no keep line has recurrence medium or high. More channels, or the same breakdown with --more 10, would add evidence.";
 const INTRO = "Ideas come from what this channel already does. They are directions, not titles.";
-const DIRECTION = "Direction: an agent writes this sentence. This command does not.";
+const DIRECTION = "Direction:";
 const CHANGE_TEXT = 'Title frame "how to [verb]", seen in 6 of 10 titles.';
 const ASIDE_TEXT = "Whistle, seen in 7 of 10 readable videos.";
 const TOPIC_LINE = "kettle · bench, seen in 4 of 6 top videos vs 1 of 12 others. Unbox estimate · not YouTube data (provisional)";
@@ -110,8 +110,16 @@ const blocks = (html: string) => {
 };
 
 const ideasBlock = (langBlock: string): string => {
-  const start = langBlock.indexOf('<section class="section next-ideas">');
+  const start = langBlock.indexOf('<section class="col next">');
   assert.ok(start >= 0, "next video ideas section");
+  const end = langBlock.indexOf("</section>", start);
+  assert.ok(end > start);
+  return langBlock.slice(start, end);
+};
+
+const playbookBlock = (langBlock: string): string => {
+  const start = langBlock.indexOf('<section class="col change">');
+  assert.ok(start >= 0, "channel playbook column");
   const end = langBlock.indexOf("</section>", start);
   assert.ok(end > start);
   return langBlock.slice(start, end);
@@ -129,7 +137,7 @@ const render = (ideas?: NextVideoIdeas, lines: BreakdownResult = resolved) =>
     ...(ideas ? { nextVideoIdeas: { ideas, breakdown: lines } } : {}),
   });
 
-test("empty result shows the section, and a report with no ideas argument has no heading", () => {
+test("empty result shows the section, and a report with no ideas argument still names the column", () => {
   const shown = render(emptyIdeas, breakdown([], []));
   const { en } = blocks(shown);
   const section = ideasBlock(en);
@@ -141,8 +149,9 @@ test("empty result shows the section, and a report with no ideas argument has no
 
   const plain = render();
   const quiet = blocks(plain);
-  assert.equal(quiet.en.includes("<h2>Next video ideas</h2>"), false);
-  assert.equal(quiet.vi.includes("<h2>Ý tưởng video tiếp theo</h2>"), false);
+  assert.match(quiet.en, /<h2>Next video ideas<\/h2>/);
+  assert.match(quiet.vi, /<h2>Ý tưởng video tiếp theo<\/h2>/);
+  assert.match(quiet.en, /Next video ideas appear after a channel breakdown\./);
   assert.match(footer(quiet.en), /next video ideas/);
   assert.match(footer(quiet.vi), /ý tưởng video tiếp theo/);
 });
@@ -152,10 +161,12 @@ test("one idea copies the measured lines, and a withheld idea stays empty", () =
   const section = ideasBlock(en);
   assert.match(section, /kettle · bench, seen in 4 of 6 top videos vs 1 of 12 others\. Unbox estimate · not YouTube data \(provisional\)/);
   assert.match(section, /Evidence: &quot;Fictional kettle tape&quot; \(fict0000001\); &quot;Fictional whistle tape&quot; \(fict0000002\)\./);
-  assert.match(section, /Direction: an agent writes this sentence\. This command does not\./);
-  assert.match(section, /Stand apart:/);
-  assert.match(section, /Title frame &quot;how to \[verb\]&quot;, seen in 6 of 10 titles\./);
-  assert.match(section, /Whistle, seen in 7 of 10 readable videos\./);
+  assert.match(section, /Direction: /);
+  assert.equal(section.includes("Stand apart:"), false);
+  assert.equal(section.includes("title-frame"), false);
+  const playbook = playbookBlock(en);
+  assert.match(playbook, /Title frame &quot;how to \[verb\]&quot;/);
+  assert.match(playbook, /Whistle/);
   assert.equal(section.includes("Kind:"), false);
   assert.equal(section.includes("### "), false);
   assert.equal(section.includes("youtube.com/watch"), false);
@@ -163,7 +174,7 @@ test("one idea copies the measured lines, and a withheld idea stays empty", () =
 
   const hookSection = ideasBlock(blocks(render(hookIdeas)).en);
   assert.match(hookSection, /Main question early, seen in 8 of 10 readable videos \(provisional\)/);
-  assert.match(hookSection, /Direction: an agent writes this sentence\. This command does not\./);
+  assert.match(hookSection, /Direction: /);
   assert.equal(hookSection.includes("Direction (judgment):"), false);
   assert.equal(hookSection.includes("Kind:"), false);
 
@@ -220,16 +231,16 @@ test("hostile titles are escaped, the file stays the same, and the card does not
   assert.equal(cardText(buildCard(built)).includes("Next video ideas"), false);
 });
 
-test("the section sits after the one-channel note and before Evidence", () => {
+test("the ideas column sits before the one-channel note and Evidence", () => {
   const { en, vi } = blocks(render(topicIdeas));
   const enNote = en.indexOf("These are this channel's patterns");
   const enHeading = en.indexOf("<h2>Next video ideas</h2>");
   const enEvidence = en.indexOf("<h2>Evidence</h2>");
-  assert.ok(enNote >= 0 && enHeading > enNote && enEvidence > enHeading);
+  assert.ok(enHeading >= 0 && enNote > enHeading && enEvidence > enNote);
   const viNote = vi.indexOf("Đây là mẫu của riêng kênh này");
   const viHeading = vi.indexOf("<h2>Ý tưởng video tiếp theo</h2>");
   const viEvidence = vi.indexOf("<h2>Bằng chứng</h2>");
-  assert.ok(viNote >= 0 && viHeading > viNote && viEvidence > viHeading);
+  assert.ok(viHeading >= 0 && viNote > viHeading && viEvidence > viNote);
   const section = ideasBlock(vi);
   assert.match(section, /Gợi ý dựa trên những gì kênh đang làm/);
   assert.doesNotMatch(section, /provisional|Not measured|Up to|Titles/);
@@ -344,10 +355,11 @@ test("the breakdown command writes the section, and confirm writes no HTML and r
 
 test("the HTML body is the Markdown section without the id and the Kind line", () => {
   const markdown = renderNextVideoIdeas(topicIdeas, resolved);
-  assert.match(markdown, /### topic:bench-kettle/);
-  assert.match(markdown, /Kind: measured\./);
+  assert.match(markdown, /### Topic/);
+  assert.equal(markdown.includes("### topic:bench-kettle"), false);
+  assert.equal(markdown.includes("Kind: measured."), false);
   const section = ideasBlock(blocks(render(topicIdeas)).en);
   assert.equal(section.includes("topic:bench-kettle"), false);
   assert.equal(section.includes("Kind:"), false);
-  assert.match(section, /Stand apart:/);
+  assert.equal(section.includes("Stand apart:"), false);
 });

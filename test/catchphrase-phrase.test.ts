@@ -20,8 +20,8 @@ const NOW = Date.parse("2026-06-01T00:00:00.000Z");
 const PHRASE = "blue kettle whistles at noon";
 const LONGER = `${PHRASE} beside the quiet shop`;
 const BANNED = /\b(clone|viral score|viral|safe|guaranteed|secret|formula|what works)\b|makes a video|penalis|penaliz|breaks a rule/i;
-const EN_LINE = `Repeated in 2 videos: "${PHRASE}". If your channel copies this, it will look like this line.`;
-const VI_LINE = `Lặp lại trong 2 video: "${PHRASE}". Nếu kênh của bạn chép dòng này, nó sẽ trông giống dòng này.`;
+const EN_LINE = `Repeated in 2 videos: "${PHRASE}".`;
+const VI_LINE = `Lặp lại trong 2 video: "${PHRASE}".`;
 
 const idOf = (n: number) => `fict${String(n).padStart(7, "0")}`;
 const filler = (id: string, count = 20) => Array.from({ length: count }, (_, index) => `${id}w${index}`).join(" ");
@@ -108,7 +108,7 @@ test("Markdown, HTML in English and Vietnamese, chat, and Next video ideas print
   const ideas = buildNextVideoIdeas(teardown, result, { hookFlags: keepFlags.map((flag) => flag.name) });
   const ideasMarkdown = renderNextVideoIdeas(ideas, result);
   assert.ok(ideas.ideas.length > 0);
-  assert.equal(ideasMarkdown.includes(EN_LINE), true);
+  assert.equal(markdown.includes(EN_LINE), true);
   assert.equal(ideasMarkdown.includes(LONGER), false);
   assert.equal(ideasMarkdown.includes(`${idOf(1)}w0`), false);
 

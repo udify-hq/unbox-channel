@@ -178,6 +178,16 @@ export function topVersusVi(top: NonNullable<FewVideoFacts["top"]>, withTitle: b
     : `Video được xem nhiều nhất có lượt xem gấp ${times} lần mức giữa của các video còn lại.`;
 }
 
+/** Three to five plain-language bullets for the Markdown summary. Numbers come from the teardown. */
+export function summaryBullets(t: ChannelTeardown): string[] {
+  const rows = fewVideoBullets(t).map((row) => row.en);
+  const head = headline(t).text;
+  const out = [head, ...rows.filter((row) => row !== head && !head.includes(row))];
+  if (out.length < 3 && t.videos > 0) out.push(`${t.videos} long-form videos are in this read.`);
+  if (out.length < 3) out.push("This summary uses only the counts already measured on this channel.");
+  return out.slice(0, 5);
+}
+
 /** Bullets for "What we can already tell". Empty when nothing can be said. Shown on every channel. */
 export function fewVideoBullets(t: ChannelTeardown): { en: string; vi: string }[] {
   const facts = tellFacts(t);

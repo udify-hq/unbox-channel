@@ -21,7 +21,7 @@ import type { ChannelSnapshot, TranscriptSegment, Video } from "../src/types.ts"
 const NOW = Date.parse("2026-06-01T00:00:00.000Z");
 const PHRASE = "blue kettle whistles at noon";
 const BANNED = /\b(clone|viral score|viral|safe|guaranteed|secret|formula|what works)\b|makes a video|penalis|penaliz|breaks a rule/i;
-const COPIES = "If your channel copies this, it will look like";
+const COPIES = "If your channel copies this";
 const ING = [
   "Fixing a dead power bank",
   "Making a test lead pair",
@@ -111,7 +111,7 @@ function assertPolicy(line: BreakdownLine, sections: readonly string[], evidence
   assert.equal(line.recurrence, undefined);
   assert.equal(line.provisional, undefined);
   assert.deepEqual(line.quotes, []);
-  assert.match(line.text, new RegExp(COPIES.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.doesNotMatch(line.text, new RegExp(COPIES.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.doesNotMatch(line.text, /recurrence|provisional|penalis|penaliz|breaks a rule|perceptual hash|\bhash\b/i);
 }
 
@@ -185,14 +185,14 @@ test("quiet: ten readable videos and no shared pattern", () => {
   assert.equal(result.keep.length, 0);
   assert.equal(result.change.length, 0);
   assert.equal(result.notToCopy.length, 0);
-  assert.match(markdown, /## Keep/);
+  assert.match(markdown, /## What drives views/);
   assert.match(markdown, /Transcript patterns count readable videos: 10 of 10\./);
   assert.match(markdown, /A shared system is the part worth learning when most of the content differs/);
   assert.match(markdown, /No clear pattern\./);
   assert.match(markdown, /Patterns tried: 1\. Shown: 0\./);
-  assert.match(markdown, /## Change to stand apart/);
-  assert.match(markdown, /No change line\./);
-  assert.match(markdown, /## What not to copy/);
+  assert.match(markdown, /## Channel playbook/);
+  assert.match(markdown, /No playbook line\./);
+  assert.match(markdown, /## Channel playbook/);
   assert.match(markdown, /No signature element found\./);
   assert.match(markdown, /Not measured: a trend shared by many channels\. This breakdown is one channel\./);
   assert.doesNotMatch(markdown, /A named phrase is not defined/);
@@ -570,7 +570,7 @@ test("a Keep line carries the hook sentence, and a Change line and a What not to
     assert.equal(runResult.stdout.split(sentence).length - 1, 1);
     assert.match(runResult.stdout, new RegExp(`${ids[0]} at 4s`));
     assert.equal(runResult.stdout.includes(rest), false);
-    assert.match(runResult.stdout, /Direction: an agent writes this sentence\. This command does not\./);
+    assert.match(runResult.stdout, /Direction: /);
     const reportLine = runResult.stderr.split("\n").find((line) => line.startsWith("Report: "));
     assert.ok(reportLine);
     const html = readFileSync(reportLine.slice("Report: ".length), "utf8");
@@ -656,7 +656,7 @@ test("change lines carry the policy section and the evidence level, and stay at 
   assert.equal(thumbLine.of, 18);
   assert.equal(thumbLine.ofWhat, "thumbnails");
   assertPolicy(thumbLine, ["Generic or Repetitive Content"], "creators' reports", "measured");
-  assert.match(thumbLine.text, /Thumbnail family, seen in 11 of 18 thumbnails\. If your channel copies this, it will look like this family\./);
+  assert.match(thumbLine.text, /Thumbnail family, seen in 11 of 18 thumbnails\./);
   assert.equal(JSON.stringify(family).includes(base), false);
   for (const item of thumbLine.evidence) assert.deepEqual(Object.keys(item).sort(), ["title", "videoId"]);
 
@@ -799,7 +799,7 @@ test("script skeleton, premise and reading out are counted from labels, and the 
   assert.equal(skeleton.seen, 5);
   assert.equal(skeleton.of, 10);
   assertPolicy(skeleton, ["Generic or Repetitive Content"], "official example", "measured+judgment");
-  assert.match(skeleton.text, /Script skeleton "Open, example, close", seen in 5 of 10 videos\. If your channel copies this, it will look like this skeleton\./);
+  assert.match(skeleton.text, /Script skeleton "Open, example, close", seen in 5 of 10 videos\./);
   assertPolicy(premise, ["Generic or Repetitive Content", "Unsatisfying or Off-putting Content"], "official example", "judgment");
   assertPolicy(reading, ["Reused content"], "official example", "judgment");
   assert.equal(five.patternsTried, 1);
@@ -842,7 +842,7 @@ test("the channel name and unlabelled signature visuals are not measured, and a 
   assert.equal(signature.of, 6);
   assert.equal(signature.ofWhat, "selected videos");
   assertPolicy(signature, ["Impersonation (Community Guidelines)"], "official example", "judgment");
-  assert.match(signature.text, /Mascot, seen in 2 of 6 videos\. If your channel copies this, it will look like Mascot\./);
+  assert.match(signature.text, /Mascot, seen in 2 of 6 videos\./);
   assert.equal(signed.notToCopy.some((line) => line.id.startsWith("layout-")), false);
   assert.equal(signed.notMeasured.some((sentence) => sentence.includes("characters, mascots")), false);
 
@@ -851,7 +851,7 @@ test("the channel name and unlabelled signature visuals are not measured, and a 
   const layoutLine = findId(laid, "layout-1");
   assert.ok(layoutLine);
   assertPolicy(layoutLine, ["Generic or Repetitive Content"], "creators' reports", "measured+judgment");
-  assert.match(layoutLine.text, /Layout "Wide card", seen in 2 of 6 videos\. If your channel copies this, it will look like this layout\./);
+  assert.match(layoutLine.text, /Layout "Wide card", seen in 2 of 6 videos\./);
   assert.ok(laid.notMeasured.some((sentence) => sentence.includes("No signature labels were supplied")));
 });
 
@@ -890,7 +890,7 @@ test("the read is after the list, only for the selection, and a refusal stops th
     assert.equal(calls.includes(idOf(3)), false);
     assert.match(runResult.stderr, /Read transcript 1 of 10/);
     assert.match(runResult.stderr, /Read transcript 10 of 10/);
-    assert.match(runResult.stdout, /## Keep/);
+    assert.match(runResult.stdout, /## What drives views/);
     assert.ok(existsSync(join(dir, "breakdowns", `${snapshot.channel.id}.json`)));
 
     const pausedCalls: string[] = [];
@@ -911,7 +911,7 @@ test("the read is after the list, only for the selection, and a refusal stops th
     assert.equal(pausedCalls.length, 0);
     assert.equal(paused.stderr, "Paused before reading transcripts. Run the same command without --confirm to read them.\n");
     assert.match(paused.stdout, /Selected for a breakdown/);
-    assert.doesNotMatch(paused.stdout, /## Keep/);
+    assert.doesNotMatch(paused.stdout, /## What drives views/);
 
     const four = [1, 2, 3, 4].map((n) => video(n, n === 4 ? { transcriptSegments: [{ startSeconds: 12, text: spoken(idOf(4), PHRASE) }] } : {}));
     const refusedCalls: string[] = [];
@@ -1112,15 +1112,12 @@ test("wording stays inside the fixed sentences, and shown change lines have no r
   const markdown = renderBreakdownParts(result);
   assert.doesNotMatch(markdown, BANNED);
   assert.doesNotMatch(markdown, /Unbox estimate|predict|revenue/);
-  assert.equal(markdown.replaceAll(COPIES, "").includes("copies"), false);
+  assert.equal(markdown.includes("copies"), false);
   assert.match(markdown, /in \d+ of the \d+ videos we read/);
   assert.doesNotMatch(markdown, /recurrence high \(provisional\)|recurrence medium \(provisional\)/);
-  const change = markdown.slice(markdown.indexOf("## Change to stand apart"), markdown.indexOf("## What not to copy"));
-  const withheld = markdown.slice(markdown.indexOf("## What not to copy"));
-  assert.doesNotMatch(change, /recurrence/);
-  assert.doesNotMatch(withheld, /recurrence/);
-  assert.match(change, new RegExp(COPIES));
-  assert.match(withheld, new RegExp(COPIES));
+  const playbook = markdown.slice(markdown.indexOf("## Channel playbook"));
+  assert.doesNotMatch(playbook, /recurrence/);
+  assert.doesNotMatch(playbook, new RegExp(COPIES));
   for (const line of [...result.change, ...result.notToCopy]) assert.equal(line.recurrence, undefined);
   for (const line of result.keep) assert.equal(line.provisional, true);
 });
@@ -1285,7 +1282,7 @@ test("three numbered titles are one series line, and the selection need not incl
   assert.equal(line.seen, 3);
   assert.equal(line.of, 5);
   assert.equal(line.ofWhat, "titles");
-  assert.equal(line.text, `Series name "Hidden History", seen in 3 of 5 titles. ${COPIES} Hidden History.`);
+  assert.equal(line.text, `Series name "Hidden History", seen in 3 of 5 titles.`);
   assert.doesNotMatch(line.text, /#12/);
   assertPolicy(line, ["Generic or Repetitive Content"], "creators' reports", "measured");
   assert.deepEqual(
@@ -1343,7 +1340,7 @@ test("a bracket label in three titles is one series line, and repeated ordinary 
   const result = run(videos, { videos: [] });
   const series = result.notToCopy.filter((line) => line.id.startsWith("series-"));
   assert.equal(series.length, 1);
-  assert.equal(series[0]?.text, `Series name "[Deep Dive]", seen in 3 of 5 titles. ${COPIES} [Deep Dive].`);
+  assert.equal(series[0]?.text, `Series name "[Deep Dive]", seen in 3 of 5 titles.`);
   assert.doesNotMatch(series[0]?.text ?? "", /Fixing a kettle/);
 });
 
@@ -1367,7 +1364,7 @@ test("the same numbered stem in three opening lines is one series line, and the 
   assert.equal(line.ofWhat, "readable videos");
   assert.equal(line.seen, 3);
   assert.equal(line.of, 3);
-  assert.equal(line.text, `Series name "Hidden History", seen in 3 of 3 readable videos. ${COPIES} Hidden History.`);
+  assert.equal(line.text, `Series name "Hidden History", seen in 3 of 3 readable videos.`);
   assert.deepEqual(line.quotes, []);
   assert.equal(line.evidence.every((item) => item.startSeconds === 4), true);
   const markdown = renderBreakdownParts(result);

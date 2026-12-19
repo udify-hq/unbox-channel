@@ -549,7 +549,7 @@ test("breakdown does not gain the heading, and a run with no command prints help
   assert.equal(run.status, 0);
   assert.match(run.stdout, /# Channel teardown:/);
   assert.match(run.stdout, /## Viewer comment themes/);
-  assert.doesNotMatch(run.stdout, /## Keep/);
+  assert.doesNotMatch(run.stdout, /## What drives views/);
 
   const env = { ...process.env, UNBOX_CACHE_DIR: cacheDir };
   const help = spawnSync(process.execPath, ["src/cli.ts"], { encoding: "utf8", cwd: root, env });

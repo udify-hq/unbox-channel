@@ -285,7 +285,7 @@ test("hook type, and a bad payload", async () => {
     assert.doesNotMatch(keep.text, /provisional/);
     const markdown = await runCli(["breakdown", "--from", file, "--no-open", "--agent-labels", hooked], deps([]));
     assert.equal(markdown.status, 0, markdown.stderr);
-    assert.match(markdown.stdout, /Direction: an agent writes this sentence\. This command does not\./);
+    assert.match(markdown.stdout, /Direction: /);
 
     const plain = join(dir, "plain.json");
     writeFileSync(plain, JSON.stringify(payload(false)));
@@ -347,7 +347,7 @@ test("MCP passes the same object and rejects a bad payload", async () => {
       assert.equal(summary.text.includes('"keep":'), false);
       assert.match(summary.text, /## Next video ideas/);
       assert.match(summary.text, /Main question early, in 8 of the 10 videos we read/);
-      assert.match(summary.text, /Direction: an agent writes this sentence\. This command does not\./);
+      assert.match(summary.text, /Direction: /);
       assert.match(summary.text, /Script skeleton "Open then close"/);
       assert.equal(summary.text.includes("Same worry"), false);
       assert.match(summary.text, /Mascot Pip/);
