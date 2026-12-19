@@ -109,7 +109,7 @@ const built = (snapshot: ChannelSnapshot, input: Parameters<typeof buildBreakdow
   buildBreakdown(snapshot, selectBreakdown(snapshot), input);
 
 test("explain names the comparison, the floor of 5, and that the function does not fetch or score", () => {
-  assert.equal(SIGNALS[SIGNALS.indexOf("next-video-blueprint") + 1], "mine");
+  assert.equal(SIGNALS[SIGNALS.indexOf("channel-blueprint") + 1], "mine");
   assert.equal(SIGNALS[SIGNALS.length - 1], "mine");
   const text = EXPLAIN.mine;
   assert.match(text, /5/);

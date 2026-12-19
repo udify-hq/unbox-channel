@@ -1,0 +1,426 @@
+import { SHORTS_MAX_SECONDS, THUMBNAILS } from "../config.ts";
+import { cadenceBigVi } from "../report/wording.ts";
+import { median } from "../stats.ts";
+import { clock, type ChannelTeardown } from "../teardown.ts";
+import type { ChannelSnapshot, Video } from "../types.ts";
+import type { BreakdownResult } from "./breakdown.ts";
+import { cadenceWording, channelDnaLines } from "./channel-dna.ts";
+import type { HookMark } from "./hook-comparison.ts";
+import type { NextVideoIdea, NextVideoIdeas } from "./next-video-ideas.ts";
+
+/**
+ * Build Your Channel Blueprint (issue #213).
+ * Spec: design/specs/2026-12-19-channel-blueprint.md.
+ * Channel-wide launch plan from signals already measured. No network, no clock, no model.
+ * A missing measure is left out. Tab 1 keeps the per-video draft titles and prompts.
+ */
+
+export interface ChannelBlueprintLine {
+  en: string;
+  vi: string;
+}
+
+export interface ChannelBlueprintPart {
+  id: "topics" | "titles" | "opening" | "length" | "thumbnail" | "visual" | "cadence";
+  label: ChannelBlueprintLine;
+  text: ChannelBlueprintLine;
+}
+
+export interface ChannelBlueprintSlot {
+  topic: string;
+  why: ChannelBlueprintLine;
+}
+
+export interface ChannelBlueprint {
+  positioning: ChannelBlueprintLine[];
+  system: ChannelBlueprintPart[];
+  roadmap: ChannelBlueprintSlot[];
+  prompt: ChannelBlueprintLine;
+}
+
+export interface ChannelBlueprintInput {
+  teardown: ChannelTeardown;
+  ideas: NextVideoIdeas;
+  breakdown: BreakdownResult;
+  snapshot?: ChannelSnapshot;
+  visualPaces?: readonly number[];
+}
+
+const MARKS: readonly HookMark[] = ["question", "greeting", "intro", "throat", "promise", "stakes"];
+
+const MARK_EN: Record<HookMark, string> = {
+  question: "ask a question",
+  greeting: "greet the viewer",
+  intro: "introduce the video",
+  throat: "a filler phrase shows up at the start",
+  promise: "promise what the viewer will see",
+  stakes: "name a problem",
+};
+
+const MARK_VI: Record<HookMark, string> = {
+  question: "đặt một câu hỏi",
+  greeting: "chào người xem",
+  intro: "giới thiệu video",
+  throat: "có một cụm đệm ở đầu",
+  promise: "hứa điều người xem sẽ thấy",
+  stakes: "nêu một vấn đề",
+};
+
+const PART_LABEL: Record<ChannelBlueprintPart["id"], ChannelBlueprintLine> = {
+  topics: { en: "Topic pillars", vi: "Trụ chủ đề" },
+  titles: { en: "Title patterns", vi: "Mẫu tiêu đề" },
+  opening: { en: "Opening", vi: "Mở đầu" },
+  length: { en: "Target length", vi: "Độ dài mục tiêu" },
+  thumbnail: { en: "Thumbnail rules", vi: "Quy tắc ảnh thu nhỏ" },
+  visual: { en: "Visual direction", vi: "Hướng hình ảnh" },
+  cadence: { en: "Upload cadence", vi: "Nhịp đăng" },
+};
+
+function norm(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function publicTitles(teardown: ChannelTeardown, breakdown: BreakdownResult, snapshot?: ChannelSnapshot): Set<string> {
+  const seen = new Set<string>();
+  const add = (title: string | undefined) => {
+    const key = norm(title ?? "");
+    if (key) seen.add(key);
+  };
+  for (const video of snapshot?.videos ?? []) add(video.title);
+  for (const video of teardown.longVideos) add(video.title);
+  for (const row of breakdown.longFormTitles ?? []) add(row.title);
+  return seen;
+}
+
+function ideaTopic(idea: NextVideoIdea, teardown: ChannelTeardown): string {
+  const question = idea.pointsTo.find((point) => point.type === "viewer-question");
+  if (question && question.type === "viewer-question") {
+    const item = teardown.viewerInsights.questions.find((entry) => entry.id === question.itemId);
+    if (item?.label.trim()) return item.label.trim();
+  }
+  if (idea.id.startsWith("topic:")) {
+    const group = teardown.topics.groups.find((entry) => `topic:${entry.id}` === idea.id);
+    if (group && group.keywords.length > 0) return group.keywords.join(" ");
+  }
+  const group = teardown.topics.groups[0];
+  if (group && group.keywords.length > 0) return group.keywords.join(" ");
+  return "this topic";
+}
+
+function winningMark(teardown: ChannelTeardown): { mark: HookMark; seen: number; of: number } | undefined {
+  const comparison = teardown.hookComparison;
+  if (!comparison?.measured) return undefined;
+  let best: { mark: HookMark; seen: number; of: number } | undefined;
+  for (const mark of MARKS) {
+    const seen = comparison.marks.top[mark];
+    const bottom = comparison.marks.bottom[mark];
+    if (seen <= bottom || seen <= 0) continue;
+    if (!best || seen > best.seen) best = { mark, seen, of: comparison.top.length };
+  }
+  return best;
+}
+
+function measuredThumbs(snapshot: ChannelSnapshot | undefined): Video[] {
+  if (!snapshot) return [];
+  return snapshot.videos.filter((video) => {
+    if (video.durationSeconds !== undefined && video.durationSeconds <= SHORTS_MAX_SECONDS) return false;
+    const thumb = video.thumbnail;
+    return !!thumb && typeof thumb.brightness === "number" && typeof thumb.contrast === "number" && typeof thumb.textShare === "number";
+  });
+}
+
+function thumbnailText(teardown: ChannelTeardown, snapshot: ChannelSnapshot | undefined): ChannelBlueprintLine | undefined {
+  if (!teardown.thumbnails.measured) return undefined;
+  const videos = measuredThumbs(snapshot);
+  if (videos.length < THUMBNAILS.minMeasured) return undefined;
+  const brightness = median(videos.map((video) => video.thumbnail!.brightness));
+  const contrast = median(videos.map((video) => video.thumbnail!.contrast));
+  const hues = new Map<string, number>();
+  for (const video of videos) {
+    for (const hue of video.thumbnail!.hues) hues.set(hue.name, (hues.get(hue.name) ?? 0) + 1);
+  }
+  const hue = [...hues.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
+  const en: string[] = [];
+  const vi: string[] = [];
+  if (brightness !== undefined) {
+    en.push(`median brightness ${brightness.toFixed(2)}`);
+    vi.push(`độ sáng đứng giữa ${brightness.toFixed(2)}`);
+  }
+  if (contrast !== undefined) {
+    en.push(`median contrast ${contrast.toFixed(2)}`);
+    vi.push(`độ tương phản đứng giữa ${contrast.toFixed(2)}`);
+  }
+  en.push(`large text on ${teardown.thumbnails.largeText} of ${teardown.thumbnails.read} thumbnails`);
+  vi.push(`chữ lớn trên ${teardown.thumbnails.largeText} trên ${teardown.thumbnails.read} ảnh thu nhỏ`);
+  if (hue) {
+    en.push(`most common hue ${hue}`);
+    vi.push(`màu hay gặp nhất ${hue}`);
+  }
+  return { en: en.join("; "), vi: vi.join("; ") };
+}
+
+function visualText(breakdown: BreakdownResult, paces: readonly number[] | undefined): ChannelBlueprintLine | undefined {
+  const lines = [...(breakdown.keep ?? []), ...(breakdown.change ?? [])].filter((line) => line.id.startsWith("visual-")).map((line) => line.text);
+  const en = [...lines];
+  const vi = [...lines];
+  if (paces && paces.length > 0) {
+    const mid = median([...paces]);
+    if (mid !== undefined) {
+      en.push(`${mid.toFixed(1)} picture changes per minute, estimated from preview frames, a lower bound`);
+      vi.push(`${mid.toFixed(1)} lần đổi hình mỗi phút, ước từ khung xem trước, là mức thấp`);
+    }
+  }
+  if (en.length === 0) return undefined;
+  return { en: en.join(" "), vi: vi.join(" ") };
+}
+
+function positioningOf(teardown: ChannelTeardown): ChannelBlueprintLine[] {
+  const lines: ChannelBlueprintLine[] = [];
+  if (teardown.topics.groups.length > 0) {
+    const niche = teardown.topics.groups
+      .map((group) => `${group.keywords.join(" ")} (${group.videos.length} videos)`)
+      .join("; ");
+    const nicheVi = teardown.topics.groups
+      .map((group) => `${group.keywords.join(" ")} (${group.videos.length} video)`)
+      .join("; ");
+    lines.push({
+      en: `Core niche: ${niche}.`,
+      vi: `Ngách chính: ${nicheVi}.`,
+    });
+  } else {
+    lines.push({
+      en: "No clear topic group was measured.",
+      vi: "Chưa đo được nhóm chủ đề rõ.",
+    });
+  }
+  const frame = teardown.titleForms.frames[0];
+  if (frame) {
+    lines.push({
+      en: `Format seen in titles: ${frame.pattern}, seen in ${frame.titles.length} of ${teardown.titleForms.titles} titles.`,
+      vi: `Dạng thấy trên tiêu đề: ${frame.pattern}, thấy ở ${frame.titles.length} trên ${teardown.titleForms.titles} tiêu đề.`,
+    });
+  }
+  const dnaEn = channelDnaLines(teardown.channelDna ?? {}, "en");
+  const dnaVi = channelDnaLines(teardown.channelDna ?? {}, "vi");
+  dnaEn.forEach((line, index) => {
+    lines.push({ en: `Winning DNA: ${line}`, vi: `DNA đã đo: ${dnaVi[index] ?? line}` });
+  });
+  const insights = teardown.viewerInsights;
+  if (!insights.measured) {
+    lines.push({
+      en: "Comments were not measured, so no viewer gap is named.",
+      vi: "Chưa đo bình luận, nên không nêu khoảng trống từ người xem.",
+    });
+    return lines;
+  }
+  const gaps: ChannelBlueprintLine[] = [];
+  for (const item of insights.friction.slice(0, 2)) {
+    gaps.push({
+      en: `Viewer critique: ${item.label} (${item.comments} comments).`,
+      vi: `Góp ý người xem: ${item.label} (${item.comments} bình luận).`,
+    });
+  }
+  for (const item of insights.questions.slice(0, 2)) {
+    gaps.push({
+      en: `Viewer question: ${item.label} (${item.comments} comments).`,
+      vi: `Câu hỏi người xem: ${item.label} (${item.comments} bình luận).`,
+    });
+  }
+  for (const item of insights.requests.slice(0, 2)) {
+    gaps.push({
+      en: `Viewer request: ${item.label} (${item.comments} comments).`,
+      vi: `Yêu cầu người xem: ${item.label} (${item.comments} bình luận).`,
+    });
+  }
+  if (gaps.length === 0) {
+    lines.push({
+      en: "No recurring viewer question, request, or critique was measured.",
+      vi: "Chưa đo được câu hỏi, yêu cầu hay góp ý lặp lại từ người xem.",
+    });
+  } else {
+    lines.push(...gaps);
+  }
+  return lines;
+}
+
+function systemOf(input: ChannelBlueprintInput): ChannelBlueprintPart[] {
+  const { teardown, breakdown } = input;
+  const parts: ChannelBlueprintPart[] = [];
+  if (teardown.topics.groups.length > 0) {
+    parts.push({
+      id: "topics",
+      label: PART_LABEL.topics,
+      text: {
+        en: teardown.topics.groups.map((group) => `${group.keywords.join(" ")}, seen in ${group.videos.length} videos`).join("; "),
+        vi: teardown.topics.groups.map((group) => `${group.keywords.join(" ")}, thấy ở ${group.videos.length} video`).join("; "),
+      },
+    });
+  }
+  const frame = teardown.titleForms.frames[0];
+  if (frame) {
+    parts.push({
+      id: "titles",
+      label: PART_LABEL.titles,
+      text: {
+        en: `${frame.pattern}, seen in ${frame.titles.length} of ${teardown.titleForms.titles} titles.`,
+        vi: `${frame.pattern}, thấy ở ${frame.titles.length} trên ${teardown.titleForms.titles} tiêu đề.`,
+      },
+    });
+  }
+  const win = winningMark(teardown);
+  if (win) {
+    parts.push({
+      id: "opening",
+      label: PART_LABEL.opening,
+      text: {
+        en: `In the first 30 seconds, ${MARK_EN[win.mark]}. Top openings do this, seen in ${win.seen} of ${win.of}.`,
+        vi: `Trong 30 giây đầu, ${MARK_VI[win.mark]}. Mở đầu nhóm cao làm vậy, thấy ở ${win.seen} trên ${win.of} video.`,
+      },
+    });
+  }
+  const range = teardown.length.distribution;
+  if (range) {
+    parts.push({
+      id: "length",
+      label: PART_LABEL.length,
+      text: {
+        en: `Most long-form videos sit between ${clock(range.q25)} and ${clock(range.q75)}.`,
+        vi: `Phần lớn video dài nằm giữa ${clock(range.q25)} và ${clock(range.q75)}.`,
+      },
+    });
+  }
+  const thumbs = thumbnailText(teardown, input.snapshot);
+  if (thumbs) parts.push({ id: "thumbnail", label: PART_LABEL.thumbnail, text: thumbs });
+  const visual = visualText(breakdown, input.visualPaces);
+  if (visual) parts.push({ id: "visual", label: PART_LABEL.visual, text: visual });
+  if (teardown.cadence.measured && teardown.cadence.medianGapDays !== undefined) {
+    const days = Math.round(teardown.cadence.medianGapDays);
+    const wording = cadenceWording(teardown.cadence.medianGapDays);
+    parts.push({
+      id: "cadence",
+      label: PART_LABEL.cadence,
+      text: {
+        en: `${wording}, about ${days} ${days === 1 ? "day" : "days"} apart.`,
+        vi: `${cadenceBigVi(wording, days)}, cách nhau khoảng ${days} ngày.`,
+      },
+    });
+  }
+  return parts;
+}
+
+function roadmapOf(input: ChannelBlueprintInput): ChannelBlueprintSlot[] {
+  const takenTitles = publicTitles(input.teardown, input.breakdown, input.snapshot);
+  const used = new Set<string>();
+  const slots: ChannelBlueprintSlot[] = [];
+  const add = (topic: string, why: ChannelBlueprintLine) => {
+    const key = norm(topic);
+    if (!key || used.has(key) || takenTitles.has(key) || slots.length >= 10) return;
+    used.add(key);
+    slots.push({ topic: topic.trim(), why });
+  };
+  for (const idea of input.ideas.ideas) {
+    const topic = ideaTopic(idea, input.teardown);
+    add(topic, {
+      en: `Next video idea already chosen from measured lines, topic ${topic}.`,
+      vi: `Ý video tiếp theo đã chọn từ dòng đã đo, chủ đề ${topic}.`,
+    });
+  }
+  for (const group of input.teardown.topics.groups) {
+    const topic = group.keywords.join(" ");
+    add(topic, {
+      en: `Topic group ${topic}, seen in ${group.videos.length} videos.`,
+      vi: `Nhóm chủ đề ${topic}, thấy ở ${group.videos.length} video.`,
+    });
+  }
+  const insights = input.teardown.viewerInsights;
+  if (insights.measured) {
+    for (const item of insights.requests) {
+      add(item.label, {
+        en: `Viewer request: ${item.label}, ${item.comments} comments.`,
+        vi: `Yêu cầu người xem: ${item.label}, ${item.comments} bình luận.`,
+      });
+    }
+    for (const item of insights.questions) {
+      add(item.label, {
+        en: `Viewer question: ${item.label}, ${item.comments} comments.`,
+        vi: `Câu hỏi người xem: ${item.label}, ${item.comments} bình luận.`,
+      });
+    }
+    for (const item of insights.friction) {
+      add(item.label, {
+        en: `Viewer critique: ${item.label}, ${item.comments} comments.`,
+        vi: `Góp ý người xem: ${item.label}, ${item.comments} bình luận.`,
+      });
+    }
+  }
+  return slots;
+}
+
+function promptOf(blueprint: Omit<ChannelBlueprint, "prompt">): ChannelBlueprintLine {
+  const positioning = blueprint.positioning.map((line) => line.en).join(" ");
+  const positioningVi = blueprint.positioning.map((line) => line.vi).join(" ");
+  const system = blueprint.system.map((part) => `${part.label.en}: ${part.text.en}`).join(" ");
+  const systemVi = blueprint.system.map((part) => `${part.label.vi}: ${part.text.vi}`).join(" ");
+  const roadmap = blueprint.roadmap.map((slot, index) => `${index + 1}. ${slot.topic} — ${slot.why.en}`).join(" ");
+  const roadmapVi = blueprint.roadmap.map((slot, index) => `${index + 1}. ${slot.topic} — ${slot.why.vi}`).join(" ");
+  const missingEn = [
+    blueprint.system.some((part) => part.id === "thumbnail") ? "" : " Thumbnail measures were not available, so do not invent a brightness, contrast, or colour number.",
+    blueprint.system.some((part) => part.id === "visual") ? "" : " Visual style was not measured, so do not invent a pace, framing, or footage type.",
+    blueprint.system.some((part) => part.id === "opening") ? "" : " Openings were not compared, so do not invent a hook count.",
+  ].join("");
+  const missingVi = [
+    blueprint.system.some((part) => part.id === "thumbnail") ? "" : " Chưa đo ảnh thu nhỏ, đừng bịa số độ sáng, độ tương phản hay màu.",
+    blueprint.system.some((part) => part.id === "visual") ? "" : " Chưa đo phong cách hình, đừng bịa nhịp cắt, khung hình hay loại cảnh.",
+    blueprint.system.some((part) => part.id === "opening") ? "" : " Chưa so mở đầu, đừng bịa số lần mở đầu.",
+  ].join("");
+  return {
+    en: `Write a launch plan for one original channel. Positioning already measured: ${positioning} Propose original naming and branding ideas. Launch sequence: ${roadmap || "No launch slot had enough measured evidence."} Production system, including title templates, 30-second opening rules, thumbnail rules, and visual style: ${system || "No production measure was available."}${missingEn} Use the creator's own words, titles, and shots. Do not predict views.`,
+    vi: `Viết kế hoạch mở một kênh gốc. Định vị đã đo: ${positioningVi} Đề xuất ý tưởng đặt tên và thương hiệu gốc. Chuỗi mở kênh: ${roadmapVi || "Chưa có ô mở kênh đủ bằng chứng đã đo."} Hệ sản xuất: ${systemVi || "Chưa có số đo sản xuất."}${missingVi} Dùng lời, tiêu đề và cảnh của chính người làm. Không dự đoán lượt xem.`,
+  };
+}
+
+/** Channel-wide launch plan. Empty only when nothing channel-level was measured. */
+export function buildChannelBlueprint(input: ChannelBlueprintInput): ChannelBlueprint {
+  const positioning = positioningOf(input.teardown);
+  const system = systemOf(input);
+  const roadmap = roadmapOf(input);
+  const draft = { positioning, system, roadmap };
+  return { ...draft, prompt: promptOf(draft) };
+}
+
+const FALLBACK = new Set([
+  "No clear topic group was measured.",
+  "Comments were not measured, so no viewer gap is named.",
+  "No recurring viewer question, request, or critique was measured.",
+]);
+
+export function channelBlueprintHasContent(blueprint: ChannelBlueprint): boolean {
+  const measured = blueprint.positioning.some((line) => !FALLBACK.has(line.en));
+  return measured || blueprint.system.length > 0 || blueprint.roadmap.length > 0;
+}
+
+/** Markdown for the channel blueprint. */
+export function channelBlueprintMarkdown(blueprint: ChannelBlueprint, lang: "en" | "vi" = "en"): string[] {
+  if (!channelBlueprintHasContent(blueprint)) return [];
+  const vi = lang === "vi";
+  const lines = [vi ? "## Dựng bản thiết kế kênh A→Z" : "## Build Your Channel Blueprint", ""];
+  lines.push(vi ? "### Định vị" : "### Positioning", "");
+  for (const line of blueprint.positioning) lines.push(`- ${vi ? line.vi : line.en}`);
+  lines.push("");
+  if (blueprint.system.length > 0) {
+    lines.push(vi ? "### Hệ sản xuất" : "### Production system", "");
+    for (const part of blueprint.system) lines.push(`- ${vi ? part.label.vi : part.label.en}: ${vi ? part.text.vi : part.text.en}`);
+    lines.push("");
+  }
+  lines.push(vi ? "### Chuỗi video mở kênh" : "### Launch sequence", "");
+  if (blueprint.roadmap.length === 0) {
+    lines.push(vi ? "Chưa có ô mở kênh đủ bằng chứng đã đo." : "No launch slot had enough measured evidence.", "");
+  } else {
+    blueprint.roadmap.forEach((slot, index) => {
+      lines.push(`${index + 1}. ${slot.topic}. ${vi ? slot.why.vi : slot.why.en}`);
+    });
+    lines.push("");
+  }
+  lines.push(vi ? "### Prompt bản thiết kế kênh" : "### Channel blueprint prompt", "", vi ? blueprint.prompt.vi : blueprint.prompt.en, "");
+  return lines;
+}

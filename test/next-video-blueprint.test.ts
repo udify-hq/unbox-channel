@@ -209,7 +209,7 @@ test("Markdown, HTML, the chat summary, and the extension show the blueprint in 
   assert.match(english, /<details class="blueprint" open>/);
   assert.match(english, /Next Video Blueprint/);
   assert.match(english, /data-blueprint-tab="next"/);
-  assert.doesNotMatch(english, /Build Your Channel Blueprint/);
+  assert.match(english, /Build Your Channel Blueprint/);
   assert.match(english, /Copy Video Production Prompt/);
   assert.match(english, /data-blueprint-copy/);
   assert.match(html, /execCommand\("copy"\)/);

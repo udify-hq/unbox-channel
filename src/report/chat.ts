@@ -2,6 +2,7 @@ import { catchphraseMoreNote, type BreakdownLine, type BreakdownResult } from ".
 import { viewerInsightLines } from "../signals/viewer-insights.ts";
 import { ideaSupportBullets, nextVideoDirectionLine, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { buildNextVideoBlueprint, nextVideoBlueprintMarkdown } from "../signals/next-video-blueprint.ts";
+import { buildChannelBlueprint, channelBlueprintMarkdown } from "../signals/channel-blueprint.ts";
 import { channelMarkdown } from "../channel-link.ts";
 import { channelDnaMarkdown } from "../signals/channel-dna.ts";
 import { hookComparisonMarkdown } from "../signals/hook-comparison.ts";
@@ -102,6 +103,9 @@ export function renderChatSummary(input: ChatSummaryInput): string {
   const blueprint = breakdown.nextVideoBlueprint ?? buildNextVideoBlueprint({ teardown: report.teardown, ideas, breakdown });
   const blueprintLines = nextVideoBlueprintMarkdown(blueprint, "en");
   if (blueprintLines.length) lines.push(...blueprintLines);
+  const channelPlan = breakdown.channelBlueprint ?? buildChannelBlueprint({ teardown: report.teardown, ideas, breakdown });
+  const channelLines = channelBlueprintMarkdown(channelPlan, "en");
+  if (channelLines.length) lines.push(...channelLines);
 
   lines.push(`Report: ${input.reportPath}`, `Card: ${input.cardPath}`, "");
 
