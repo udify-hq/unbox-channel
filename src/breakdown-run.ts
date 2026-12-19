@@ -23,6 +23,7 @@ import { fetchWatchPage, parseWatchPage } from "./ingest/watch.ts";
 import { buildBreakdown, renderBreakdownParts, type BreakdownKeepFlag, type BreakdownKind, type BreakdownLabels, type BreakdownLine, type BreakdownResult, type BreakdownVideoInput } from "./signals/breakdown.ts";
 import { compareMine, renderMine } from "./signals/mine.ts";
 import { buildNextVideoIdeas, nextVideoDirectionLine, renderNextVideoIdeas } from "./signals/next-video-ideas.ts";
+import { buildNextVideoBlueprint, nextVideoBlueprintMarkdown } from "./signals/next-video-blueprint.ts";
 import { buildVisualLines, visualStyleFromRead, type VisualBreakdownLine, type VisualLabelInput, type VisualStyle } from "./signals/visual-style.ts";
 import { buildReport, watchUrl, type ReportLine } from "./report/build.ts";
 import { buildCard, renderCardPng, renderCardSvg } from "./report/card.ts";
@@ -456,6 +457,12 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   result.hookComparison = teardown.hookComparison;
   const nextVideoIdeas = buildNextVideoIdeas(teardown, result, { hookFlags });
   result.nextVideoIdeas = nextVideoIdeas;
+  const visualPaces = [...styles.values()].flatMap((style) => {
+    const pace = style.numbers["pictureChangesPerMinute:body"];
+    return style.measured && typeof pace === "number" ? [pace] : [];
+  });
+  const nextVideoBlueprint = buildNextVideoBlueprint({ teardown, ideas: nextVideoIdeas, breakdown: result, snapshot: reportSnapshot, visualPaces });
+  result.nextVideoBlueprint = nextVideoBlueprint;
   if (mineSnapshot) result.notMeasured = result.notMeasured.filter((sentence) => sentence !== OLD_NAME);
   const mine = mineSnapshot ? compareMine(snapshot, mineSnapshot, result, { videos: mineVideos(mineSnapshot) }) : undefined;
   const body = mine ? { ...result, mine } : result;
@@ -466,7 +473,8 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   const yourNext = firstIdea
     ? `## Your next video\n\n${nextVideoDirectionLine(firstIdea.sentence, firstIdea)}\n\n`
     : `## Your next video\n\n${nextVideoIdeas.empty ?? "No idea with enough evidence."}\n\n`;
-  const parts = `${yourNext}${renderBreakdownParts(result)}${renderNextVideoIdeas(nextVideoIdeas, result)}${mine ? renderMine(mine) : ""}`;
+  const blueprintMarkdown = nextVideoBlueprintMarkdown(nextVideoBlueprint, "en");
+  const parts = `${yourNext}${renderBreakdownParts(result)}${renderNextVideoIdeas(nextVideoIdeas, result)}${blueprintMarkdown.length ? `${blueprintMarkdown.join("\n")}\n` : ""}${mine ? renderMine(mine) : ""}`;
   if (input.json) emitOut(json);
   else if (chat) emitErr(parts);
   else emitOut(parts);

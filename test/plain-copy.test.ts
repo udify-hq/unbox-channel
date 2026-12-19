@@ -69,7 +69,7 @@ test("the three rows use the plain titles, including when a column is empty", ()
   const vi = viOf(html);
   assert.match(vi, /Công thức kéo view/);
   assert.match(vi, /Khuôn mẫu & dấu ấn kênh/);
-  assert.match(vi, /Ý tưởng video tiếp theo/);
+  assert.match(vi, /Bản thiết kế video tiếp theo/);
   assert.match(vi, /Chưa thấy khuôn mẫu\./);
 });
 

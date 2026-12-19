@@ -121,8 +121,8 @@ test("Markdown, HTML in English and Vietnamese, chat, and Next video ideas print
   assert.equal(vi.includes(VI_LINE.replaceAll('"', "&quot;")), true);
   assert.equal(vi.includes("Repeated in 2 videos:"), false);
   assert.equal(vi.includes(LONGER), false);
-  assert.doesNotMatch(en.slice(en.indexOf("Next video ideas")), BANNED);
-  assert.doesNotMatch(vi.slice(vi.indexOf("Ý tưởng video tiếp theo")), BANNED);
+  assert.doesNotMatch(en.slice(en.indexOf("Next Video Blueprint")), BANNED);
+  assert.doesNotMatch(vi.slice(vi.indexOf("Bản thiết kế video tiếp theo")), BANNED);
 
   const chat = renderChatSummary({
     report,
