@@ -25,7 +25,7 @@ Cần Node 22 trở lên. Lệnh này đọc trang công khai và không cần k
 
 ## Bạn nhận được gì
 
-- **Một kênh, được mổ xẻ.** Video dài nhiều lượt xem nhất và mới nhất, dạng tiêu đề, nhóm chủ đề, độ dài, thumbnail, nhịp đăng và lần đăng dài đầu tiên. Tối đa 5 kênh cạnh nhau.
+- **Một kênh, được mổ xẻ.** Video dài nhiều lượt xem nhất và mới nhất, dạng tiêu đề, nhóm chủ đề, độ dài, thumbnail, nhịp đăng và lần đăng dài đầu tiên. Tối đa 5 kênh cạnh nhau. Độ dài nói khoảng mà phần lớn video nằm trong. Mốc thời gian của breakdown in theo đồng hồ. Khi các video mới nhất có ít lượt xem hơn hẳn video đứng đầu, một câu nêu các số đó.
 - **Công thức kéo view, và khuôn mẫu kênh.** `breakdown` đọc transcript của các video đã chọn, rồi khung hình xem trước storyboard công khai của chúng trừ khi lần đi đó dừng vì bị từ chối, và in Công thức kéo view và Khuôn mẫu & dấu ấn kênh. Mỗi dòng có một số đếm. Mức lặp lại vẫn provisional cho đến khi hiệu chỉnh. Sửa ngày 2026-12-19.
 - **Một video.** `video` đo hook, cấu trúc, nhịp độ, và phong cách hình ảnh từ khung hình xem trước công khai: nhịp dựng, loại cảnh quay, khung hình, chữ trên màn hình và màu sắc.
 - **Tiêu đề nháp của bạn.** `diff` kiểm tra tiêu đề với các bản phân tích đã lưu. Chỉ tiêu đề. Lệnh không đọc YouTube, và không viết hướng.

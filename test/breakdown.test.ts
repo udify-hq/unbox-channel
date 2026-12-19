@@ -534,7 +534,7 @@ test("a Keep line carries the hook sentence, and a Change line and a What not to
   assert.doesNotMatch(keep.text, /reuse/);
   const markdown = renderBreakdownParts(result);
   assert.equal(markdown.split(sentence).length - 1, 1);
-  assert.match(markdown, new RegExp(`${ids[0]} at 4s`));
+  assert.match(markdown, new RegExp(`${ids[0]} at 0:04`));
   assert.equal(markdown.includes(rest), false);
   const change = result.change.find((line) => line.id.startsWith("script-skeleton-"));
   assert.ok(change);
@@ -568,7 +568,7 @@ test("a Keep line carries the hook sentence, and a Change line and a What not to
     });
     assert.equal(runResult.status, 0, runResult.stderr);
     assert.equal(runResult.stdout.split(sentence).length - 1, 1);
-    assert.match(runResult.stdout, new RegExp(`${ids[0]} at 4s`));
+    assert.match(runResult.stdout, new RegExp(`${ids[0]} at 0:04`));
     assert.equal(runResult.stdout.includes(rest), false);
     assert.match(runResult.stdout, /Direction: /);
     const reportLine = runResult.stderr.split("\n").find((line) => line.startsWith("Report: "));

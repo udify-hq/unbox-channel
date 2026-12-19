@@ -392,7 +392,7 @@ What stays unchanged in every section, and why: video titles and topic keywords 
 | Length | Thời lượng |
 | Not measured: no long-form video has a known length. | Not measured: không video dài nào có thời lượng đã biết. |
 | Not measured: {n} long-form videos with a known length, {need} needed for periods and top vs rest. | Not measured: {n} video dài có thời lượng đã biết, cần {need} để chia giai đoạn và so video đứng đầu với phần còn lại. |
-| {n} long-form videos. Shortest {a}, 25th percentile {b}, median {c}, 75th percentile {d}, longest {e}. | {n} video dài. Ngắn nhất {a}. Khoảng một phần tư số video ngắn hơn {b}. Thời lượng đứng giữa {c}. Khoảng ba phần tư số video ngắn hơn {d}. Dài nhất {e}. |
+| {n} long-form videos. Shortest {a}, most are between {b} and {d}, median {c}, longest {e}. | {n} video dài. Ngắn nhất {a}. Phần lớn nằm giữa {b} và {d}. Thời lượng đứng giữa {c}. Dài nhất {e}. |
 | Median length per quarter | Thời lượng đứng giữa theo từng quý |
 | Median length per block of 10 videos by upload order (most videos have no date without an API key) | Thời lượng đứng giữa theo từng nhóm 10 video, theo thứ tự đăng (phần lớn video không có ngày nếu không có API key) |
 | Period / Videos / Median length | Giai đoạn / Video / Thời lượng đứng giữa |
@@ -438,7 +438,7 @@ Usual-level reasons that this block prints when the part is not measured, with t
 | Not measured: {top} top videos and {rest} others, {needTop} and {needRest} needed. | Not measured: {top} video đứng đầu và {rest} video còn lại, cần {needTop} và {needRest}. |
 | No long-form videos | Không có video dài |
 
-"Đứng giữa" in this section is the median (the middle value), not the average. The 25th percentile length is the length about a quarter of the videos are shorter than. The 75th percentile length is the length about three quarters of the videos are shorter than. Those two sentences name the lengths. They are not the Keep-line phrase "Nằm trong một phần tư video ngắn nhất của kênh", which names a video shorter than the 25th percentile length.
+"Đứng giữa" in this section is the median (the middle value), not the average. "Phần lớn nằm giữa" names the 25th and 75th percentile lengths in everyday words. It is not the Keep-line phrase "Nằm trong một phần tư video ngắn nhất của kênh", which names a video shorter than the 25th percentile length. Amended 2026-12-19 (#204).
 
 ## Wording rules
 

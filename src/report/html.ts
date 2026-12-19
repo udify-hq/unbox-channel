@@ -3,7 +3,7 @@ import { ratioShown } from "../stats.ts";
 import { catchphraseMoreNote, catchphraseMoreNoteVi, type BreakdownResult } from "../signals/breakdown.ts";
 import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { previewMissingLineVi } from "../signals/visual-style.ts";
-import { longFormCountLine, longFormCountLineVi, sourceReadLineVi, type ChannelTeardown, type VideoLine } from "../teardown.ts";
+import { longFormCountLine, longFormCountLineVi, sourceReadLineVi, viewsDropNote, type ChannelTeardown, type VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
 import { watchUrl, type Figure, type Report, type ReportLine } from "./build.ts";
 import { limitsVi } from "./limits-vi.ts";
@@ -124,7 +124,7 @@ function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown,
   }
   const count = l.count ? `${dots(l.count, cls)} <b>${l.count[0]} ${vi ? "trên" : "of"} ${l.count[1]}</b>${note ? ` <span class="note">${esc(note)}</span>` : ""}` : "";
   const mark = vi ? "video bứt phá" : "breakout (3× normal views)";
-  const quoted = quotes.map((quote) => `<li>${esc(quote.text)} ${link(watchUrl(quote.videoId, quote.startSeconds), esc(`at ${quote.startSeconds}s`))}</li>`).join("");
+  const quoted = quotes.map((quote) => `<li>${esc(quote.text)} ${link(watchUrl(quote.videoId, quote.startSeconds), esc(`at ${clock(quote.startSeconds)}`))}</li>`).join("");
   const evidence =
     l.evidence
       .map((e) => `<li>${link(e.url, esc(e.title))}${e.ratio !== undefined ? ` · ${e.ratio.toFixed(1)}×${e.outperformer ? ` · ${mark}` : ""}` : ""}</li>`)
@@ -254,6 +254,7 @@ function previewNotesVi(markdown: string | undefined): string {
 function evidenceVi(t: ChannelTeardown, markdown?: string): string {
   const titleOf = new Map(t.longVideos.map((v) => [v.id, v.title] as const));
   const med = t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "chưa đo được";
+  const drop = viewsDropNote(t);
   const out = [
     `<h3>Mổ xẻ kênh: ${esc(t.channel.title)}</h3>`,
     fewVideoMode(t) && t.excluded.shorts > 0
@@ -262,6 +263,7 @@ function evidenceVi(t: ChannelTeardown, markdown?: string): string {
     `<p>Thời lượng đứng giữa: ${med}.</p>`,
     `<h3>Nhiều lượt xem nhất</h3>${wrapTable(`<table><thead>${videoHead}</thead><tbody>${videoRows(t.mostViewed)}</tbody></table>`)}`,
     `<h3>Mới nhất</h3>${wrapTable(`<table><thead>${videoHead}</thead><tbody>${videoRows(t.newest)}</tbody></table>`)}`,
+    ...(drop ? [`<p>${esc(drop.vi)}</p>`] : []),
     usualVi(t),
     titleFormsVi(t, titleOf),
     topicsVi(t),
@@ -363,7 +365,7 @@ function lengthVi(t: ChannelTeardown): string {
   const head = "<h3>Thời lượng</h3>";
   if (!l.distribution) return `${head}<p>Chưa đo được: không video dài nào có thời lượng đã biết.</p>`;
   const d = l.distribution;
-  const out = [`${head}<p>${l.videos} video dài. Ngắn nhất ${clock(d.shortest)}. Khoảng một phần tư số video ngắn hơn ${clock(d.q25)}. Thời lượng đứng giữa ${clock(d.median)}. Khoảng ba phần tư số video ngắn hơn ${clock(d.q75)}. Dài nhất ${clock(d.longest)}.</p>`];
+  const out = [`${head}<p>${l.videos} video dài. Ngắn nhất ${clock(d.shortest)}. Phần lớn nằm giữa ${clock(d.q25)} và ${clock(d.q75)}. Thời lượng đứng giữa ${clock(d.median)}. Dài nhất ${clock(d.longest)}.</p>`];
   if (l.notMeasured) {
     out.push(`<p>Chưa đo được: ${l.videos} video dài có thời lượng đã biết, cần ${LENGTH.minVideos} để chia giai đoạn và so video đứng đầu với phần còn lại.</p>`);
     return out.join("");

@@ -1,4 +1,4 @@
-import { OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "./config.ts";
+import { OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, USUAL_LEVEL, VIEWS_DROP } from "./config.ts";
 import { cadenceLines, cadencePart, type Cadence } from "./signals/cadence.ts";
 import { commentThemeLines, commentThemes, type CommentThemes } from "./signals/comment-themes.ts";
 import { inflection, inflectionLines, type Inflection } from "./signals/inflection.ts";
@@ -206,13 +206,14 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
   };
 }
 
-const clock = (s: number) => {
+/** Clock time for a duration or a transcript timestamp. Under an hour: m:ss. An hour or more: h:mm:ss. */
+export function clock(s: number): string {
   const r = Math.round(s);
   const h = Math.floor(r / 3600);
   const m = Math.floor((r % 3600) / 60);
   const sec = String(r % 60).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
-};
+}
 const count = (n: number | undefined) => (n === undefined ? "n/a" : n.toLocaleString("en-US"));
 const row = (v: VideoLine) => `| ${v.title.replace(/\|/g, "\\|")} | ${count(v.views)} | ${v.durationSeconds !== undefined ? clock(v.durationSeconds) : "n/a"} | ${v.publishedAt?.slice(0, 10) ?? "n/a"} |`;
 
@@ -237,12 +238,42 @@ function usualLevelSection(t: ChannelTeardown): string[] {
   ];
 }
 
+const DAY_MS = 86_400_000;
+
+/**
+ * One factual note when the newest long-form videos have markedly fewer views than the top hit.
+ * Quiet when fewer than VIEWS_DROP.minNewest newest videos have views, or the newest median
+ * is above VIEWS_DROP.maxShareOfTop of the most-viewed video. Correlation is not claimed.
+ */
+export function viewsDropNote(t: ChannelTeardown): { en: string; vi: string } | undefined {
+  const newest = t.newest.filter((video) => video.views !== undefined);
+  if (newest.length < VIEWS_DROP.minNewest) return undefined;
+  const top = t.mostViewed[0]?.views;
+  if (top === undefined || top <= 0) return undefined;
+  const views = newest.map((video) => video.views!);
+  const mid = median(views);
+  if (mid === undefined || mid > top * VIEWS_DROP.maxShareOfTop) return undefined;
+  const low = Math.min(...views);
+  const high = Math.max(...views);
+  const read = t.readAt !== undefined ? Date.parse(t.readAt) : NaN;
+  const early = newest.some((video) => {
+    if (video.publishedAt === undefined || !Number.isFinite(read)) return true;
+    const at = Date.parse(video.publishedAt);
+    if (!Number.isFinite(at)) return true;
+    return (read - at) / DAY_MS < USUAL_LEVEL.minAgeDays;
+  });
+  const n = newest.length;
+  const en = `The ${n} newest videos have ${count(low)} to ${count(high)} views. The most viewed video has ${count(top)} views.${early ? ` Videos under ${USUAL_LEVEL.minAgeDays} days old are marked early.` : ""}`;
+  const vi = `${n} video mới nhất có từ ${count(low)} đến ${count(high)} lượt xem. Video nhiều lượt xem nhất có ${count(top)} lượt xem.${early ? ` Video chưa đủ ${USUAL_LEVEL.minAgeDays} ngày được ghi là còn sớm.` : ""}`;
+  return { en, vi };
+}
+
 function lengthSection(t: ChannelTeardown): string[] {
   const l = t.length;
   const out = ["## Length", ""];
   if (!l.distribution) return [...out, "Not measured: no long-form video has a known length."];
   const d = l.distribution;
-  out.push(`${longFormVideos(l.videos)}. Shortest ${clock(d.shortest)}, 25th percentile ${clock(d.q25)}, median ${clock(d.median)}, 75th percentile ${clock(d.q75)}, longest ${clock(d.longest)}.`);
+  out.push(`${longFormVideos(l.videos)}. Shortest ${clock(d.shortest)}, most are between ${clock(d.q25)} and ${clock(d.q75)}, median ${clock(d.median)}, longest ${clock(d.longest)}.`);
   if (l.notMeasured) return [...out, "", l.notMeasured];
   out.push("", `Median length ${l.periodKind === "quarters" ? "per quarter" : "per block of 10 videos by upload order (most videos have no date without an API key)"}:`, "", "| Period | Videos | Median length |", "|---|---|---|");
   out.push(...l.periods.map((p) => `| ${p.label} | ${p.videos} | ${p.medianSeconds !== undefined ? clock(p.medianSeconds) : "n/a"} |`));
@@ -310,6 +341,7 @@ export function sourceReadLineVi(source: string): string {
 }
 
 export function renderMarkdown(t: ChannelTeardown): string {
+  const drop = viewsDropNote(t);
   const out = [
     `# Channel teardown: ${t.channel.title}`,
     "",
@@ -330,6 +362,7 @@ export function renderMarkdown(t: ChannelTeardown): string {
     "|---|---|---|---|",
     ...t.newest.map(row),
     "",
+    ...(drop ? [drop.en, ""] : []),
     ...usualLevelSection(t),
     "",
     ...titleFormsSection(t),

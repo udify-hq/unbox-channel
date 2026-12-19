@@ -44,6 +44,7 @@ Last updated: 2026-12-17. There are no dates here on purpose: items ship when th
 
 - **0.4.0** (early release on npm): what was on main after 0.3.0. Plain-language copy and the full Vietnamese report (#169). Few-video mode and headlines that lead with a finding (#170). The HTML footer says Made with Unbox 0.4.0. The extension manifest is already 0.4.0. Calibration issue #17 is not finished, and the stored provisional mark stays.
 - **Reverse-engineering report (#202, 2026-12-19).** Not a version bump. The user-facing report uses What drives views, Channel playbook, and Next video ideas. Copy-policing labels are gone from Markdown, HTML, the chat summary, and the share card. Code writes the next-video direction when no caller sentence is given. Markdown opens with a short summary and Your next video. Every HTML and extension `<details>` starts open. The spec is [design/specs/2026-12-19-reverse-engineering-report.md](design/specs/2026-12-19-reverse-engineering-report.md).
+- **Report wording (#204, 2026-12-19).** Not a version bump. Breakdown timestamps print as a clock. Length says the range most videos sit in. The quarterly day-of-week cell stays compact. When the newest videos have markedly fewer views than the top hit, one factual note states those counts, and videos under 28 days old are marked early. The share that triggers the note stays provisional until calibration. The spec is [design/specs/2026-12-19-report-wording.md](design/specs/2026-12-19-report-wording.md).
 
 ## Now
 

@@ -184,6 +184,18 @@ export const INFLECTION = { provisional: true, minEligible: 30, minRise: 2, held
 export const CHANNELS = { maxPerRun: 5, minShared: 2 } as const;
 
 /**
+ * Recent views-drop note (issue #204).
+ * The note prints when at least minNewest newest long-form videos have views and
+ * their median is at most maxShareOfTop of the most-viewed video.
+ * This share is Unbox's own cut. It stays provisional until calibration.
+ */
+export const VIEWS_DROP = {
+  minNewest: 3,
+  maxShareOfTop: 0.1,
+  provisional: true,
+} as const;
+
+/**
  * Report key figures and wording.
  * Cadence needs minDatedForCadence dated long-form videos and datedShareForCadence of them dated.
  * The wording bands are on the median gap in days; the first matching band is used.

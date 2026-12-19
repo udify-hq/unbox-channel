@@ -62,7 +62,7 @@ export const TOP_VS_REST = { minTop: 3, minRest: 10, minTopWithTrait: 3, minDiff
 
 Measured on long-form videos with a known length (Shorts and unknown lengths are already left out and counted).
 
-- **Distribution:** shortest, 25th percentile, median, 75th percentile, longest, printed as clock times.
+- **Distribution:** shortest, the range most videos sit in (the 25th and 75th percentiles), median, longest, printed as clock times. The sentence says "most are between" those two ends. Amended 2026-12-19 (#204).
 - **Per period:** median length per period. A period is a calendar quarter when at least 80% of long-form videos have an exact date (API key, or enough sampled pages); otherwise blocks of 10 videos by upload order ("videos 1–10, oldest"), because no-key mode has no dates for most videos. The heading says which.
 - **Top vs rest:** the median length of top videos and of the rest, side by side (no test, descriptive), plus two traits sent to Part 1: "longer than the channel's median length" and "shorter than the channel's 25th percentile".
 
