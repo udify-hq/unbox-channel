@@ -1,7 +1,7 @@
 import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, CHANNEL_TIER, COMMENT_THEMES, FEW_VIDEO, INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_CHECK, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U, VIDEO_TEARDOWN, VIEWER_INSIGHTS, VIEWS_DROP, VISUAL_STYLE } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "channel-dna", "hook-comparison", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "next-video-blueprint", "mine"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "channel-dna", "hook-comparison", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "next-video-blueprint", "channel-blueprint", "mine"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -191,6 +191,13 @@ export const EXPLAIN: Record<SignalId, string> = {
     "The target length is the 25th to 75th percentile of known long-form lengths, printed as a clock. When that range was not measured, the length is left out.",
     "Thumbnail prompts include median brightness, median contrast, the large-text count, and the most common hue only when thumbnails were measured. Visual prompts include breakdown visual lines and a median picture-change pace only when those were measured. Viewer questions and requests are included only when Viewer insights measured them.",
     "The function does not call a model and it does not add a threshold. Channel-wide strategy stays out of this signal.",
+  ].join("\n"),
+  "channel-blueprint": [
+    "Build Your Channel Blueprint. After a breakdown, the report adds a channel-wide launch plan: positioning, a production system, a launch sequence of at most 10 slots, and one prompt. Correlation, not cause. The plan is not a prediction of views.",
+    "Positioning names measured topic groups, the strongest title pattern when one exists, Channel DNA lines that were measured, and viewer friction, questions, and requests when comments were measured. When comments were not measured, one sentence says so and names no gap.",
+    "The production system prints topic pillars, a title pattern, an opening mark, a length range, thumbnail measures, visual lines, and cadence only when each of those was measured. A missing part is left out.",
+    "The launch sequence uses next-video ideas, remaining topic groups, and viewer requests, questions, and critiques. A slot is a topic or an angle, not a public title. A small channel prints fewer than 10 slots when fewer sources exist.",
+    "The prompt asks for positioning, original naming ideas, the printed launch sequence, title templates, opening rules, thumbnail rules, and visual style. It does not repeat the per-video draft titles or the four per-video prompts. The function does not call a model and it does not add a threshold.",
   ].join("\n"),
   mine: [
     "Your channel next to the reference. Correlation, not cause. The breakdown command compares one snapshot the caller already has with the one reference that breakdown already prints.",

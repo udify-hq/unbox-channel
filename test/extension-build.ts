@@ -10,6 +10,7 @@ const sources = [
   "src/report/unlock.ts",
   "extension/run.ts",
   "src/breakdown-run.ts",
+  "src/signals/channel-blueprint.ts",
   "design/store/icon-16.png",
   "design/store/icon-32.png",
   "design/store/icon-48.png",

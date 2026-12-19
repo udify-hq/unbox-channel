@@ -18,6 +18,7 @@ import type { BreakdownSelection, BreakdownVideo } from "./breakdown-selection.t
 import type { HookComparison } from "./hook-comparison.ts";
 import type { NextVideoIdeas } from "./next-video-ideas.ts";
 import type { NextVideoBlueprint } from "./next-video-blueprint.ts";
+import type { ChannelBlueprint } from "./channel-blueprint.ts";
 import { thumbnailPart } from "./thumbnails.ts";
 import { splitMainPart } from "./title-text.ts";
 import { titleAddressesViewer, titleForms, titleTraitLabel, titleTraits, type TitleFormsResult } from "./title-forms.ts";
@@ -151,6 +152,8 @@ export interface BreakdownResult {
   hookComparison?: HookComparison;
   /** Per-idea draft titles and production prompts. Filled by the breakdown command. */
   nextVideoBlueprint?: NextVideoBlueprint;
+  /** Channel-wide launch plan. Filled by the breakdown command. */
+  channelBlueprint?: ChannelBlueprint;
 }
 
 interface ReadRow {

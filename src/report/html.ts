@@ -3,6 +3,7 @@ import { ratioShown } from "../stats.ts";
 import { catchphraseMoreNote, catchphraseMoreNoteVi, type BreakdownResult } from "../signals/breakdown.ts";
 import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { allProductionPrompts, buildNextVideoBlueprint, type NextVideoBlueprint } from "../signals/next-video-blueprint.ts";
+import { buildChannelBlueprint, channelBlueprintHasContent, type ChannelBlueprint } from "../signals/channel-blueprint.ts";
 import { previewMissingLineVi } from "../signals/visual-style.ts";
 import { channelLabel, channelPageUrl } from "../channel-link.ts";
 import { channelDnaLines, shareIntents, shareSummary } from "../signals/channel-dna.ts";
@@ -688,8 +689,12 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const blueprint = opts.nextVideoIdeas
     ? (opts.nextVideoIdeas.breakdown.nextVideoBlueprint ?? buildNextVideoBlueprint({ teardown: r.teardown, ideas: opts.nextVideoIdeas.ideas, breakdown: opts.nextVideoIdeas.breakdown }))
     : undefined;
+  const builtPlan = opts.nextVideoIdeas
+    ? (opts.nextVideoIdeas.breakdown.channelBlueprint ?? buildChannelBlueprint({ teardown: r.teardown, ideas: opts.nextVideoIdeas.ideas, breakdown: opts.nextVideoIdeas.breakdown }))
+    : undefined;
+  const channelPlan = builtPlan && channelBlueprintHasContent(builtPlan) ? builtPlan : undefined;
   const nextBody = opts.nextVideoIdeas
-    ? `${prose(ideasText(opts.nextVideoIdeas, lang, surface))}${blueprint ? blueprintBlock(blueprint, lang) : ""}`
+    ? `${prose(ideasText(opts.nextVideoIdeas, lang, surface))}${blueprint || channelPlan ? blueprintBlock(blueprint, channelPlan, lang) : ""}`
     : `<p class="empty">${vi ? "Ý tưởng video tiếp theo hiện sau khi phân tích kênh." : "Next video ideas appear after a channel breakdown."}</p>`;
   const steps = r.next
     .map((n) => {
@@ -816,6 +821,18 @@ document.addEventListener("click",function(event){
     var node=id?document.getElementById(id):null;
     copyText(node&&node.textContent?node.textContent:"").then(function(){markCopied(blueprintCopy);});
   }
+  var blueprintTab=target.closest("[data-blueprint-tab]");
+  if(blueprintTab){
+    var root=blueprintTab.closest(".blueprint-tabs");
+    if(root){
+      var name=blueprintTab.getAttribute("data-blueprint-tab");
+      root.querySelectorAll("[data-blueprint-tab]").forEach(function(other){other.setAttribute("aria-selected",other===blueprintTab?"true":"false");});
+      root.querySelectorAll("[data-blueprint-panel]").forEach(function(panel){
+        if(panel.getAttribute("data-blueprint-panel")===name)panel.removeAttribute("hidden");
+        else panel.setAttribute("hidden","");
+      });
+    }
+  }
   if(target.closest("[data-dna-download]"))download();
 });
 })();`;
@@ -844,12 +861,29 @@ ${estimate}
 </details>`;
 }
 
-function blueprintBlock(blueprint: NextVideoBlueprint, lang: "en" | "vi"): string {
-  if (blueprint.ideas.length === 0) return "";
+function channelBlueprintPanel(plan: ChannelBlueprint, lang: "en" | "vi"): string {
+  const vi = lang === "vi";
+  const position = plan.positioning.map((line) => `<li>${esc(vi ? line.vi : line.en)}</li>`).join("");
+  const system = plan.system.map((part) => `<li><strong>${esc(vi ? part.label.vi : part.label.en)}:</strong> ${esc(vi ? part.text.vi : part.text.en)}</li>`).join("");
+  const roadmap = plan.roadmap.length
+    ? `<ol>${plan.roadmap.map((slot) => `<li>${esc(slot.topic)} — ${esc(vi ? slot.why.vi : slot.why.en)}</li>`).join("")}</ol>`
+    : `<p>${vi ? "Chưa có ô mở kênh đủ bằng chứng đã đo." : "No launch slot had enough measured evidence."}</p>`;
+  const copy = vi ? "Sao chép prompt bản thiết kế kênh A→Z" : "Copy A-to-Z Channel Blueprint Prompt";
+  const prompt = vi ? plan.prompt.vi : plan.prompt.en;
+  return `<h3>${vi ? "Định vị" : "Positioning"}</h3><ul>${position}</ul>
+<h3>${vi ? "Hệ sản xuất" : "Production system"}</h3><ul>${system}</ul>
+<h3>${vi ? "Chuỗi video mở kênh" : "Launch sequence"}</h3>${roadmap}
+<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="channel-${lang}">${copy}</button></p>
+<pre class="blueprint-copy" hidden id="channel-${lang}">${esc(prompt)}</pre>`;
+}
+
+function blueprintBlock(blueprint: NextVideoBlueprint | undefined, plan: ChannelBlueprint | undefined, lang: "en" | "vi"): string {
+  const ideasReady = (blueprint?.ideas.length ?? 0) > 0;
+  if (!ideasReady && !plan) return "";
   const vi = lang === "vi";
   const copyAll = vi ? "Sao chép prompt sản xuất video" : "Copy Video Production Prompt";
   const copy = vi ? "Sao chép" : "Copy";
-  const ideas = blueprint.ideas
+  const ideas = (blueprint?.ideas ?? [])
     .map((idea, index) => {
       const titles = idea.titles
         .map(
@@ -868,14 +902,26 @@ function blueprintBlock(blueprint: NextVideoBlueprint, lang: "en" | "vi"): strin
       return `<section class="blueprint-idea"><h3>${vi ? `Ý ${index + 1}` : `Idea ${index + 1}`}</h3><p class="small">${esc(vi ? idea.patternNote.vi : idea.patternNote.en)}</p><ul class="blueprint-titles">${titles}</ul>${opening}${length}${prompts}</section>`;
     })
     .join("");
+  const nextPanel = ideasReady && blueprint
+    ? `<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="all-${lang}">${copyAll}</button></p>
+<pre class="blueprint-copy" hidden id="all-${lang}">${esc(allProductionPrompts(blueprint, lang))}</pre>
+${ideas}`
+    : "";
+  const channelTab = plan
+    ? `<button type="button" role="tab" aria-selected="${ideasReady ? "false" : "true"}" data-blueprint-tab="channel">${vi ? "Dựng bản thiết kế kênh A→Z" : "Build Your Channel Blueprint"}</button>`
+    : "";
+  const channelPanel = plan
+    ? `<div role="tabpanel" data-blueprint-panel="channel"${ideasReady ? " hidden" : ""}>${channelBlueprintPanel(plan, lang)}</div>`
+    : "";
+  const nextTab = ideasReady
+    ? `<button type="button" role="tab" aria-selected="true" data-blueprint-tab="next">${vi ? "Bản thiết kế video tiếp theo" : "Next Video Blueprint"}</button>`
+    : "";
+  const nextPanelHtml = ideasReady ? `<div role="tabpanel" data-blueprint-panel="next">${nextPanel}</div>` : "";
   return `<details class="blueprint" open><summary><h2>${vi ? "Bản thiết kế video tiếp theo" : "Next Video Blueprint"}</h2></summary>
 <div class="blueprint-tabs">
-<div role="tablist"><button type="button" role="tab" aria-selected="true" data-blueprint-tab="next">${vi ? "Bản thiết kế video tiếp theo" : "Next Video Blueprint"}</button></div>
-<div role="tabpanel" data-blueprint-panel="next">
-<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="all-${lang}">${copyAll}</button></p>
-<pre class="blueprint-copy" hidden id="all-${lang}">${esc(allProductionPrompts(blueprint, lang))}</pre>
-${ideas}
-</div>
+<div role="tablist">${nextTab}${channelTab}</div>
+${nextPanelHtml}
+${channelPanel}
 </div>
 </details>`;
 }
@@ -917,7 +963,9 @@ html{color-scheme:light}
 .blueprint{margin:12px 0 0}.blueprint>summary{cursor:pointer;list-style:none}.blueprint>summary::-webkit-details-marker{display:none}
 .blueprint h2{display:inline;margin:0;font-size:18px}
 .blueprint-tabs [role="tablist"]{display:flex;gap:8px;margin:10px 0}
-.blueprint-tabs [role="tab"]{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink)}
+.blueprint-tabs [role="tab"]{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink);cursor:pointer}
+.blueprint-tabs [role="tab"][aria-selected="true"]{background:var(--ink);color:#fff}
+.blueprint-tabs [role="tabpanel"][hidden]{display:none}
 .blueprint-idea{margin:12px 0;padding-top:8px;border-top:1px solid var(--line)}
 .blueprint-titles{margin:8px 0;padding-left:1.2em}.blueprint-titles li{margin:0 0 6px}
 .blueprint-prompt{margin:10px 0}.blueprint-prompt h4{margin:0 0 4px;font-size:15px}

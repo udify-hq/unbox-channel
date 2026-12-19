@@ -24,6 +24,7 @@ import { buildBreakdown, renderBreakdownParts, type BreakdownKeepFlag, type Brea
 import { compareMine, renderMine } from "./signals/mine.ts";
 import { buildNextVideoIdeas, nextVideoDirectionLine, renderNextVideoIdeas } from "./signals/next-video-ideas.ts";
 import { buildNextVideoBlueprint, nextVideoBlueprintMarkdown } from "./signals/next-video-blueprint.ts";
+import { buildChannelBlueprint, channelBlueprintMarkdown } from "./signals/channel-blueprint.ts";
 import { buildVisualLines, visualStyleFromRead, type VisualBreakdownLine, type VisualLabelInput, type VisualStyle } from "./signals/visual-style.ts";
 import { buildReport, watchUrl, type ReportLine } from "./report/build.ts";
 import { buildCard, renderCardPng, renderCardSvg } from "./report/card.ts";
@@ -463,6 +464,8 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   });
   const nextVideoBlueprint = buildNextVideoBlueprint({ teardown, ideas: nextVideoIdeas, breakdown: result, snapshot: reportSnapshot, visualPaces });
   result.nextVideoBlueprint = nextVideoBlueprint;
+  const channelBlueprint = buildChannelBlueprint({ teardown, ideas: nextVideoIdeas, breakdown: result, snapshot: reportSnapshot, visualPaces });
+  result.channelBlueprint = channelBlueprint;
   if (mineSnapshot) result.notMeasured = result.notMeasured.filter((sentence) => sentence !== OLD_NAME);
   const mine = mineSnapshot ? compareMine(snapshot, mineSnapshot, result, { videos: mineVideos(mineSnapshot) }) : undefined;
   const body = mine ? { ...result, mine } : result;
@@ -474,7 +477,8 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
     ? `## Your next video\n\n${nextVideoDirectionLine(firstIdea.sentence, firstIdea)}\n\n`
     : `## Your next video\n\n${nextVideoIdeas.empty ?? "No idea with enough evidence."}\n\n`;
   const blueprintMarkdown = nextVideoBlueprintMarkdown(nextVideoBlueprint, "en");
-  const parts = `${yourNext}${renderBreakdownParts(result)}${renderNextVideoIdeas(nextVideoIdeas, result)}${blueprintMarkdown.length ? `${blueprintMarkdown.join("\n")}\n` : ""}${mine ? renderMine(mine) : ""}`;
+  const channelMarkdown = channelBlueprintMarkdown(channelBlueprint, "en");
+  const parts = `${yourNext}${renderBreakdownParts(result)}${renderNextVideoIdeas(nextVideoIdeas, result)}${blueprintMarkdown.length ? `${blueprintMarkdown.join("\n")}\n` : ""}${channelMarkdown.length ? `${channelMarkdown.join("\n")}\n` : ""}${mine ? renderMine(mine) : ""}`;
   if (input.json) emitOut(json);
   else if (chat) emitErr(parts);
   else emitOut(parts);
