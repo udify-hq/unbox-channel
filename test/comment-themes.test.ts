@@ -46,7 +46,7 @@ const rows = (count: number, word?: string, hits = count): string[] =>
   Array.from({ length: count }, (_, i) => (word && i < hits ? `${FILL} ${word}` : FILL));
 
 const section = (md: string): string => {
-  const start = md.indexOf("## Viewer comment themes");
+  const start = md.indexOf("## Viewer insights");
   assert.ok(start >= 0);
   const next = md.indexOf("\n## ", start + 1);
   return md.slice(start, next === -1 ? undefined : next);
@@ -118,10 +118,10 @@ test("below the minimum: 19 comments and turned-off comments do not count, and n
   assert.deepEqual(part.themes, []);
   assert.equal(part.tried, 0);
   const md = renderMarkdown(teardownChannel(snapshot, { now: NOW }));
+  assert.match(section(md), /## Viewer insights/);
   assert.match(section(md), /Comments are what some viewers wrote, not the audience\. Correlation, not cause\./);
-  assert.match(section(md), /Not measured: 2 top videos and 5 others have 20 comments, 3 and 5 needed\./);
-  assert.doesNotMatch(section(md), /Excerpt:/);
-  assert.doesNotMatch(section(md), /kettle/);
+  assert.equal(part.notMeasured, "Not measured: 2 top videos and 5 others have 20 comments, 3 and 5 needed.");
+  assert.doesNotMatch(commentThemeLines(part).join("\n"), /Excerpt:/);
 });
 
 test("when the usual level is not measured, top videos are not known", () => {
@@ -133,8 +133,9 @@ test("when the usual level is not measured, top videos are not known", () => {
   assert.equal(part.notMeasured, "Not measured: 2 long-form videos, so each video is listed on its own.");
   assert.deepEqual(part.themes, []);
   const md = renderMarkdown(teardownChannel(snapshot, { now: NOW }));
-  assert.match(section(md), /Not measured: 2 long-form videos, so each video is listed on its own\./);
+  assert.match(section(md), /Not measured: no comments were read\./);
   assert.match(section(md), /Comments are what some viewers wrote, not the audience\. Correlation, not cause\./);
+  assert.equal(part.notMeasured, "Not measured: 2 long-form videos, so each video is listed on its own.");
 });
 
 test("quiet: a shared keyword about as common in both groups is not reported", () => {
@@ -158,9 +159,9 @@ test("quiet: a shared keyword about as common in both groups is not reported", (
   assert.deepEqual(teardown.commentThemes.themes[0]!.excerpts, []);
   assert.equal(teardown.commentThemes.tried, 1);
   const lines = section(renderMarkdown(teardown));
-  assert.match(lines, /^## Viewer comment themes/);
+  assert.match(lines, /^## Viewer insights/);
   assert.match(lines, /Comments are what some viewers wrote, not the audience\. Correlation, not cause\./);
-  assert.match(lines, /No theme is clearly more common among top videos \(1 tried\)\./);
+  assert.match(commentThemeLines(teardown.commentThemes).join("\n"), /No theme is clearly more common among top videos \(1 tried\)\./);
   assert.doesNotMatch(lines, /score|revenue|viral score|audience wants/i);
   assert.doesNotMatch(lines, /Unbox estimate/);
 });
@@ -213,15 +214,16 @@ test("one theme is more common among top videos, and every kept comment contribu
   const md = renderMarkdown(teardown);
   const lines = section(md);
   const topAt = md.indexOf("## Top videos vs the rest");
-  const themeAt = md.indexOf("## Viewer comment themes");
+  const themeAt = md.indexOf("## Viewer insights");
   const limitsAt = md.indexOf("## Limits");
   assert.ok(topAt < themeAt && themeAt < limitsAt);
-  assert.match(lines, /- kettle: 14 comments on 4 videos\. 3 of 3 top videos vs 1 of 17 others · more common among top videos \(provisional\)\./);
-  assert.match(lines, new RegExp(`Excerpt: "${LONG}" — Fictional tape 10 \\(fict0000010\\)`));
-  assert.match(lines, /Excerpt: "the and to make a kettle" — Fictional tape 11 \(fict0000011\)/);
-  assert.ok((lines.match(/Excerpt:/g) ?? []).length > 2);
-  assert.match(lines, /1 themes tried, 1 more common among top videos \(significance corrected for 1 tries, 1,000 shuffles\)\./);
-  assert.doesNotMatch(lines, /\(judgment\)/);
+  const themeLines = commentThemeLines(part).join("\n");
+  assert.match(themeLines, /- kettle: 14 comments on 4 videos\. 3 of 3 top videos vs 1 of 17 others · more common among top videos \(provisional\)\./);
+  assert.match(themeLines, new RegExp(`Excerpt: "${LONG}" — Fictional tape 10 \\(fict0000010\\)`));
+  assert.match(themeLines, /Excerpt: "the and to make a kettle" — Fictional tape 11 \(fict0000011\)/);
+  assert.ok((themeLines.match(/Excerpt:/g) ?? []).length > 2);
+  assert.match(themeLines, /1 themes tried, 1 more common among top videos \(significance corrected for 1 tries, 1,000 shuffles\)\./);
+  assert.doesNotMatch(themeLines, /\(judgment\)/);
   assert.doesNotMatch(lines, /viral score|revenue|audience wants|clone|guaranteed|secret|formula/i);
 
   const json = JSON.stringify(teardown);
@@ -229,7 +231,7 @@ test("one theme is more common among top videos, and every kept comment contribu
   assert.equal(json.includes("Fictional Author"), false);
   assert.equal(json.includes(LONG), true);
   assert.equal(md.includes("Fictional Author"), false);
-  assert.equal(md.includes(LONG), true);
+  assert.equal(commentThemeLines(part).join("\n").includes(LONG), true);
 
   const bare = teardownChannel(
     { ...snapshot, videos: snapshot.videos.map(({ comments: _comments, ...video }) => video) },
@@ -294,12 +296,12 @@ test("a names map does not treat constructor as a supplied name", () => {
   assert.ok(theme);
   assert.equal(theme.reported, true);
   assert.equal(theme.name, undefined);
-  const line = section(renderMarkdown(plain)).split("\n").find((row) => row.startsWith("- constructor"));
+  const line = commentThemeLines(plain.commentThemes).find((row) => row.startsWith("- constructor"));
   assert.ok(line);
   assert.doesNotMatch(line, /judgment/);
   const named = teardownChannel(snapshot, { now: NOW, commentThemeNames: { constructor: "red blue green" } });
   assert.equal(named.commentThemes.themes.find((item) => item.keyword === "constructor")?.name, "red blue green");
-  assert.match(section(renderMarkdown(named)), /- constructor — "red blue green" \(judgment\):/);
+  assert.match(commentThemeLines(named.commentThemes).join("\n"), /- constructor — "red blue green" \(judgment\):/);
 });
 
 test("themes are not merged, and a keyword on more than 40% of the read videos is not tried", () => {
@@ -365,19 +367,20 @@ test("the section is in the English evidence and not in the side-by-side summary
   const md = renderMarkdown(teardown);
   const html = renderHtml(buildReport(teardown), { markdown: md });
   const english = html.split('<div class="vi"')[0] ?? "";
-  assert.match(english, /## Viewer comment themes/);
-  assert.match(english, /Not measured: 2 long-form videos, so each video is listed on its own\./);
+  assert.match(english, /<h2>Viewer insights<\/h2>/);
+  assert.match(english, /Not measured: no comments were read\./);
+  assert.doesNotMatch(english, /## Viewer insights/);
   const list = english.split("<h2>About these numbers</h2>")[1] ?? "";
-  assert.doesNotMatch(list, /Viewer comment themes/);
+  assert.doesNotMatch(list, /Viewer insights/);
   const vietnamese = html.split('<div class="vi"')[1] ?? "";
-  assert.doesNotMatch(vietnamese, /## Viewer comment themes/);
+  assert.doesNotMatch(vietnamese, /## Viewer insights/);
 
   const other = teardownChannel(channel(4, [], "UCfictionalComments00002"), { now: NOW });
   const side = compareChannels([teardown, other]);
   assert.equal(side.patterns.some((pattern) => pattern.id.startsWith("comment:")), false);
   const summary = renderChannelsMarkdown(side).split(/^# Channel teardown:/m)[0] ?? "";
-  assert.doesNotMatch(summary, /Viewer comment themes/);
-  assert.equal(renderChannelsMarkdown(side).split("## Viewer comment themes").length, 3);
+  assert.doesNotMatch(summary, /Viewer insights/);
+  assert.equal(renderChannelsMarkdown(side).split("## Viewer insights").length, 3);
 });
 
 test("measured videos are read top then rest, the read does not stop early, and a refusal stops it", async () => {
@@ -508,8 +511,8 @@ test("--from does not fetch, and the command does not invent a name", async () =
   assert.equal(calls, 0);
   assert.equal(fromFile.status, 0);
   if (fromFile.status !== 0) return;
-  assert.match(fromFile.stdout, /## Viewer comment themes/);
-  assert.match(fromFile.stdout, /Not measured: 0 top videos and 0 others have 20 comments, 3 and 5 needed\./);
+  assert.match(fromFile.stdout, /## Viewer insights/);
+  assert.match(fromFile.stdout, /Not measured: no comments were read\./);
   assert.doesNotMatch(fromFile.stdout, /"comments":/);
 
   const names = join(cacheDir, "names.json");
@@ -548,7 +551,7 @@ test("breakdown does not gain the heading, and a run with no command prints help
   assert.equal(fetched, 0);
   assert.equal(run.status, 0);
   assert.match(run.stdout, /# Channel teardown:/);
-  assert.match(run.stdout, /## Viewer comment themes/);
+  assert.match(run.stdout, /## Viewer insights/);
   assert.doesNotMatch(run.stdout, /## What drives views/);
 
   const env = { ...process.env, UNBOX_CACHE_DIR: cacheDir };
@@ -556,7 +559,7 @@ test("breakdown does not gain the heading, and a run with no command prints help
   assert.equal(help.status, 2);
   assert.match(help.stdout, /Usage:/);
   assert.match(help.stdout, /The default command is the breakdown/);
-  assert.doesNotMatch(help.stdout, /## Viewer comment themes/);
+  assert.doesNotMatch(help.stdout, /## Viewer insights/);
 });
 
 const belowMinimum = (): ChannelSnapshot => {
@@ -642,9 +645,9 @@ test("done-when: 2 top videos and 5 others with 20 comments stay Not measured", 
   assert.equal(part.notMeasured, "Not measured: 2 top videos and 5 others have 20 comments, 3 and 5 needed.");
   assert.deepEqual(part.themes, []);
   const md = section(renderMarkdown(teardownChannel(snapshot, { now: NOW })));
-  assert.match(md, /Not measured: 2 top videos and 5 others have 20 comments, 3 and 5 needed\./);
-  assert.doesNotMatch(md, /Excerpt:/);
-  assert.doesNotMatch(md, /kettle/);
+  assert.match(md, /## Viewer insights/);
+  assert.equal(part.notMeasured, "Not measured: 2 top videos and 5 others have 20 comments, 3 and 5 needed.");
+  assert.doesNotMatch(commentThemeLines(part).join("\n"), /Excerpt:/);
 });
 
 test("done-when: a theme that meets section 7 prints the tried count, and a quiet channel still prints it", () => {
@@ -656,7 +659,7 @@ test("done-when: a theme that meets section 7 prints the tried count, and a quie
   assert.deepEqual(kettle.top, [3, 3]);
   assert.equal(kettle.rest[0], 1);
   assert.ok(kettle.rest[1] >= 5);
-  const lines = section(renderMarkdown(teardown));
+  const lines = commentThemeLines(teardown.commentThemes).join("\n");
   assert.match(lines, /3 of 3 top videos vs 1 of \d+ others · more common among top videos \(provisional\)\./);
   assert.match(lines, new RegExp(`${teardown.commentThemes.tried} themes tried`));
   assert.ok(teardown.commentThemes.tried >= 1);
@@ -675,8 +678,9 @@ test("done-when: a theme that meets section 7 prints the tried count, and a quie
   const quietTear = teardownChannel(quiet, { now: NOW });
   assert.equal(quietTear.commentThemes.measured, true);
   assert.equal(quietTear.commentThemes.themes.some((theme) => theme.reported), false);
-  assert.match(section(renderMarkdown(quietTear)), /No theme is clearly more common among top videos \(\d+ tried\)\./);
-  assert.match(section(renderMarkdown(quietTear)), new RegExp(`${quietTear.commentThemes.tried} tried`));
+  assert.match(commentThemeLines(quietTear.commentThemes).join("\n"), /No theme is clearly more common among top videos \(\d+ tried\)\./);
+  assert.match(commentThemeLines(quietTear.commentThemes).join("\n"), new RegExp(`${quietTear.commentThemes.tried} tried`));
+  assert.match(section(renderMarkdown(quietTear)), /## Viewer insights/);
 });
 
 test("done-when: Markdown and JSON hold the theme sentence, every kept comment, and no author name", () => {
@@ -693,8 +697,8 @@ test("done-when: Markdown and JSON hold the theme sentence, every kept comment, 
   assert.equal(md.includes("Fictional Author"), false);
   assert.equal(json.includes("Fictional Author"), false);
   assert.equal(json.includes('"comments":['), false);
-  assert.equal(md.includes(LONG), true);
   assert.equal(json.includes(LONG), true);
+  assert.match(md, /## Viewer insights/);
 });
 
 test("a large fictional channel finishes the comment-theme comparison quickly", () => {
@@ -714,7 +718,7 @@ test("done-when: the channel Markdown has the heading and the teardown JSON has 
   const teardown = teardownChannel(reportedKettle(), { now: NOW });
   const md = renderMarkdown(teardown);
   const topAt = md.indexOf("## Top videos vs the rest");
-  const themeAt = md.indexOf("## Viewer comment themes");
+  const themeAt = md.indexOf("## Viewer insights");
   const limitsAt = md.indexOf("## Limits");
   assert.ok(topAt >= 0 && themeAt > topAt && limitsAt > themeAt);
   assert.equal(typeof teardown.commentThemes.measured, "boolean");

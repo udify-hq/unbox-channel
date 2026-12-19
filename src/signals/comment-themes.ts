@@ -2,6 +2,7 @@ import { COMMENT_THEMES, TOPICS, TOP_VS_REST } from "../config.ts";
 import { STOPWORDS, sentences, words } from "../text.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { GENERIC_WORDS } from "./topics.ts";
+import { redactIdentifiers } from "./viewer-insights.ts";
 import { topVsRest } from "./top-vs-rest.ts";
 import type { Trait } from "./traits.ts";
 import type { RatioLine, UsualLevel } from "./usual-level.ts";
@@ -77,14 +78,6 @@ function acceptedName(raw: string | undefined, kept: string[]): string | undefin
   return name;
 }
 
-const REDACTED = "@\u2026";
-
-/** An @handle, or a URL to a user's channel. A watch, Shorts, or youtu.be URL stays. */
-function redactIdentifiers(text: string): string {
-  const channelUrl = /(?:https?:\/\/)?(?:www\.)?youtube\.com\/(?:@|channel\/|user\/)\S+/gi;
-  const handle = /(^|[\s(])@(?!\u2026)\S+/g;
-  return text.replace(channelUrl, REDACTED).replace(handle, `$1${REDACTED}`);
-}
 
 function excerptText(comment: string, keyword: string): string | undefined {
   const sentence = sentences(comment).find((item) => words(item).some((token) => token.toLowerCase() === keyword));
@@ -212,3 +205,5 @@ export function commentThemeLines(part: CommentThemes): string[] {
   );
   return out;
 }
+
+export { insightCommentVideoIds, redactIdentifiers, viewerInsightLines, viewerInsightLinesVi, viewerInsightView, viewerInsights, type ViewerInsightItem, type ViewerInsights } from "./viewer-insights.ts";

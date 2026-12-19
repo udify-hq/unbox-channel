@@ -4,6 +4,7 @@ import { catchphraseMoreNote, catchphraseMoreNoteVi, type BreakdownResult } from
 import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { previewMissingLineVi } from "../signals/visual-style.ts";
 import { channelLabel, channelPageUrl } from "../channel-link.ts";
+import { viewerInsightView } from "../signals/viewer-insights.ts";
 import { longFormCountLine, longFormCountLineVi, sourceReadLineVi, viewsDropNote, type ChannelTeardown, type VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
 import { watchUrl, type Figure, type Report, type ReportLine } from "./build.ts";
@@ -536,6 +537,35 @@ function evidenceBlock(title: string, body: string): string {
   return `<details class="section evidence-block" open><summary><h2>${title}</h2></summary>${body}</details>`;
 }
 
+function viewerInsightsBlock(t: ChannelTeardown, lang: "en" | "vi"): string {
+  const view = viewerInsightView(t.viewerInsights, lang);
+  const groups = view.groups
+    .map((group) => {
+      const items = group.items
+        .map((item) => {
+          const excerpts = item.excerpts.length ? `<ul>${item.excerpts.map((excerpt) => `<li>${esc(excerpt)}</li>`).join("")}</ul>` : "";
+          return `<li>${esc(item.line)}${excerpts}</li>`;
+        })
+        .join("");
+      return `<h3>${esc(group.heading)}</h3><ul>${items}</ul>`;
+    })
+    .join("");
+  const quiet = view.quiet ? `<p>${esc(view.quiet)}</p>` : "";
+  return `<details class="section" open><summary><h2>${esc(view.heading)}</h2></summary><p>${esc(view.intro)}</p>${quiet}${groups}</details>`;
+}
+
+/** The HTML section already shows Viewer insights, so the evidence dump keeps one copy. */
+function evidenceMarkdown(markdown: string): string {
+  const marker = "\n## Viewer insights\n";
+  const start = markdown.indexOf(marker);
+  if (start < 0) return markdown;
+  const after = start + marker.length;
+  const nextHeading = markdown.indexOf("\n## ", after);
+  const counts = markdown.indexOf("\nCounts from public data", after);
+  const end = nextHeading >= 0 ? nextHeading : counts >= 0 ? counts : markdown.length;
+  return markdown.slice(0, start) + markdown.slice(end);
+}
+
 /**
  * Ideas for one HTML render. They sit beside `markdown` and `lang` and are not stored on the report,
  * so the saved report JSON does not gain a field. `breakdown` resolves the stand-apart text
@@ -704,7 +734,8 @@ ${column(cols.change.title, cols.change.sub, "change", changeBody)}
 ${column(cols.next.title, cols.next.sub, "next", nextBody)}
 </div>
 ${r.oneChannel ? `<p class="small">${vi ? ONE_CHANNEL_VI : "These are this channel's patterns, which may be its own style. Add 2–4 channels of the same niche to see what they share."}</p>` : ""}
-${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown, opts.markdown)) : opts.markdown ? evidenceBlock("Evidence", `<pre>${esc(opts.markdown)}</pre>`) : ""}
+${viewerInsightsBlock(r.teardown, lang)}
+${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown, opts.markdown)) : opts.markdown ? evidenceBlock("Evidence", `<pre>${esc(evidenceMarkdown(opts.markdown))}</pre>`) : ""}
 <details class="section" open><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${transcriptNote}${steps}</ul></details>
 <footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Dùng để tham khảo cấu trúc kênh và tối ưu nội dung gốc của bạn." : "For studying channel structure and optimizing your own original videos."}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${brand} ${esc(VERSION)}.</p></footer>`;
   // Headlines no longer add the word. Strip a leftover mark that ends a text node, so a title that uses the word in the middle stays.
