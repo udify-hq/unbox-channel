@@ -1,7 +1,7 @@
 import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, CHANNEL_TIER, COMMENT_THEMES, FEW_VIDEO, INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_CHECK, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U, VIDEO_TEARDOWN, VIEWER_INSIGHTS, VIEWS_DROP, VISUAL_STYLE } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "mine"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "channel-dna", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "mine"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -61,7 +61,7 @@ export const EXPLAIN: Record<SignalId, string> = {
     `Upload gap: median days between uploads on each side, given only when at least ${Math.round(I.datedShareForCadence * 100)}% of that side is dated; a gap that spans undated uploads is divided by the uploads it spans.`,
   ].join("\n"),
   report: [
-    "The HTML report: one file, no script, nothing loaded from the network, saved in Unbox's cache folder (path printed); --html <file> writes a copy.",
+    "The HTML report: one file, one inline script for the Channel DNA card, nothing loaded from the network, saved in Unbox's cache folder (path printed); --html <file> writes a copy.",
     `Headline: the first fixed template whose condition holds: several channels share a pattern; an inflection point; a trait more common among top videos (lowest p first); a Keep line with high recurrence; a title frame in at least ${(TF.changeLineMinShare * 100).toFixed(0)}% of titles; a count of videos at ${OUTPERFORMER.ratio}× the channel's normal views, when the usual level was measured; a small-channel takeaway (the median upload gap, and the most-viewed video against the median views of the others) when the usual level was not measured; otherwise 'Not enough long-form videos to compare views yet'. The printed sentence does not add 'provisional'. Templates fill in only numbers and fixed phrases. In few-video mode, when Shorts were left out, the header names the long-form count and says those Shorts are not counted.`,
     `'What we can already tell' sits after the headline on every channel. It lists the cadence median gap, uploads a month and the busiest weekday when those exist; the most-viewed long-form video's views divided by the median views of the other long-form videos with a public view count (at least two such videos; an estimate, not a usual-level ratio and not a prediction); a title form; a title frame; and the median length. A missing fact is left out. A confidence badge sits at the top when the channel is not established. The established usual level still needs at least ${FEW_VIDEO.minEligible} eligible videos.`,
     `Key figures: cadence from the median gap between uploads (${REPORT.minDatedForCadence} dated needed, and at least ${Math.round(REPORT.datedShareForCadence * 100)}% of long-form videos dated; a gap that spans undated uploads is divided by the uploads it spans); the usual level of the ${REPORT.usualLevelNewest} newest measured videos; the highest ratio. Figures that rest on the usual level carry 'Unbox estimate · not YouTube data'.`,
@@ -71,6 +71,14 @@ export const EXPLAIN: Record<SignalId, string> = {
     `Keep: traits more common among top videos (provisional) until the transcript breakdown exists, at most ${REPORT.maxLines} lines. Change: the title frame (${(TF.changeLineMinShare * 100).toFixed(0)}% or more of titles) and other parts as they land, at most ${REPORT.maxLines} lines. Do this next: only commands this version has, an unlock action first, at most ${REPORT.maxLines} lines.`,
     `Evidence lists at most ${REPORT.maxEvidence} videos per line and says how many more.`,
     "Every Not measured line has a reason and how to unlock it, or 'Nothing for you to do'.",
+  ].join("\n"),
+  "channel-dna": [
+    "Channel DNA copies slots the teardown already measured. It adds no threshold.",
+    "Strongest title pattern: the first repeated title frame, when title forms found one. Typical length: most videos sit between the length distribution's lower and upper quartiles, when a length distribution exists.",
+    "Breakout video: when the usual level was measured, the video with the highest ratio, printed with that ratio and the estimate label. When the usual level was not measured, the most-viewed video and its views, with no ratio.",
+    `Upload cadence: the cadence median gap, worded with the same bands as the HTML cadence figure, when cadence was measured (${REPORT.minDatedForCadence} dated long-form videos).`,
+    `Views drop: the existing views-drop note, only when at least ${VIEWS_DROP.minNewest} newest long-form videos have views and their median is at most ${VIEWS_DROP.maxShareOfTop} of the most-viewed video. A missing slot is left out. The card does not print Not measured for a slot.`,
+    "The HTML card can copy that summary, draw a PNG on the page, and open share links for X, Facebook and LinkedIn. Those controls make no network call of their own.",
   ].join("\n"),
   "topic-groups": [
     "Topic groups by shared title keywords. Reports say 'group', never 'cluster'.",
