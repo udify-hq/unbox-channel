@@ -3,6 +3,7 @@ import { viewerInsightLines } from "../signals/viewer-insights.ts";
 import { ideaSupportBullets, nextVideoDirectionLine, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { channelMarkdown } from "../channel-link.ts";
 import { channelDnaMarkdown } from "../signals/channel-dna.ts";
+import { hookComparisonMarkdown } from "../signals/hook-comparison.ts";
 import { longFormCountLine } from "../teardown.ts";
 import type { NotMeasuredLine, Report } from "./build.ts";
 import { fewVideoMode } from "./headline.ts";
@@ -56,6 +57,8 @@ export function renderChatSummary(input: ChatSummaryInput): string {
   if (report.headline.estimate) lines.push(ESTIMATE);
   const dna = channelDnaMarkdown(report.teardown.channelDna ?? {});
   if (dna.length) lines.push("", ...dna.slice(0, -1));
+  const hooks = hookComparisonMarkdown(report.teardown.hookComparison);
+  if (hooks.length) lines.push("", ...hooks.slice(0, -1));
   lines.push("", "## Key figures", "");
   for (const figure of report.figures.slice(0, 4)) {
     if ("notMeasured" in figure) {

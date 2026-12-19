@@ -15,6 +15,7 @@ import { sentences, STOPWORDS, words } from "../text.ts";
 import type { ChannelSnapshot, TranscriptSegment } from "../types.ts";
 import { selectQuotes, type SelectedQuote } from "./quotes.ts";
 import type { BreakdownSelection, BreakdownVideo } from "./breakdown-selection.ts";
+import type { HookComparison } from "./hook-comparison.ts";
 import type { NextVideoIdeas } from "./next-video-ideas.ts";
 import { thumbnailPart } from "./thumbnails.ts";
 import { splitMainPart } from "./title-text.ts";
@@ -145,6 +146,8 @@ export interface BreakdownResult {
   titleTraitsNotMeasured?: string;
   /** Filled by the breakdown command after the keep and change lines. This function leaves it unset. */
   nextVideoIdeas?: NextVideoIdeas;
+  /** Top vs bottom opening hooks. Filled by the breakdown command. The rest of each transcript is not stored. */
+  hookComparison?: HookComparison;
 }
 
 interface ReadRow {

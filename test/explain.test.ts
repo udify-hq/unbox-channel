@@ -7,7 +7,7 @@ import { REPORT, THUMBNAILS, TITLE_FRAMES, TOPICS } from "../src/config.ts";
 import { EXPLAIN } from "../src/explain.ts";
 
 /** Signals the teardown and the report compute today. A new signal fails this list until it has an entry. */
-const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "channel-dna", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "mine"] as const;
+const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "channel-dna", "hook-comparison", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "mine"] as const;
 
 const run = (args: string[]) => spawnSync(process.execPath, ["src/cli.ts", ...args], { encoding: "utf8" });
 

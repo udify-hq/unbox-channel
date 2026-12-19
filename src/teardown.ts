@@ -13,6 +13,7 @@ import { notMeasuredUsualLevel, usualLevel, type RatioLine, type UsualLevel } fr
 import { usableFileTranscript } from "./ingest/transcripts.ts";
 import { median, ratioShown } from "./stats.ts";
 import { channelDna, channelDnaMarkdown, viewsDropNote, type ChannelDna } from "./signals/channel-dna.ts";
+import { hookComparison, hookComparisonMarkdown, type HookComparison } from "./signals/hook-comparison.ts";
 import { channelMarkdown } from "./channel-link.ts";
 import { STOPWORDS, words } from "./text.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
@@ -96,6 +97,8 @@ export interface ChannelTeardown {
   limits: string[];
   /** Top-of-report Channel DNA slots that were measured (src/signals/channel-dna.ts). */
   channelDna: ChannelDna;
+  /** Top vs bottom opening hooks, when at least two readable openings exist (src/signals/hook-comparison.ts). */
+  hookComparison?: HookComparison;
 }
 
 export { viewsDropNote };
@@ -249,6 +252,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     channelDna: {},
   };
   teardown.channelDna = channelDna(teardown);
+  teardown.hookComparison = hookComparison(snapshot, teardown);
   return teardown;
 }
 
@@ -402,6 +406,7 @@ export function renderMarkdown(t: ChannelTeardown): string {
     `Median length: ${t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "Not measured"}.`,
     "",
     ...channelDnaMarkdown(t.channelDna ?? {}),
+    ...hookComparisonMarkdown(t.hookComparison),
     "## Most viewed",
     "",
     "| Title | Views | Length | Date |",
