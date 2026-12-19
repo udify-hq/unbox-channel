@@ -236,7 +236,8 @@ test("a 5-word sequence keeps stopwords, case and order, and strips punctuation 
   const casedLines = cased.notToCopy.filter((line) => line.id.startsWith("catchphrase-"));
   assert.equal(casedLines.length, 1);
   assert.equal(casedLines[0]?.seen, 2);
-  assert.equal(JSON.stringify(cased).includes(PHRASE), false);
+  assert.equal(casedLines[0]?.text.includes(`"${PHRASE}"`), true);
+  assert.equal(JSON.stringify(cased).includes(PHRASE), true);
 
   const stops = run(videos, { videos: videos.map((item, index) => seg(item.id, index < 2 ? "and the of a to" : "")) });
   assert.equal(stops.notToCopy.filter((line) => line.id.startsWith("catchphrase-")).length, 1);
@@ -262,8 +263,13 @@ test("one repeated 12-word sentence collapses overlapping windows to one line", 
   assert.equal(lines[0]?.quotes.length, 0);
   assert.equal(lines[0]?.recurrence, undefined);
   assert.equal(result.catchphrasesLeftOut, undefined);
-  assert.equal(JSON.stringify(result).includes("copper hinges"), false);
-  assert.equal(renderBreakdownParts(result).includes("copper hinges"), false);
+  const printed = lines[0]?.text.match(/Repeated in 2 videos: "([^"]+)"/);
+  assert.ok(printed);
+  assert.equal(printed[1]?.split(" ").length, 5);
+  assert.equal(sentence.includes(printed[1] ?? ""), true);
+  assert.equal(JSON.stringify(result).includes(sentence), false);
+  assert.equal(renderBreakdownParts(result).includes(sentence), false);
+  assert.equal(renderBreakdownParts(result).includes(printed[1] ?? ""), true);
 });
 
 test("below half: a keep flag on 4 of 10 is tried and not shown", () => {
@@ -439,7 +445,7 @@ test("a true keep flag on an unreadable video does not count, and a short or sou
   assert.equal(tagged.readable, 4);
 });
 
-test("quotes stay empty and the five-token window is absent from the markdown, the JSON and the saved file", async () => {
+test("quotes stay empty, the 5-word match is printed, and a longer transcript excerpt is absent from the markdown, the JSON and the saved file", async () => {
   const videos = Array.from({ length: 6 }, (_, index) => video(index + 1));
   const inputs = videos.map((item, index) => (index < 2 ? { videoId: item.id, segments: [{ startSeconds: index === 0 ? 0 : 12, text: spoken(item.id, PHRASE) }] } : seg(item.id)));
   const result = run(videos, { videos: inputs });
@@ -451,8 +457,10 @@ test("quotes stay empty and the five-token window is absent from the markdown, t
   assert.equal(line.id.includes("kettle"), false);
   quotesEmpty(result);
   const body = JSON.stringify(result);
-  assert.equal(body.includes(PHRASE), false);
-  assert.equal(renderBreakdownParts(result).includes(PHRASE), false);
+  assert.equal(line.text.includes(`"${PHRASE}"`), true);
+  assert.equal(body.includes(PHRASE), true);
+  assert.equal(renderBreakdownParts(result).includes(PHRASE), true);
+  assert.equal(body.includes(spoken(idOf(1), PHRASE)), false);
   assert.equal(hasKey(result, "transcript"), false);
   assert.equal(hasKey(result, "segments"), false);
   for (const item of line.evidence) assert.deepEqual(Object.keys(item).sort(), ["startSeconds", "title", "videoId"]);
@@ -478,12 +486,14 @@ test("quotes stay empty and the five-token window is absent from the markdown, t
     const path = join(dir, "breakdowns", "UC_fictional_1.json");
     assert.match(runResult.stderr, new RegExp(`Breakdown: ${path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     const saved = readFileSync(path, "utf8");
-    assert.equal(saved.includes(PHRASE), false);
+    assert.equal(saved.includes(PHRASE), true);
+    assert.equal(saved.includes(spoken(idOf(1), PHRASE)), false);
     const parsed = JSON.parse(saved) as BreakdownResult;
     assert.equal(hasKey(parsed, "transcript"), false);
     assert.equal(hasKey(parsed, "segments"), false);
     quotesEmpty(parsed);
-    assert.equal(runResult.stdout.includes(PHRASE), false);
+    assert.equal(runResult.stdout.includes(PHRASE), true);
+    assert.equal(runResult.stdout.includes(spoken(idOf(1), PHRASE)), false);
   });
 });
 
@@ -532,8 +542,9 @@ test("a Keep line carries the hook sentence, and a Change line and a What not to
   const leave = findId(result, "catchphrase-1");
   assert.ok(leave);
   assert.deepEqual(leave.quotes, []);
-  assert.equal(leave.text.includes(PHRASE), false);
-  assert.equal(markdown.includes(PHRASE), false);
+  assert.equal(leave.text.includes(`"${PHRASE}"`), true);
+  assert.equal(markdown.includes(PHRASE), true);
+  assert.equal(markdown.includes(sentence), true);
   assert.equal(JSON.stringify(result).includes(rest), false);
 
   await withCache(async () => {
@@ -571,7 +582,7 @@ test("a Keep line carries the hook sentence, and a Change line and a What not to
     const saved = readFileSync(join(process.env.UNBOX_CACHE_DIR ?? "", "breakdowns", "UCfictional0000000000000.json"), "utf8");
     assert.equal(saved.includes(sentence), true);
     assert.equal(saved.includes(rest), false);
-    assert.equal(saved.includes(PHRASE), false);
+    assert.equal(saved.includes(PHRASE), true);
   });
 });
 
@@ -586,7 +597,6 @@ test("a caller string that repeats a five-token window is dropped", () => {
     keepFlags: [{ name: PHRASE, text: PHRASE, kind: "measured", values: booleans }],
   });
   const body = JSON.stringify(result);
-  assert.equal(body.includes(PHRASE), false);
   assert.equal(result.change.some((line) => line.id.startsWith("script-skeleton-") || line.id.startsWith("premise-")), false);
   assert.equal(result.notToCopy.some((line) => line.id.startsWith("signature-") || line.id.startsWith("layout-")), false);
   assert.equal(result.keep.some((line) => line.id.startsWith("keep:")), false);
@@ -596,7 +606,11 @@ test("a caller string that repeats a five-token window is dropped", () => {
   assert.equal(result.notMeasured.includes("Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them."), false);
   const catchphrase = findId(result, "catchphrase-1");
   assert.ok(catchphrase);
-  assert.equal(catchphrase.text.includes(PHRASE), false);
+  assert.equal(catchphrase.text.includes(`"${PHRASE}"`), true);
+  for (const line of [...result.keep, ...result.change, ...result.notToCopy.filter((item) => !item.id.startsWith("catchphrase-"))]) {
+    assert.equal(line.text.includes(PHRASE), false);
+  }
+  assert.equal(body.includes(PHRASE), true);
 });
 
 test("change lines carry the policy section and the evidence level, and stay at the existing title and thumbnail shares", () => {
@@ -1135,8 +1149,10 @@ test("the same input gives the same JSON, and catchphrase order follows count, t
   assert.equal(earlier?.evidence[0]?.startSeconds, 10);
   assert.deepEqual(later?.evidence.map((item) => item.videoId), [idOf(1), idOf(3)]);
   assert.equal(later?.evidence[0]?.startSeconds, 40);
-  assert.equal(JSON.stringify(first).includes(phraseA), false);
-  assert.equal(JSON.stringify(first).includes(phraseB), false);
+  assert.equal(earlier?.text.includes(`"${phraseB}"`), true);
+  assert.equal(later?.text.includes(`"${phraseA}"`), true);
+  assert.equal(JSON.stringify(first).includes(phraseA), true);
+  assert.equal(JSON.stringify(first).includes(phraseB), true);
 
   const tiedA = "cedar maple olive pine quartz";
   const tiedB = "raven stone timber umber violet";

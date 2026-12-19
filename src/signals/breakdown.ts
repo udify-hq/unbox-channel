@@ -3,7 +3,8 @@
  * Spec: design/specs/2026-12-08-breakdown-keep-change.md.
  * Snapshot, selection, and the caller's per-video input in. No network, no clock, no model, no cache.
  * A Keep line marked as the hook carries the transcript sentence that contains the hook.
- * A five-token transcript window is never written out.
+ * A catchphrase line prints the 5-word match that identifies the repeated line.
+ * That match is not a line to reuse, and it is not a longer transcript excerpt.
  */
 
 import { BREAKDOWN_LINES, SHORTS_MAX_SECONDS, THUMBNAILS, TITLE_FRAMES, VIDEO_TEARDOWN } from "../config.ts";
@@ -709,7 +710,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
       notToCopy.push(reportedLine(
         `catchphrase-${index + 1}`,
         "not-to-copy",
-        `Said word for word in ${phrase.hits.length} videos. ${COPIES} this line.`,
+        `Repeated in ${phrase.hits.length} videos: "${phrase.key}". ${COPIES} this line.`,
         phrase.hits.length,
         readable,
         "readable videos",
