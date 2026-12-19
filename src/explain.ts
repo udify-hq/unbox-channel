@@ -1,7 +1,7 @@
 import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, CHANNEL_TIER, COMMENT_THEMES, FEW_VIDEO, INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_CHECK, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U, VIDEO_TEARDOWN, VIEWER_INSIGHTS, VIEWS_DROP, VISUAL_STYLE } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "channel-dna", "hook-comparison", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "mine"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "channel-dna", "hook-comparison", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "next-video-blueprint", "mine"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -183,6 +183,14 @@ export const EXPLAIN: Record<SignalId, string> = {
     "When the caller passes no sentence, code writes the direction from the measured idea. A caller sentence stays judgment. The function does not call a model. A sentence that fails the check is left off. The evidence stays. The command passes no sentence. User-facing headings hide the idea id. Each idea prints at most 3 supporting bullets.",
     "A usual-level figure carries Unbox estimate · not YouTube data. A video count does not. No new threshold is added.",
     "When a recurring viewer question exists, the first idea is a direction to answer that question. It does not copy a title and it does not predict views. The list still has at most 3 ideas.",
+  ].join("\n"),
+  "next-video-blueprint": [
+    "Next Video Blueprint. Each next-video idea gets 3 draft titles, a 30-second opening direction when the opening comparison measured a mark, a target length when the length range was measured, and four production prompts. Correlation, not cause. A draft is not a prediction of views.",
+    "A draft title fills the strongest repeated title frame when one was measured. Otherwise it uses a listed title trait. A draft that matches a public title on the channel is rewritten. The note names the pattern or the trait and its count.",
+    "The opening direction names a mark that is more common in the top openings than the bottom openings, with seen in N of M. It does not quote a transcript. When that comparison was not measured, the direction is left out.",
+    "The target length is the 25th to 75th percentile of known long-form lengths, printed as a clock. When that range was not measured, the length is left out.",
+    "Thumbnail prompts include median brightness, median contrast, the large-text count, and the most common hue only when thumbnails were measured. Visual prompts include breakdown visual lines and a median picture-change pace only when those were measured. Viewer questions and requests are included only when Viewer insights measured them.",
+    "The function does not call a model and it does not add a threshold. Channel-wide strategy stays out of this signal.",
   ].join("\n"),
   mine: [
     "Your channel next to the reference. Correlation, not cause. The breakdown command compares one snapshot the caller already has with the one reference that breakdown already prints.",

@@ -141,7 +141,7 @@ test("empty result shows the section, and a report with no ideas argument still 
   const shown = render(emptyIdeas, breakdown([], []));
   const { en } = blocks(shown);
   const section = ideasBlock(en);
-  assert.match(section, /<h2>Next video ideas<\/h2>/);
+  assert.match(section, /<h2>Next Video Blueprint<\/h2>/);
   assert.match(section, /Ideas come from what this channel already does\. They are directions, not titles\./);
   assert.match(section, /No idea with enough evidence/);
   assert.match(section, /More channels, or the same breakdown with --more 10, would add evidence\./);
@@ -149,8 +149,8 @@ test("empty result shows the section, and a report with no ideas argument still 
 
   const plain = render();
   const quiet = blocks(plain);
-  assert.match(quiet.en, /<h2>Next video ideas<\/h2>/);
-  assert.match(quiet.vi, /<h2>Ý tưởng video tiếp theo<\/h2>/);
+  assert.match(quiet.en, /<h2>Next Video Blueprint<\/h2>/);
+  assert.match(quiet.vi, /<h2>Bản thiết kế video tiếp theo<\/h2>/);
   assert.match(quiet.en, /Next video ideas appear after a channel breakdown\./);
   assert.match(footer(quiet.en), /next video ideas/);
   assert.match(footer(quiet.vi), /ý tưởng video tiếp theo/);
@@ -235,11 +235,11 @@ test("hostile titles are escaped, the file stays the same, and the card does not
 test("the ideas column sits before the one-channel note and Evidence", () => {
   const { en, vi } = blocks(render(topicIdeas));
   const enNote = en.indexOf("These are this channel's patterns");
-  const enHeading = en.indexOf("<h2>Next video ideas</h2>");
+  const enHeading = en.indexOf("<h2>Next Video Blueprint</h2>");
   const enEvidence = en.indexOf("<h2>Evidence</h2>");
   assert.ok(enHeading >= 0 && enNote > enHeading && enEvidence > enNote);
   const viNote = vi.indexOf("Đây là mẫu của riêng kênh này");
-  const viHeading = vi.indexOf("<h2>Ý tưởng video tiếp theo</h2>");
+  const viHeading = vi.indexOf("<h2>Bản thiết kế video tiếp theo</h2>");
   const viEvidence = vi.indexOf("<h2>Bằng chứng</h2>");
   assert.ok(viHeading >= 0 && viNote > viHeading && viEvidence > viNote);
   const section = ideasBlock(vi);
@@ -262,7 +262,7 @@ test("saved report JSON does not gain a nextVideoIdeas field", () => {
     const json = JSON.parse(readFileSync(saved.json, "utf8")) as Record<string, unknown>;
     assert.equal(Object.hasOwn(json, "nextVideoIdeas"), false);
     assert.equal(Object.hasOwn(built, "nextVideoIdeas"), false);
-    assert.match(readFileSync(saved.html, "utf8"), /<h2>Next video ideas<\/h2>/);
+    assert.match(readFileSync(saved.html, "utf8"), /<h2>Next Video Blueprint<\/h2>/);
   } finally {
     if (previous === undefined) delete process.env.UNBOX_CACHE_DIR;
     else process.env.UNBOX_CACHE_DIR = previous;
@@ -316,7 +316,7 @@ test("the breakdown command writes the section, and confirm writes no HTML and r
     assert.ok(runResult.reportPath);
     const html = readFileSync(runResult.reportPath, "utf8");
     const { en } = blocks(html);
-    assert.match(ideasBlock(en), /<h2>Next video ideas<\/h2>/);
+    assert.match(ideasBlock(en), /<h2>Next Video Blueprint<\/h2>/);
     assert.equal(footer(en).includes("next video ideas"), false);
     const reportJson = JSON.parse(readFileSync(runResult.reportPath.replace(/\.html$/, ".json"), "utf8")) as Record<string, unknown>;
     assert.equal(Object.hasOwn(reportJson, "nextVideoIdeas"), false);

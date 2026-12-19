@@ -17,6 +17,7 @@ import { selectQuotes, type SelectedQuote } from "./quotes.ts";
 import type { BreakdownSelection, BreakdownVideo } from "./breakdown-selection.ts";
 import type { HookComparison } from "./hook-comparison.ts";
 import type { NextVideoIdeas } from "./next-video-ideas.ts";
+import type { NextVideoBlueprint } from "./next-video-blueprint.ts";
 import { thumbnailPart } from "./thumbnails.ts";
 import { splitMainPart } from "./title-text.ts";
 import { titleAddressesViewer, titleForms, titleTraitLabel, titleTraits, type TitleFormsResult } from "./title-forms.ts";
@@ -148,6 +149,8 @@ export interface BreakdownResult {
   nextVideoIdeas?: NextVideoIdeas;
   /** Top vs bottom opening hooks. Filled by the breakdown command. The rest of each transcript is not stored. */
   hookComparison?: HookComparison;
+  /** Per-idea draft titles and production prompts. Filled by the breakdown command. */
+  nextVideoBlueprint?: NextVideoBlueprint;
 }
 
 interface ReadRow {
