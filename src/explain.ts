@@ -82,7 +82,7 @@ export const EXPLAIN: Record<SignalId, string> = {
   ].join("\n"),
   "hook-comparison": [
     "Top vs bottom opening hooks. Correlation, not cause. A video is in the pool when it is long-form, it has a public view count, and its transcript is usable.",
-    `The opening is the first ${VIDEO_TEARDOWN.hookSeconds} seconds. A segment counts when its start is a finite number strictly below ${VIDEO_TEARDOWN.hookSeconds}. With no such segment and a known duration, the opening is estimated from word count. With no timestamps and no duration, that video is left out.`,
+    `The opening is the first ${VIDEO_TEARDOWN.hookSeconds} seconds. A segment counts when its start is a finite number strictly below ${VIDEO_TEARDOWN.hookSeconds}. With no such segment and a known duration, the opening is estimated from word count, and the printed line says so. With no timestamps and no duration, that video is left out.`,
     "When the usual level was measured and at least two pool videos have a ratio, videos are ranked by that ratio, then views, then video id. Otherwise they are ranked by views, then video id.",
     "Six or more readable openings compare the top 3 with the bottom 3. Two to five compare floor(n / 2) on each side, with no video in both groups. Fewer than two omit the section.",
     "The printed opening is the first 2 or 3 sentences of that window. Caption marks and clock stamps are removed. A sentence longer than 40 words keeps its first 40 words. The quote is evidence, not a line to reuse, and the rest of the transcript is not stored.",

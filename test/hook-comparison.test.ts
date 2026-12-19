@@ -155,6 +155,11 @@ test("Markdown, HTML, the chat summary, and the extension show the comparison in
   assert.match(vietnamese, /Mở đầu video/);
   assert.match(vietnamese, /Top 3 so với 3 video thấp nhất/);
   assert.doesNotMatch(english, BANNED);
+  if (teardown.channelDna.breakout?.ratio !== undefined && teardown.hookComparison?.estimate) {
+    const hooks = english.slice(english.indexOf('class="hooks"'), english.indexOf("Evidence"));
+    assert.doesNotMatch(hooks, /Our estimate, not YouTube(?:'|&#39;)s numbers\./);
+    assert.doesNotMatch(english, /<p class="est">Our estimate, not YouTube's numbers\.<\/p>/);
+  }
 
   const extension = renderHtml(report, { markdown, surface: "extension" });
   assert.match(extension, /<details class="hooks" open>/);
@@ -203,6 +208,26 @@ test("a long opening sentence is shortened, and the structured marks stay on the
   assert.match(quote, /The repair starts with the part that failed first/);
   assert.ok(comparison!.top[0]!.marks.includes("question"));
   assert.equal(JSON.stringify(teardown).includes(TAIL), false);
+});
+
+test("an opening estimated from word count is labelled on the report", () => {
+  const snapshot = channel(6, (j) => 1_000 + j * 500, (j) => opening(j >= 3 ? "question" : "greeting"));
+  for (const video of snapshot.videos) {
+    delete video.transcriptSegments;
+    video.transcript = opening("plain").map((segment) => segment.text).join(" ");
+  }
+  const teardown = teardownChannel(snapshot, { now: NOW });
+  const comparison = teardown.hookComparison;
+  assert.equal(comparison?.measured, true);
+  assert.ok(comparison?.top.every((video) => video.estimatedFromWordCount === true));
+  assert.ok(comparison?.top.every((video) => video.startSeconds === undefined));
+  const markdown = renderMarkdown(teardown);
+  assert.match(markdown, /Estimated from word count\./);
+  const html = renderHtml(buildReport(teardown), { markdown });
+  const english = html.split('<div class="vi"')[0] ?? "";
+  const vietnamese = html.split('<div class="vi"')[1] ?? "";
+  assert.match(english, /Estimated from word count\./);
+  assert.match(vietnamese, /Ước tính từ số từ\./);
 });
 
 test("breakdown JSON stores the opening comparison and not the rest of the transcript", async () => {

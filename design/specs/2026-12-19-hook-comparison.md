@@ -11,7 +11,7 @@ The issue names this a `v0.6.0` upgrade. The chat that started the work asked fo
 
 The comparison uses readable transcripts already on the snapshot, or transcripts the breakdown walk just read and attached in memory. It adds no network read and no model call. A transcript stays in the local cache. The report stores only the opening sentences it prints, not the rest of the transcript.
 
-A video is in the pool when it is long-form, it has a public view count, and its transcript is usable (the existing 20-word check). The opening is the first 30 seconds, the same window the video teardown uses: a segment counts when its start is a finite number strictly below 30, and the whole segment counts. With no such segment, and with a known duration, the opening is the words whose index share is below 30 divided by the duration, labelled estimated from word count. With no timestamps and no duration, that video is left out of the pool.
+A video is in the pool when it is long-form, it has a public view count, and its transcript is usable (the existing 20-word check). The opening is the first 30 seconds, the same window the video teardown uses: a segment counts when its start is a finite number strictly below 30, and the whole segment counts. With no such segment, and with a known duration, the opening is the words whose index share is below 30 divided by the duration. That video's line says `Estimated from word count.` / `Ước tính từ số từ.` With no timestamps and no duration, that video is left out of the pool.
 
 Videos are ranked highest first. When the usual level was measured and at least two pool videos have a ratio, the rank is that ratio, then views, then video id. Otherwise the rank is views, then video id.
 

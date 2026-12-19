@@ -814,7 +814,8 @@ function hookVideo(video: HookVideo, lang: "en" | "vi"): string {
   const views = video.views.toLocaleString("en-US");
   const ratio = video.ratio !== undefined ? `, ${ratioShown(video.ratio).toFixed(1)}× ${lang === "vi" ? "mức thường ngày" : "the usual level"}` : "";
   const viewsText = lang === "vi" ? `${views} lượt xem` : `${views} views`;
-  return `<article class="hook-video"><h4>${esc(video.title)}</h4><p class="small">${esc(viewsText)}${esc(ratio)}</p><blockquote>${esc(video.quote)}</blockquote></article>`;
+  const estimated = video.estimatedFromWordCount ? `<p class="small">${lang === "vi" ? "Ước tính từ số từ." : "Estimated from word count."}</p>` : "";
+  return `<article class="hook-video"><h4>${esc(video.title)}</h4><p class="small">${esc(viewsText)}${esc(ratio)}</p><blockquote>${esc(video.quote)}</blockquote>${estimated}</article>`;
 }
 
 function hookBlock(comparison: HookComparison | undefined, lang: "en" | "vi", dnaLabelsRatio: boolean): string {

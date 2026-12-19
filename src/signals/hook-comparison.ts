@@ -214,7 +214,8 @@ function videoLine(video: HookVideo, lang: "en" | "vi"): string {
   const views = video.views.toLocaleString("en-US");
   const ratio = video.ratio !== undefined ? (lang === "vi" ? `, ${ratioText(video.ratio)} mức thường ngày` : `, ${ratioText(video.ratio)} the usual level`) : "";
   const viewsText = lang === "vi" ? `${views} lượt xem` : `${views} views`;
-  return `${video.title} (${viewsText}${ratio}): ${video.quote}`;
+  const estimated = video.estimatedFromWordCount ? (lang === "vi" ? " Ước tính từ số từ." : " Estimated from word count.") : "";
+  return `${video.title} (${viewsText}${ratio}): ${video.quote}${estimated}`;
 }
 
 /** Markdown lines for a measured comparison. Empty when the section is omitted. */
