@@ -104,9 +104,8 @@ function ratioText(ratio: number): string {
 const ESTIMATE_EN = "Our estimate, not YouTube's numbers.";
 const ESTIMATE_VI = "Ước tính của Unbox, không phải số của YouTube.";
 
-/** One line per present slot. HTML passes `estimate: false` so the sheet still prints the English label once. */
-export function channelDnaLines(dna: ChannelDna, lang: "en" | "vi", opts: { estimate?: boolean } = {}): string[] {
-  const estimate = opts.estimate !== false;
+/** One line per present slot. */
+export function channelDnaLines(dna: ChannelDna, lang: "en" | "vi"): string[] {
   const lines: string[] = [];
   if (dna.titlePattern) {
     lines.push(
@@ -126,8 +125,8 @@ export function channelDnaLines(dna: ChannelDna, lang: "en" | "vi", opts: { esti
     if (dna.breakout.ratio !== undefined) {
       lines.push(
         lang === "vi"
-          ? `Video nổi bật: ${dna.breakout.title}, ${ratioText(dna.breakout.ratio)} mức thường ngày.${estimate ? ` ${ESTIMATE_VI}` : ""}`
-          : `Breakout video: ${dna.breakout.title}, ${ratioText(dna.breakout.ratio)} the usual level.${estimate ? ` ${ESTIMATE_EN}` : ""}`,
+          ? `Video nổi bật: ${dna.breakout.title}, ${ratioText(dna.breakout.ratio)} mức thường ngày. ${ESTIMATE_VI}`
+          : `Breakout video: ${dna.breakout.title}, ${ratioText(dna.breakout.ratio)} the usual level. ${ESTIMATE_EN}`,
       );
     } else {
       const views = dna.breakout.views !== undefined ? (lang === "vi" ? `, ${count(dna.breakout.views)} lượt xem` : `, ${count(dna.breakout.views)} views`) : "";

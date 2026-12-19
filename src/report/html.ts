@@ -717,7 +717,8 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const cols = vi ? COL_VI : { keep: { title: "What drives views", sub: "" }, change: { title: "Channel playbook", sub: "" }, next: { title: "Next video ideas", sub: "" } };
   const summary = vi ? "Số liệu" : "Data";
   const brand = opts.orgLinks === false ? "Unbox" : link("https://github.com/udify-hq/unbox-channel", "Unbox");
-  const showEstimate = h.estimate || r.figures.some((f) => !("notMeasured" in f) && f.estimate) || (r.fewVideo ?? []).some((row) => row.en.includes("the median views of"));
+  const dnaLabelsRatio = !vi && r.teardown.channelDna?.breakout?.ratio !== undefined;
+  const showEstimate = !dnaLabelsRatio && (h.estimate || r.figures.some((f) => !("notMeasured" in f) && f.estimate) || (r.fewVideo ?? []).some((row) => row.en.includes("the median views of")));
   const badge = r.teardown.confidence ? `<p class="confidence">${esc(vi ? r.teardown.confidence.vi : r.teardown.confidence.en)}</p>` : "";
   const html = `${dnaCard(r, lang)}<p class="meta">${meta}</p>
 ${badge}
@@ -807,7 +808,7 @@ document.addEventListener("click",function(event){
 })();`;
 
 function dnaCard(r: Report, lang: "en" | "vi"): string {
-  const lines = channelDnaLines(r.teardown.channelDna ?? {}, lang, { estimate: lang === "vi" });
+  const lines = channelDnaLines(r.teardown.channelDna ?? {}, lang);
   if (lines.length === 0) return "";
   const vi = lang === "vi";
   const summary = shareSummary(r.teardown.channelDna ?? {}, lang);

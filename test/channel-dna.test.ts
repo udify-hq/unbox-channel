@@ -186,9 +186,11 @@ test("a breakout ratio uses the report estimate label, and the HTML sheet still 
   const html = renderHtml(report, { markdown });
   const sheet = html.split('<div class="vi"')[0] ?? "";
   const card = sheet.slice(sheet.indexOf('class="dna"'), sheet.indexOf("<h1>"));
+  const visible = card.slice(card.indexOf("<ul>"), card.indexOf("</ul>"));
   assert.doesNotMatch(card, /Unbox estimate · not YouTube data/);
-  assert.match(sheet, /Our estimate, not YouTube's numbers\./);
-  assert.equal((sheet.match(/Our estimate, not YouTube's numbers\./g) ?? []).length, 1);
+  assert.match(visible, /the usual level\. Our estimate, not YouTube(?:'|&#39;)s numbers\./);
+  assert.doesNotMatch(sheet, /<p class="est">Our estimate, not YouTube's numbers\.<\/p>/);
+  assert.equal((visible.match(/Our estimate, not YouTube(?:'|&#39;)s numbers\./g) ?? []).length, 1);
   assert.match(shareSummary(dna, "en"), /Our estimate, not YouTube's numbers\./);
 
   const chat = renderChatSummary({
