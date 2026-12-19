@@ -67,9 +67,10 @@ test("overlapping repeated phrases collapse, and the list is capped with a note"
   assert.deepEqual(lines.map((line) => line.id), Array.from({ length: CATCHPHRASE_SHOWN }, (_, index) => `catchphrase-${index + 1}`));
   assert.equal(result.catchphrasesLeftOut, 5);
   assert.match(section, /and 5 more repeated phrases\./);
-  assert.equal((section.match(/Said word for word/g) ?? []).length, CATCHPHRASE_SHOWN);
-  assert.equal(section.includes("span00"), false);
-  assert.equal(JSON.stringify(result).includes("span00"), false);
+  assert.equal((section.match(/Repeated in \d+ videos:/g) ?? []).length, CATCHPHRASE_SHOWN);
+  assert.equal(section.includes(long), false);
+  assert.equal(JSON.stringify(result).includes(long), false);
+  for (const line of lines) assert.match(line.text, /Repeated in 2 videos: "[^"]+"/);
   assert.equal(catchphraseMoreNote(5), "and 5 more repeated phrases.");
   assert.equal(catchphraseMoreNote(1), "and 1 more repeated phrase.");
   assert.equal(catchphraseMoreNoteVi(5), "và 5 cụm lặp khác.");
@@ -95,8 +96,10 @@ test("a quiet channel with no catchphrase, and a channel with two distinct lines
   assert.equal(fewLines.length, 2);
   assert.equal(few.catchphrasesLeftOut, undefined);
   assert.equal(fewMarkdown.includes("more repeated phrase"), false);
-  assert.equal(JSON.stringify(few).includes(phraseA), false);
-  assert.equal(JSON.stringify(few).includes(phraseB), false);
+  assert.equal(fewMarkdown.includes(`"${phraseA}"`), true);
+  assert.equal(fewMarkdown.includes(`"${phraseB}"`), true);
+  assert.equal(JSON.stringify(few).includes(phraseA), true);
+  assert.equal(JSON.stringify(few).includes(phraseB), true);
 });
 
 const htmlBlocks = (html: string) => {
@@ -138,9 +141,11 @@ test("HTML in English and Vietnamese, and the chat summary, print the left-out c
   assert.equal(vi.includes("and 5 more repeated phrases."), false);
   assert.match(chat, /and 10 more repeated phrases\./);
   assert.equal(chat.includes("and 5 more repeated phrases."), false);
-  assert.equal(en.includes("span00"), false);
-  assert.equal(vi.includes("span00"), false);
-  assert.equal(chat.includes("span00"), false);
+  const long = Array.from({ length: 60 }, (_, index) => `span${String(index).padStart(2, "0")}`).join(" ");
+  assert.equal(en.includes(long), false);
+  assert.equal(vi.includes(long), false);
+  assert.equal(chat.includes(long), false);
+  assert.match(chat, /Repeated in 2 videos:/);
 });
 
 test("HTML and chat stay quiet when no catchphrase was left out", () => {
@@ -168,7 +173,7 @@ test("HTML and chat stay quiet when no catchphrase was left out", () => {
 const catchphraseLine = (n: number): BreakdownLine => ({
   id: `catchphrase-${n}`,
   part: "not-to-copy",
-  text: `Said word for word in 2 videos. If your channel copies this, it will look like this line.`,
+  text: `Repeated in 2 videos: "amber lantern waits by noon". If your channel copies this, it will look like this line.`,
   seen: 2,
   of: 6,
   ofWhat: "readable videos",
@@ -218,7 +223,7 @@ test("chat counts catchphrases hidden by its 3-line limit together with the cap"
   const leave = crowded.split("## What not to copy")[1]?.split("##")[0] ?? "";
   assert.match(leave, /and 10 more repeated phrases\./);
   assert.equal(leave.includes("and 5 more repeated phrases."), false);
-  assert.equal((leave.match(/Said word for word/g) ?? []).length, 3);
+  assert.equal((leave.match(/Repeated in 2 videos:/g) ?? []).length, 3);
 
   const few = renderChatSummary({
     report,

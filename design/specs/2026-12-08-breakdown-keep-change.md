@@ -5,6 +5,8 @@
 > **Note, 2026-12-16 (#152).** The maintainer dropped every numeric limit on a quote or an excerpt: the transcript limits (25 words, 5 per video, 10% of the transcript, consecutive sections), the R10 limit of 10 consecutive words, the limit of 2 excerpts, and the limit of 10 consecutive words on a description excerpt. A quote is one whole sentence. For a transcript, that is the sentence containing the hook or the section's opening line. For a comment or a description, that is the sentence that carries the theme. There is no model and no number. A transcript quote is never a full script, carries its timestamp and video, and is never offered as a line to reuse. Only a Keep line carries a transcript quote. A comment shows no author name. An @handle or a URL to a user's channel inside the comment is shown as "@…". A theme name is still 1 to 10 words. The text below is the record of the earlier decision and is not rewritten. See [design/specs/2026-12-16-evidence-quotes.md](2026-12-16-evidence-quotes.md).
 
 
+> **Note, 2026-12-19 (#201).** The maintainer approved printing the 5-word match on each catchphrase line, so a creator can tell which repeated line it is. The match is not a line to reuse, and no longer transcript excerpt is printed. The withholding rules below are the record of the earlier decision and are not rewritten except where this note and the amended bullets say otherwise.
+
 - Issue: #11
 - PRD: [R3](../../docs/PRD.md) (keep, change to stand apart, what not to copy); [R2](../../docs/PRD.md) item 3 (read the selected transcripts and return the breakdown); principles 1, 2, 3, 4, 5, 6, 7, 8 and 9; section 8 (measured or judgment, transcript sources, the 7-day cache); section 9 (transcripts for 6 of the 10; a keep pattern seen in at least half of the readable videos); section 11 (spaced requests, stop at the first refusal); section 14 items 9, 10 and 21; [docs/policy-map.md](../../docs/policy-map.md). The quote cap is principle 8 and issue #28. This spec does not set it.
 - Already on main, and not redefined here: the selection and the `breakdown` command (`src/signals/breakdown-selection.ts`, `src/breakdown-run.ts`, `src/cli.ts`). The command prints the list and the transcript sources. It does not read transcripts. `--confirm` is accepted and does not pause, because nothing is read. Title frames and the title trait `you` (`design/specs/2026-12-07-title-forms.md`, `TITLE_FRAMES.changeLineMinShare` at 30%). Thumbnail families (`design/specs/2026-12-07-thumbnail-patterns.md`, `THUMBNAILS.familyChangeShare` at 50%, `THUMBNAILS.minMeasured` at 10). The transcript reader (`src/ingest/transcripts.ts`): source order, segment timestamps, the 7-day cache, the usable check of at least 20 words, `paced` requests, stop on `Refused`. `attachFetchedTranscripts` samples videos across the channel with `pickSpread`. The breakdown does not use that sample.
@@ -151,7 +153,7 @@ Catchphrases, under the recommendations in decisions 5 and 6:
 - A window counts once per video. It is a line when it occurs in at least two readable videos.
 - Overlapping windows from the same repeated passage, sharing at least two videos, collapse to one line. What not to copy shows at most 8 of those lines, and says how many more repeated phrases were found.
 - Evidence is those video ids, their public titles, and the `startSeconds` of the segment that holds the first token, when that time is a number. A null time is omitted, not guessed. A window that spans two segments starts at the first token's segment.
-- The five tokens are not written into the line, the id, the markdown, or the JSON. Identification until #28 is the video and the timestamp. See Quotes.
+- Amended 2026-12-19: the five tokens are printed on the catchphrase line, in quotes, to identify the repeated line. The id still does not contain the words. The line is not a quote and not a line to reuse. No longer transcript excerpt is written into the line, the markdown, or the JSON. See Quotes.
 
 Lines are ordered by N descending, then by the earliest numeric `startSeconds` (a missing time sorts last), then by the first evidence video id ascending (`localeCompare`). The id is `catchphrase-1`, `catchphrase-2`, in that order. The id does not contain the words.
 
@@ -192,13 +194,13 @@ No line carries "Unbox estimate · not YouTube data". These are counts of titles
 
 #11 does not quote a transcript. #28 is the shared function that picks a hook line or a section opener and checks the cap. It is later in the handover, and its spec is not written. Principle 8 says the cap is proposed and is set in the R4 spec. This spec does not invent a cap, a word limit, or a sentence cutter.
 
-The PRD says a repeated line is shown within that cap, and that the 5-word match is shown to identify the line. Until #28 exists, this breakdown identifies a catchphrase by video id, public title, and timestamp only. The words are withheld. Approving this spec approves that withholding. #28 may attach words later. #11's test is that no words are attached.
+The PRD says a repeated line is shown within that cap, and that the 5-word match is shown to identify the line. Amended 2026-12-19: the catchphrase line prints that 5-word match. A catchphrase line still carries no quote. The match is not a line to reuse, and it is not a longer transcript excerpt.
 
-Every line has `quotes` present and empty. The markdown, the JSON, and any file this command writes contain no five-token transcript window from the input, under the same token rule as catchphrases. A public title may appear, to identify a video. The fixture's transcript windows are not substrings of those titles, so a leaked window is unambiguous. A masked title frame may appear. It is not a transcript.
+Every line has `quotes` present and empty, except a Keep line that carries the hook sentence. Amended 2026-12-19: a catchphrase line's text contains the 5-word match. The markdown, the JSON, and any file this command writes contain no longer transcript excerpt. A public title may appear, to identify a video. A masked title frame may appear. It is not a transcript.
 
 Any caller-supplied string that contains such a window is dropped, and the line that would have printed it is not shown. This is one rule for every caller-supplied string: `beatOrder`, `premise`, `signature`, `layout`, a keep flag's `text`, and a keep flag's name. `readsOut` is a boolean and has no string to drop. The function does not build any of these strings from transcript text. A video whose `beatOrder` or `premise` was dropped does not count toward that label.
 
-The issue's done-when test, "quotes stay within the cap of #28", is #28's test. #11 does not replace it with a private cap. #11's test is the empty `quotes` array and the absent window.
+The issue's done-when test, "quotes stay within the cap of #28", is #28's test. #11 does not replace it with a private cap. Amended 2026-12-19: a catchphrase line has an empty `quotes` array and prints the 5-word match. A longer transcript excerpt stays absent.
 
 ## Saved JSON
 
@@ -206,7 +208,7 @@ A breakdown is saved on the user's machine so R5 can reuse it (R3). Analysis res
 
 The selection list stays the command's first output, as it is on main. After the read, Markdown on stdout continues with the three parts, in this order: Keep, Change to stand apart, What not to copy. `--json` prints the breakdown JSON instead of that Markdown. The selection list is still emitted before any transcript read: on stdout when the output is Markdown, on stderr when the output is `--json`. The JSON file is written on a run that finished the read or stopped at a refusal. It is not written when `--confirm` stops before the read (decision 1's recommendation).
 
-The file is not committed. A test writes it under a temporary cache directory and asserts the transcript windows are absent.
+The file is not committed. A test writes it under a temporary cache directory and asserts that a catchphrase line stores the 5-word match and that a longer transcript excerpt is absent.
 
 ## Output
 
@@ -248,7 +250,7 @@ Line = {
 }
 ```
 
-`recurrence` and `provisional` are present on a keep line and absent on the others, under decision 8's recommendation. `policy` is present on change and what-not-to-copy lines and absent on keep lines. `quotes` is empty on every line. No field holds transcript text.
+`recurrence` and `provisional` are present on a keep line and absent on the others, under decision 8's recommendation. `policy` is present on change and what-not-to-copy lines and absent on keep lines. `quotes` is empty on every line except a Keep line that carries the hook sentence. Amended 2026-12-19: a catchphrase line's text holds the 5-word match. No field holds a longer transcript excerpt.
 
 ## Illustration
 
@@ -258,7 +260,7 @@ The caller supplies a keep flag named `questionEarly`, with `text` `Main questio
 
 Seven of the ten titles contain `you`. Keep line: `Titles address the viewer ("you"), seen in 7 of 10 videos · recurrence medium (provisional)`. If five of those seven sit in the most-viewed group and two in the newest group, the line adds `and in 5 of 5 most viewed in the last 12 months vs 2 of 5 newest`.
 
-Videos `fict0000001` and `fict0000002` share the five tokens `blue kettle whistles at noon`, starting at 12 seconds and 40 seconds. What-not-to-copy line id `catchphrase-1`: `Repeated line, seen in 2 of 10 videos. If your channel copies this, it will look like this line.` Evidence is the two ids, the two titles, and the two start seconds. The JSON does not contain `blue kettle whistles at noon`.
+Videos `fict0000001` and `fict0000002` share the five tokens `blue kettle whistles at noon`, starting at 12 seconds and 40 seconds. What-not-to-copy line id `catchphrase-1`: `Repeated in 2 videos: "blue kettle whistles at noon". If your channel copies this, it will look like this line.` Evidence is the two ids, the two titles, and the two start seconds. The JSON contains that 5-word match and no longer transcript excerpt.
 
 A title frame the existing signal already reports at 14 of 27 titles is a change line. A largest thumbnail family at 11 of 18 measured thumbnails is a change line. A family at 8 of 18 is not. A frame at 7 of 27 is not.
 

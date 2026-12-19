@@ -536,6 +536,7 @@ function ideasText(input: NextVideoIdeasRender, lang: "en" | "vi", surface: Surf
       .replace(/No signature element found\./g, "Không thấy yếu tố nhận dạng.")
       .replace(/and 1 more repeated phrase\./g, "và 1 cụm lặp khác.")
       .replace(/and (\d+) more repeated phrases\./g, "và $1 cụm lặp khác.")
+      .replace(/Repeated in (\d+) videos: "([^"]+)"\. If your channel copies this, it will look like this line\./g, 'Lặp lại trong $1 video: "$2". Nếu kênh của bạn chép dòng này, nó sẽ trông giống dòng này.')
       .replace(/\bNot measured\b/g, "Chưa đo được")
       .replace(/\bprovisional\b/g, "")
       .replace(/\bTitles\b/g, "Tiêu đề")

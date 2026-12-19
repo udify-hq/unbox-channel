@@ -1,6 +1,8 @@
 # Plain-language copy and a full Vietnamese report
 
 Status: approved with the UX plan on 2026-12-17 (plan commit `f907e1f`).
+
+> **Note, 2026-12-19 (#201).** The maintainer approved printing the 5-word match on each catchphrase line. The count-only row below is the record of the 2026-12-17 wording and is no longer the printed line.
 Issue: #169. Plan: `design/ux/PLAN.md` sections 2.3, 2.4, P0 item 4, P1 items 6–9, and the copy glossary.
 Headline sentences (glossary rows 1–2, P1 item 5) stay in `src/report/headline.ts` for #170. This change does not edit that file, `extension/*`, or `src/config.ts`.
 
