@@ -277,13 +277,45 @@ function topVsRestSection(t: ChannelTeardown): string[] {
   return ["## Top videos vs the rest", "", `Top videos: ${outperformerLabel()}. Correlation, not cause. Unbox estimate · not YouTube data.`, "", ...topVsRestLines(t.topVsRest, (id) => titles.get(id) ?? id)];
 }
 
+/** Plain sentence for where the snapshot was read. The JSON source field stays as stored. */
+export function sourceReadLine(source: string): string {
+  switch (source) {
+    case "public-pages":
+      return "Read from public YouTube pages.";
+    case "file":
+      return "Read from a saved file.";
+    case "youtube-data-api":
+      return "Read from the YouTube Data API.";
+    case "rss":
+      return "Read from the public upload feed.";
+    default:
+      return "Read from the saved snapshot.";
+  }
+}
+
+/** Vietnamese form of sourceReadLine. */
+export function sourceReadLineVi(source: string): string {
+  switch (source) {
+    case "public-pages":
+      return "Đọc từ trang YouTube công khai.";
+    case "file":
+      return "Đọc từ tệp đã lưu.";
+    case "youtube-data-api":
+      return "Đọc từ YouTube Data API.";
+    case "rss":
+      return "Đọc từ nguồn tải lên công khai.";
+    default:
+      return "Đọc từ bản lưu đã có.";
+  }
+}
+
 export function renderMarkdown(t: ChannelTeardown): string {
   const out = [
     `# Channel teardown: ${t.channel.title}`,
     "",
     fewVideoMode(t) && t.excluded.shorts > 0
-      ? `Source: ${t.source}. ${longFormCountLine(t.videos, t.excluded.shorts, true)}.`
-      : `Source: ${t.source}. ${t.videos === 1 ? "Long-form video counted" : "Long-form videos counted"}: ${t.videos} (left out: ${shorts(t.excluded.shorts)}).`,
+      ? `${sourceReadLine(t.source)} ${longFormCountLine(t.videos, t.excluded.shorts, true)}.`
+      : `${sourceReadLine(t.source)} ${t.videos === 1 ? "Long-form video counted" : "Long-form videos counted"}: ${t.videos} (left out: ${shorts(t.excluded.shorts)}).`,
     `Median length: ${t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "Not measured"}.`,
     "",
     "## Most viewed",

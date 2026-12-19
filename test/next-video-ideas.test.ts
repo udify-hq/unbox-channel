@@ -172,8 +172,8 @@ function breakdown(over: Partial<BreakdownResult> = {}): BreakdownResult {
     notToCopy: [],
     notMeasured: [
       "Not measured: a trend shared by many channels. This breakdown is one channel.",
-      "Not measured: channel name and handle. This command does not take --mine.",
-      "Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them.",
+      "Channel name and handle are not compared in this read.",
+      "Characters, mascots, art style, logo and palette were not labelled.",
     ],
     longFormTitles: TAPES,
     ...over,

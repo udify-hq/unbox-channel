@@ -13,7 +13,7 @@ Long-form videos are put into **groups** by shared keywords in their titles, wit
 
 For each long-form video:
 
-1. **Title keywords:** words of the title, lowercased, minus `STOPWORDS`, minus numbers, minus words of 2 letters or fewer; a plural "-s" / "-es" is stripped when the stripped form also occurs in the channel's titles ("radios" → "radio"). No other stemming.
+1. **Title keywords:** words of the title, lowercased, minus `STOPWORDS`, minus numbers, minus words of 2 letters or fewer; a plural "-s" / "-es" is stripped when the stripped form also occurs in the channel's titles ("radios" → "radio"). No other stemming. Amended 2026-12-19 (#203): a trailing contraction is removed before the stopword check, so `here's`, `that's` and `don't` are not keywords. Catchphrase matching still uses the original word.
 2. **Description keywords:** words of the description's first 300 characters, cleaned the same way, kept only when the word is also a title keyword of at least one video of the channel and appears in fewer than 30% of the channel's descriptions. This lets "radio" in a description confirm a radio video whose title says "receiver", and keeps boilerplate ("subscribe", "patreon", the channel's name) out.
 
 A video's keyword set is the union. A video with no keyword is counted as "no keyword".

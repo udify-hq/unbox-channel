@@ -9,6 +9,16 @@ import { median } from "../stats.ts";
  */
 
 export const NO_STORYBOARD = "Not measured: visual style. This video has no storyboard.";
+
+/** One plain sentence when preview images are missing. No video id. */
+export function previewMissingLine(missing: number, of: number): string {
+  return `Preview images were not available for ${missing} of ${of} videos.`;
+}
+
+/** Vietnamese form of previewMissingLine. */
+export function previewMissingLineVi(missing: number, of: number): string {
+  return `Không có ảnh xem trước cho ${missing} trên ${of} video.`;
+}
 export const SPACING = `Not measured: visual style. The preview frames are more than ${VISUAL_STYLE.maxIntervalSeconds} seconds apart.`;
 export const STOPPED = "Not measured: visual style. YouTube stopped answering.";
 export const NO_LABELS_FOOTAGE = "Not measured: footage type. No frames were labelled.";
@@ -702,10 +712,16 @@ export function buildVisualLines(input: { videos: readonly VisualLineVideo[] }):
   const measured = videos.filter((video) => video.style?.measured === true);
   if (measured.length < VISUAL_STYLE.minMeasured) {
     const notMeasured = [`Not measured: visual style. Storyboards for ${measured.length} of ${videos.length} selected videos. ${VISUAL_STYLE.minMeasured} needed.`];
-    for (const video of videos) {
-      const status = video.style?.measured ? "measured" : video.style?.notMeasured[0] ?? NO_STORYBOARD;
-      notMeasured.push(`${video.videoId}: ${status}`);
+    const missing = videos.filter((video) => video.style?.measured !== true);
+    const noPreview = missing.filter((video) => (video.style?.notMeasured[0] ?? NO_STORYBOARD) === NO_STORYBOARD).length;
+    if (noPreview > 0) notMeasured.push(previewMissingLine(noPreview, videos.length));
+    const other = new Map<string, number>();
+    for (const video of missing) {
+      const status = video.style?.notMeasured[0] ?? NO_STORYBOARD;
+      if (status === NO_STORYBOARD) continue;
+      other.set(status, (other.get(status) ?? 0) + 1);
     }
+    for (const [reason, count] of other) notMeasured.push(`${reason} ${count} of ${videos.length} videos.`);
     return { measured: measured.length, selected: videos.length, keep: [], change: [], notMeasured };
   }
   const of = measured.length;

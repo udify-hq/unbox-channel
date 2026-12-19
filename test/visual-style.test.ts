@@ -181,8 +181,8 @@ test("no storyboard, and a short list never meets the floor of 6", () => {
 
   const ten = buildVisualLines({ videos: [...[1, 2, 3, 4, 5].map((n) => videoLine(n)), ...[6, 7, 8, 9, 10].map(unmeasured)] });
   assert.equal(ten.notMeasured[0], "Not measured: visual style. Storyboards for 5 of 10 selected videos. 6 needed.");
-  assert.ok(ten.notMeasured.includes("fict0000001: measured"));
-  assert.ok(ten.notMeasured.includes(`fict0000006: ${NO_STORYBOARD}`));
+  assert.equal(ten.notMeasured.some((sentence) => sentence.startsWith("fict000000")), false);
+  assert.ok(ten.notMeasured.includes("Preview images were not available for 5 of 10 videos."));
   assert.equal(ten.keep.length, 0);
   assert.equal(ten.change.length, 0);
 

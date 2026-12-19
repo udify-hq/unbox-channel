@@ -46,9 +46,23 @@ export const GENERIC_WORDS = new Set(
     .filter(Boolean),
 );
 
+/** Strip a trailing contraction so "here's" is checked as "here". Catchphrases keep the original words() token. */
+function topicStem(word: string): string {
+  const normalized = word.replace(/’/g, "'");
+  if (normalized.endsWith("n't")) return normalized.slice(0, -3);
+  return normalized.replace(/'(?:s|re|ve|ll|d|m)$/i, "");
+}
+
 /** Words kept as keywords: no stopwords, no generic words, no numbers, no words shorter than TOPICS.minKeywordLetters. */
 function contentWords(text: string): string[] {
-  return words(text.toLowerCase()).filter((w) => !STOPWORDS.has(w) && !GENERIC_WORDS.has(w) && !/^\d+$/.test(w) && w.length >= TOPICS.minKeywordLetters);
+  const kept: string[] = [];
+  for (const word of words(text.toLowerCase())) {
+    const stem = topicStem(word);
+    if (STOPWORDS.has(word) || STOPWORDS.has(stem) || GENERIC_WORDS.has(word) || GENERIC_WORDS.has(stem)) continue;
+    if (/^\d+$/.test(stem) || stem.length < TOPICS.minKeywordLetters) continue;
+    kept.push(stem);
+  }
+  return kept;
 }
 
 /** Extract keywords from title and description according to spec rules. */

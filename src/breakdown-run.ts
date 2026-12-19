@@ -123,7 +123,7 @@ export type BreakdownRun = {
 
 const MORE_ERROR = (got: string) => `--more needs a whole number of 1 or more, for example --more 10. Got "${got}".\n`;
 const LIVE_MINE = "breakdown does not fetch --mine. Give a snapshot JSON file. A live fetch is a later command.\n";
-const OLD_NAME = "Not measured: channel name and handle. This command does not take --mine.";
+const OLD_NAME = "Channel name and handle are not compared in this read.";
 
 function mineArgumentKind(value: string): "file" | "live" {
   if (value.endsWith(".json")) return "file";
@@ -346,7 +346,12 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   const selected = selectBreakdown(snapshot, input.now);
   const adjusted = adjustBreakdown(selected, snapshot, { drop: drops.drop, add: input.add, ...(more.more !== undefined ? { more: more.more } : {}) }, input.now);
   if (!adjusted.ok) return fail(adjusted.error);
-  emit(renderBreakdown(adjusted.selection));
+  emit(
+    renderBreakdown(adjusted.selection, {
+      mostViewed: opening.mostViewed.map((video) => video.id),
+      newest: opening.newest.map((video) => video.id),
+    }),
+  );
   if (input.confirm) {
     emitErr(PAUSE);
     return { status: 0, stdout: out.join(""), stderr: err.join("") };

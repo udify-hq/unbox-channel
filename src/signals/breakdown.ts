@@ -39,8 +39,8 @@ export function catchphraseMoreNoteVi(leftOut: number): string {
 
 const BASIS = "A shared system is the part worth learning when most of the content differs, when each video has its own focus, or when there is an angle of its own. This compares a pattern with published examples.";
 const TREND = "Not measured: a trend shared by many channels. This breakdown is one channel.";
-const NAME_HANDLE = "Not measured: channel name and handle. This command does not take --mine.";
-const SIGNATURE_NOTE = "Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them.";
+const NAME_HANDLE = "Channel name and handle are not compared in this read.";
+const SIGNATURE_NOTE = "Characters, mascots, art style, logo and palette were not labelled.";
 
 const GENERIC = ["Generic or Repetitive Content"] as const;
 const PREMISE_SECTIONS = ["Generic or Repetitive Content", "Unsatisfying or Off-putting Content"] as const;
@@ -831,7 +831,7 @@ export function renderBreakdownParts(result: BreakdownResult): string {
   if (result.transcriptsNotMeasured) lines.push(result.transcriptsNotMeasured, "");
   if (result.keep.length === 0) lines.push("No clear pattern.", "");
   else for (const item of result.keep) lines.push(renderLine(item), "");
-  lines.push(`Patterns tried: ${result.patternsTried}. Shown: ${result.patternsShown}.`, "", "## Channel playbook", "");
+  lines.push(`Looked for ${result.patternsTried} ${result.patternsTried === 1 ? "pattern" : "patterns"}. Showed ${result.patternsShown}.`, "", "## Channel playbook", "");
   if (result.change.length === 0) lines.push("No playbook line.", "");
   else for (const item of result.change) lines.push(renderLine(item), "");
   const trend = result.notMeasured.find((sentence) => sentence.startsWith("Not measured: a trend")) ?? TREND;

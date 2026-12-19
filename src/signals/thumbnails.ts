@@ -113,7 +113,7 @@ export function thumbnailLines(p: ThumbnailPart, titleOf: (id: string) => string
   const largest = p.families[0];
   const out = [`Thumbnails measured: ${p.read} of ${p.of}. Largest family: ${largest ? `${largest.videos.length} of ${p.read} thumbnails` : "none"}. Large text (estimated): ${p.largeText} of ${p.read}.`];
   for (const f of p.families) out.push(`- Family ${f.id} (same layout by perceptual hash): ${f.videos.length} of ${p.read}. Evidence: ${f.videos.slice(0, REPORT.maxEvidence).map(titleOf).join("; ")}${f.videos.length > REPORT.maxEvidence ? ` and ${f.videos.length - REPORT.maxEvidence} more` : ""}`);
-  if (!p.labelled) out.push("", "What thumbnails show: Not measured, needs an agent to label them.");
-  out.push("", `${p.traits.length} thumbnail traits sent to the top-vs-rest comparison.`);
+  if (!p.labelled) out.push("", "What the thumbnails show was not labelled.");
+  out.push("", `${p.traits.length} thumbnail measures were compared between top videos and the rest.`);
   return out;
 }

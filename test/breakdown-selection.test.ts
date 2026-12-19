@@ -445,7 +445,7 @@ test("wording: fixed lines, sources, no banned words, titles only as identificat
   assert.match(printed, /Most viewed in the last 12 months, by public view count, then the newest\./);
   assert.match(
     printed,
-    /Transcript sources, in this order, and only after this list is printed: a file you provide; this machine's cache from the last 7 days; a public caption track; the transcript panel in Chrome\./,
+    /Transcripts are read in this order, and only after this list is printed: a file you provide, this machine's cache from the last 7 days, a public caption track, then the transcript panel in Chrome\./,
   );
   assert.match(printed, /1\. 2026-05-01 · 90,000 views · "The second fictional tape" · fict0000002 · most viewed in the last 12 months/);
   assert.match(printed, /fict0000001 · newest/);
@@ -453,7 +453,7 @@ test("wording: fixed lines, sources, no banned words, titles only as identificat
   assert.doesNotMatch(printed, /Unbox estimate|provisional|predict|revenue/);
   assert.doesNotMatch(printed, /Fictional description/);
   assert.doesNotMatch(printed, /Fictional transcript/);
-  assert.ok(printed.indexOf("fict0000002") < printed.indexOf("Transcript sources"));
+  assert.ok(printed.indexOf("fict0000002") < printed.indexOf("Transcripts are read"));
 });
 
 test("a recording reader is not called by the selection, the adjustment or the print", async () => {
@@ -568,7 +568,7 @@ test("no-key dates: name the pages, read with a stop at the first refusal, then 
   assert.match(run.stdout, /YouTube stopped answering \(YouTube answered HTTP 429\.\)\. Nothing was retried\./);
   assert.match(run.stdout, /Selected for a breakdown/);
   assert.ok(run.stdout.indexOf("Reading exact dates") < run.stdout.indexOf("Selected for a breakdown"));
-  assert.ok(run.stdout.indexOf("Selected for a breakdown") < run.stdout.indexOf("Transcript sources"));
+  assert.ok(run.stdout.indexOf("Selected for a breakdown") < run.stdout.indexOf("Transcripts are read"));
   assert.match(run.stdout, /highviews01/);
   assert.doesNotMatch(run.stdout, /third000001 · most viewed/);
   const selected = selectBreakdown(applyPageFacts(snapshot, "highviews01", { publishedAt: "2026-04-01T00:00:00.000Z" }), NOW);
@@ -715,13 +715,13 @@ test("the breakdown command prints a fictional snapshot", () => {
   assert.equal(printed.status, 0, printed.stderr);
   assert.match(printed.stdout, /Selected for a breakdown/);
   assert.match(printed.stdout, /fict0000002/);
-  assert.match(printed.stdout, /Transcript sources/);
+  assert.match(printed.stdout, /Transcripts are read/);
   assert.equal(printed.stdout.includes("Reading exact dates"), false);
   assert.doesNotMatch(printed.stdout, /Fictional transcript/);
 
   const confirmed = cli(["breakdown", "--from", file, "--confirm"]);
   assert.equal(confirmed.status, 0, confirmed.stderr);
-  assert.match(confirmed.stdout, /Transcript sources/);
+  assert.match(confirmed.stdout, /Transcripts are read/);
 
   const dropped = cli(["breakdown", "--from", file, "--drop", "4", "--confirm"]);
   assert.equal(dropped.status, 0, dropped.stderr);

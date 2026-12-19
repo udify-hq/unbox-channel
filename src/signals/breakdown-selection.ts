@@ -303,7 +303,7 @@ export function adjustBreakdown(selection: BreakdownSelection, snapshot: Channel
 }
 
 const SOURCES =
-  "Transcript sources, in this order, and only after this list is printed: a file you provide; this machine's cache from the last 7 days; a public caption track; the transcript panel in Chrome.";
+  "Transcripts are read in this order, and only after this list is printed: a file you provide, this machine's cache from the last 7 days, a public caption track, then the transcript panel in Chrome.";
 
 function appendedHeading(place: BreakdownPlace): string {
   switch (place) {
@@ -349,8 +349,16 @@ function rowLine(position: number, video: BreakdownVideo, place: BreakdownPlace)
   return `${position}. ${dateText(video.publishedAt)} · ${viewsText(video.views)} · "${video.title.replace(/\s+/g, " ")}" · ${video.videoId} · ${placeLabel(place)}`;
 }
 
+function selectedIds(selection: BreakdownSelection): string[] {
+  return [...selection.mostViewed, ...selection.newest, ...(selection.appended ?? []).map((item) => item.video)].map((video) => video.videoId);
+}
+
+function sameIds(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((id, index) => id === right[index]);
+}
+
 /** Markdown for the breakdown list. This function does not read. */
-export function renderBreakdown(selection: BreakdownSelection): string {
+export function renderBreakdown(selection: BreakdownSelection, listed?: { mostViewed: readonly string[]; newest: readonly string[] }): string {
   const lines = ["Selected for a breakdown. No claim about why a video was watched.", "", "Livestreams and premieres are not told apart. A long-form one can be selected.", ""];
   if (selection.windowNotMeasured !== undefined) lines.push(selection.windowNotMeasured);
   else if (selection.mostViewed.length === 0 && selection.windowNote !== undefined) lines.push(selection.windowNote);
@@ -366,6 +374,24 @@ export function renderBreakdown(selection: BreakdownSelection): string {
     lines.push(`Left out: ${count} ${count === 1 ? "video" : "videos"} with no known length.`);
   }
   if (selection.leftOut.shorts > 0 || selection.leftOut.unknownLength > 0) lines.push("");
+  const ids = selectedIds(selection);
+  const alreadyListed =
+    listed !== undefined &&
+    (selection.appended?.length ?? 0) === 0 &&
+    sameIds(
+      selection.mostViewed.map((video) => video.videoId),
+      listed.mostViewed,
+    ) &&
+    sameIds(
+      selection.newest.map((video) => video.videoId),
+      listed.newest,
+    );
+  if (alreadyListed) {
+    lines.push("The breakdown reads the videos already listed above. Positions for --drop:", "");
+    ids.forEach((id, index) => lines.push(`${index + 1}. ${id}`));
+    lines.push("", SOURCES);
+    return lines.join("\n") + "\n";
+  }
   let position = 1;
   const section = (heading: string, rows: readonly BreakdownVideo[], place: BreakdownPlace) => {
     lines.push(heading, "");

@@ -47,7 +47,7 @@ Footage type, framing and text role are `visualLabels` on `BreakdownRunInput`. T
 
 `--confirm` prints the list and exits 0 before the transcript read and the storyboard read. It writes no breakdown JSON. Labels are not applied on that path. This spec keeps that pause.
 
-With no labels, the command still prints `Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them.` A supplied signature value still omits that sentence, including when the value is on one video and no signature line is shown. This spec keeps that sentence.
+With no labels, the command still prints `Characters, mascots, art style, logo and palette were not labelled.` Amended 2026-12-19 (#203). A supplied signature value still omits that sentence, including when the value is on one video and no signature line is shown. This spec keeps that sentence.
 
 ## Where a passed label shows up
 
