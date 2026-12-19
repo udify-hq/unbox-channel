@@ -107,6 +107,30 @@ function handleFromHtml(html: string): string | undefined {
   return handle && /^[\w.-]{3,30}$/.test(handle) ? handle : undefined;
 }
 
+/** A handle counts only when the nearest channel id beside it is this channel. */
+function handleForChannel(html: string, channelId: string): string | undefined {
+  const marks = [...html.matchAll(/"canonicalBaseUrl":"\/@([\w.-]+)"|"vanityChannelUrl":"https?:\/\/(?:www\.)?youtube\.com\/@([\w.-]+)"/gi)];
+  for (const mark of marks) {
+    const handle = mark[1] ?? mark[2];
+    if (!handle || !/^[\w.-]{3,30}$/.test(handle) || mark.index === undefined) continue;
+    const from = Math.max(0, mark.index - 400);
+    const slice = html.slice(from, mark.index + mark[0].length + 400);
+    const ids = [...slice.matchAll(/UC[\w-]{22}/g)];
+    if (ids.length === 0) continue;
+    let nearest = ids[0]!;
+    let best = Math.abs((nearest.index ?? 0) + from - mark.index);
+    for (const id of ids) {
+      const distance = Math.abs((id.index ?? 0) + from - mark.index);
+      if (distance < best) {
+        nearest = id;
+        best = distance;
+      }
+    }
+    if (nearest[0] === channelId) return handle;
+  }
+  return undefined;
+}
+
 function handleFromCustomUrl(customUrl: string | undefined): string | undefined {
   const raw = customUrl?.trim();
   if (!raw?.startsWith("@")) return undefined;
@@ -130,11 +154,14 @@ async function resolveChannelPage(ref: ChannelRef, fetcher: Fetcher): Promise<{ 
   if (res.status === 404) throw new Error(notFound(ref));
   if (!res.ok) throw new Error(`Looking up ${url} failed with HTTP ${res.status}.`);
   const html = await res.text();
+  const owner = ref.videoId ? html.match(/"videoDetails"\s*:\s*\{([\s\S]*?)\}/)?.[1]?.match(/"channelId":"(UC[\w-]{22})"/) : undefined;
   const m = ref.videoId
-    ? (html.match(/"channelId":"(UC[\w-]{22})"/) ?? html.match(/itemprop="channelId" content="(UC[\w-]{22})"/))
+    ? (owner ?? html.match(/"channelId":"(UC[\w-]{22})"/) ?? html.match(/itemprop="channelId" content="(UC[\w-]{22})"/))
     : (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/) ?? html.match(/"(?:channelId|externalId)":"(UC[\w-]{22})"/));
   if (!m) throw new Error(`Could not find the channel ID from ${url}. Pass the channel ID (UC...) instead, or set YOUTUBE_API_KEY.`);
-  const handle = ref.handle ?? handleFromHtml(html);
+  // A watch page also names other channels. Keep a handle only when it sits beside this channel id.
+  // A channel page may also use its own canonical @handle link.
+  const handle = ref.handle ?? handleForChannel(html, m[1]!) ?? (ref.videoId ? undefined : handleFromHtml(html));
   return handle ? { id: m[1]!, handle } : { id: m[1]! };
 }
 

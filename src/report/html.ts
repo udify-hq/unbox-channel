@@ -45,8 +45,11 @@ const ESTIMATE = "Our estimate, not YouTube's numbers.";
 const ESTIMATE_VI = "Ước tính của Unbox, không phải số của YouTube.";
 
 const link = (href: string, text: string) => `<a href="${esc(href)}" rel="noopener noreferrer">${text}</a>`;
-const channelAnchor = (channel: ChannelTeardown["channel"]) =>
-  `<a href="${esc(channelPageUrl(channel))}" target="_blank" rel="noopener noreferrer">${esc(channelLabel(channel))}</a>`;
+const channelAnchor = (channel: ChannelTeardown["channel"]) => {
+  const label = esc(channelLabel(channel));
+  const url = channelPageUrl(channel);
+  return url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : label;
+};
 
 /** Same clock as src/teardown.ts, so a duration prints the same digits. */
 const clock = (s: number) => {

@@ -233,3 +233,48 @@ test("a fetch by @handle stores the handle on the snapshot", async () => {
   assert.equal(snapshot.channel.handle, HANDLE);
   assert.equal(snapshot.channel.id, WITH_ID);
 });
+
+test("a video link stores the owner handle, not another channel named earlier on the watch page", async () => {
+  const feed = `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom">
+ <yt:channelId>${WITH_ID.slice(2)}</yt:channelId>
+ <title>${WITH_TITLE}</title>
+</feed>`;
+  const watch = `{"canonicalBaseUrl":"/@otherchannel","channelId":"UCfictionalOtherChan00001"}{"videoDetails":{"channelId":"${WITH_ID}"},"videoOwnerRenderer":{"navigationEndpoint":{"browseEndpoint":{"browseId":"${WITH_ID}","canonicalBaseUrl":"/@${HANDLE}"}}}}`;
+  const fetcher = async (url: string) => {
+    const body = url.includes("/feeds/") ? feed : watch;
+    return { ok: true, status: 200, text: async () => body };
+  };
+  const snapshot = await fetchChannel("https://www.youtube.com/watch?v=fict212vid1", { fetcher, history: false, frames: false, comments: false, imageFetcher: null });
+  assert.equal(snapshot.channel.id, WITH_ID);
+  assert.equal(snapshot.channel.handle, HANDLE);
+});
+
+test("a snapshot with no YouTube channel id prints the name and does not link to a dead channel URL", () => {
+  const teardown = teardownChannel({
+    channel: { id: "local", title: "Fictional Local Bench" },
+    source: "file",
+    fetchedAt: "2026-06-01T00:00:00.000Z",
+    videos: [1, 2, 3, 4, 5, 6].map((n) => video(`fictlocal${n}`, n)),
+  }, { now: NOW });
+  const markdown = renderMarkdown(teardown);
+  assert.match(markdown, /^# Channel teardown: Fictional Local Bench\n/);
+  assert.equal(markdown.includes("youtube.com/channel/local"), false);
+  const html = renderHtml(buildReport(teardown), { markdown });
+  assert.equal(html.includes("youtube.com/channel/local"), false);
+  assert.match(html, /Fictional Local Bench/);
+
+  const linked = teardownChannel({
+    channel: { id: "local", title: "Fictional Local Bench", url: "https://www.youtube.com/channel/UCfictionalLocalUrl00001" },
+    source: "file",
+    fetchedAt: "2026-06-01T00:00:00.000Z",
+    videos: [1, 2, 3, 4, 5, 6].map((n) => video(`fictlocalurl${n}`, n)),
+  }, { now: NOW });
+  assert.match(renderMarkdown(linked), /\[Fictional Local Bench\]\(https:\/\/www\.youtube\.com\/channel\/UCfictionalLocalUrl00001\)/);
+});
+
+test("a channel name with a bracket stays one Markdown link", () => {
+  const teardown = teardownChannel(snap(NONE_ID, "Fictional [Bench]"), { now: NOW });
+  const markdown = renderMarkdown(teardown);
+  assert.match(markdown, /\[Fictional \\\[Bench\\\]\]\(https:\/\/www\.youtube\.com\/channel\/UCfictionalNoHandle00001\)/);
+});

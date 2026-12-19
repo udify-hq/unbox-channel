@@ -17,7 +17,9 @@ The label is a link:
 - Markdown and the chat summary: `[label](https://www.youtube.com/@handle)`, or `[label](https://www.youtube.com/channel/UC…)` when there is no handle.
 - HTML, including the Chrome extension report: the same URL, with `target="_blank"` and `rel="noopener noreferrer"`.
 
-The fallback URL may contain the channel id. The visible label does not.
+The fallback URL may contain the channel id. The visible label does not. A snapshot whose id is not a YouTube channel id, such as `local`, prints the name with no link unless the snapshot already has a YouTube URL.
+
+A video-link read stores a handle only when that handle sits beside the owner channel id on the watch page. Another channel named on the same page is ignored.
 
 ## What stays internal
 

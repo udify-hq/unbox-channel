@@ -19,11 +19,14 @@ export function channelHandle(channel: Pick<ChannelIdentity, "handle" | "url">):
   return undefined;
 }
 
-/** YouTube page for the channel. A handle wins; otherwise the channel id URL. */
-export function channelPageUrl(channel: ChannelIdentity): string {
+/** YouTube page for the channel. A handle wins. A missing or non-YouTube id has no channel URL. */
+export function channelPageUrl(channel: ChannelIdentity): string | undefined {
   const handle = channelHandle(channel);
   if (handle) return `https://www.youtube.com/@${handle}`;
-  return `https://www.youtube.com/channel/${channel.id}`;
+  if (/^UC[\w-]+$/.test(channel.id)) return `https://www.youtube.com/channel/${channel.id}`;
+  const url = channel.url?.trim();
+  if (url && /^https:\/\/(?:www\.)?youtube\.com\//i.test(url)) return url;
+  return undefined;
 }
 
 /** What a report prints. A raw channel id is never the label. */
@@ -37,7 +40,13 @@ export function channelLabel(channel: ChannelIdentity): string {
   return "YouTube channel";
 }
 
-/** Markdown link for the channel name or handle. */
+function markdownLabel(label: string): string {
+  return label.replace(/\\/g, "\\\\").replace(/\[/g, "\\[").replace(/\]/g, "\\]").replace(/\s+/g, " ");
+}
+
+/** Markdown link for the channel name or handle. With no YouTube URL, the label alone. */
 export function channelMarkdown(channel: ChannelIdentity): string {
-  return `[${channelLabel(channel)}](${channelPageUrl(channel)})`;
+  const label = markdownLabel(channelLabel(channel));
+  const url = channelPageUrl(channel);
+  return url ? `[${label}](${url})` : label;
 }
