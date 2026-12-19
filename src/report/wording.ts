@@ -173,6 +173,11 @@ function visualLineText(id: string): string | undefined {
 /** Vietnamese text of one Keep or Change line, from its id. */
 export function lineText(id: string, english: string, t: ChannelTeardown): string {
   if (id === "title-you") return 'Tiêu đề nói thẳng với người xem ("you")';
+  if (id.startsWith("catchphrase-")) {
+    const match = /^Repeated in (\d+) videos: "([^"]+)"\.$/.exec(english);
+    if (!match) return missing(id);
+    return `Lặp lại trong ${match[1]} video: "${match[2]}".`;
+  }
   if (id === "thumb-family") return LINE_LABEL["thumb-family-line"];
   if (id === "frame") {
     const prefix = 'Title frame "';
@@ -278,7 +283,7 @@ export const NEXT_VI: Record<string, string> = {
 
 export const EMPTY_VI = {
   keep: "Chưa thấy mẫu rõ ở các video đứng đầu.",
-  change: "Không có gì bạn cần tránh giống.",
+  change: "Chưa thấy khuôn mẫu.",
   next: "Quay lại khi kênh có thêm video.",
 };
 
@@ -287,7 +292,8 @@ export const ONE_CHANNEL_VI = "Đây là mẫu của riêng kênh này, có th�
 export const FOOTER_VI = "Số đếm lấy từ dữ liệu công khai. Ước tính của Unbox, không phải số của YouTube. Một số cách gọi có thể được chỉnh khi chúng tôi biết thêm. Các mẫu là tương quan, không phải nguyên nhân. Không dự đoán lượt xem hay doanh thu.";
 
 export const NOT_IN_THIS_VERSION_VI: Record<string, string> = {
-  "channel breakdown from transcripts (Keep, Change, What not to copy)": "phân tích kênh từ transcript (Giữ lại, Thay đổi để khác biệt, Không được chép)",
+  "channel breakdown from transcripts (What drives views, Channel playbook)": "phân tích kênh từ transcript (Công thức kéo view, Khuôn mẫu & dấu ấn kênh)",
+  "channel breakdown from transcripts (Keep, Change, What not to copy)": "phân tích kênh từ transcript (Công thức kéo view, Khuôn mẫu & dấu ấn kênh)",
   "video teardown": "mổ xẻ video",
   "title check": "kiểm tra tiêu đề",
   "next video ideas": "ý tưởng video tiếp theo",
@@ -296,9 +302,9 @@ export const NOT_IN_THIS_VERSION_VI: Record<string, string> = {
 };
 
 export const COL_VI = {
-  keep: { title: "Điều đang hiệu quả", sub: "" },
-  change: { title: "Điều nên tránh bắt chước", sub: "" },
-  next: { title: "Thử tiếp", sub: "" },
+  keep: { title: "Công thức kéo view", sub: "" },
+  change: { title: "Khuôn mẫu & dấu ấn kênh", sub: "" },
+  next: { title: "Ý tưởng video tiếp theo", sub: "" },
 };
 
 /** Timeline captions. The same points are drawn once per language. */

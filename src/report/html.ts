@@ -129,7 +129,7 @@ function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown,
       .map((e) => `<li>${link(e.url, esc(e.title))}${e.ratio !== undefined ? ` · ${e.ratio.toFixed(1)}×${e.outperformer ? ` · ${mark}` : ""}` : ""}</li>`)
       .join("") + quoted + (l.more ? `<li>${vi ? "và còn" : "and"} ${l.more} ${vi ? "nữa" : "more"}</li>` : "");
   const tag = l.kind === "judgment" ? ` <span class="tag">${vi ? "nhận định" : "judgment"}</span>` : "";
-  return `<details class="line"><summary><span class="text">${esc(text)}</span>${tag}<br>${count}</summary><ul class="evidence">${evidence}</ul></details>`;
+  return `<details class="line" open><summary><span class="text">${esc(text)}</span>${tag}<br>${count}</summary><ul class="evidence">${evidence}</ul></details>`;
 }
 
 function figure(f: Report["figures"][number], lang: "en" | "vi", r: Report): string {
@@ -484,9 +484,9 @@ function nextVi(text: string, r: Report): string {
   throw new Error(`no Vietnamese line for ${text}`);
 }
 
-/** The raw evidence dump stays closed. Print CSS opens every details element, including this one. */
+/** The raw evidence dump starts open, as every details element in this report does. */
 function evidenceBlock(title: string, body: string): string {
-  return `<details class="section evidence-block"><summary><h2>${title}</h2></summary>${body}</details>`;
+  return `<details class="section evidence-block" open><summary><h2>${title}</h2></summary>${body}</details>`;
 }
 
 /**
@@ -503,7 +503,7 @@ export interface NextVideoIdeasRender {
 function nextVideoIdeasBody(input: NextVideoIdeasRender): string {
   return renderNextVideoIdeas(input.ideas, input.breakdown)
     .split("\n")
-    .filter((line) => line !== "## Next video ideas" && !/^### \S+$/.test(line) && !/^Kind: (?:measured|judgment|measured\+judgment)\.$/.test(line))
+    .filter((line) => line !== "## Next video ideas" && !/^### (?:Topic|Title angle|Hook|Keep)$/.test(line))
     .join("\n")
     .trim();
 }
@@ -529,14 +529,13 @@ function ideasText(input: NextVideoIdeasRender, lang: "en" | "vi", surface: Surf
       .replace(/seen in (\d+) of (\d+) top videos vs (\d+) of (\d+) others/g, "có ở $1 trên $2 video đứng đầu, so với $3 trên $4 video còn lại")
       .replace(/seen in (\d+) of (\d+) (?:readable videos|titles)/g, "có ở $1 trên $2")
       .replace(/, in (\d+) of the (\d+) videos we read/g, ", có ở $1 trên $2 video đã đọc")
-      .replace(/Direction: an agent writes this sentence\. This command does not\./g, "Hướng đi: câu này do người viết, lệnh này không viết.")
+      .replace(/Direction: /g, "Hướng đi: ")
       .replace(/Direction \(judgment\):/g, "Hướng đi (đánh giá):")
-      .replace(/Stand apart:/g, "Khác biệt:")
-      .replace(/No change line\./g, "Không có dòng cần đổi.")
+      .replace(/No playbook line\./g, "Chưa thấy khuôn mẫu.")
       .replace(/No signature element found\./g, "Không thấy yếu tố nhận dạng.")
       .replace(/and 1 more repeated phrase\./g, "và 1 cụm lặp khác.")
       .replace(/and (\d+) more repeated phrases\./g, "và $1 cụm lặp khác.")
-      .replace(/Repeated in (\d+) videos: "([^"]+)"\. If your channel copies this, it will look like this line\./g, 'Lặp lại trong $1 video: "$2". Nếu kênh của bạn chép dòng này, nó sẽ trông giống dòng này.')
+      .replace(/Repeated in (\d+) videos: "([^"]+)"\./g, 'Lặp lại trong $1 video: "$2".')
       .replace(/\bNot measured\b/g, "Chưa đo được")
       .replace(/\bprovisional\b/g, "")
       .replace(/\bTitles\b/g, "Tiêu đề")
@@ -565,10 +564,23 @@ function prose(text: string): string {
     .join("");
 }
 
-function nextVideoIdeasSection(input: NextVideoIdeasRender | undefined, lang: "en" | "vi", surface: Surface): string {
-  if (input === undefined) return "";
-  const heading = lang === "vi" ? "Ý tưởng video tiếp theo" : "Next video ideas";
-  return `<section class="section next-ideas"><h2>${esc(heading)}</h2>${prose(ideasText(input, lang, surface))}</section>`;
+function playbookLines(r: Report, breakdown: BreakdownResult | undefined): ReportLine[] {
+  const lines = [...r.change];
+  if (!breakdown) return lines;
+  const seen = new Set(lines.map((line) => line.id));
+  for (const item of [...breakdown.change, ...breakdown.notToCopy]) {
+    if (seen.has(item.id)) continue;
+    lines.push({
+      id: item.id,
+      text: item.text,
+      count: [item.seen, item.of],
+      note: item.ofWhat,
+      kind: item.kind === "measured" ? "measured" : "judgment",
+      evidence: item.evidence.slice(0, REPORT.maxEvidence).map((entry) => ({ videoId: entry.videoId, title: entry.title, url: watchUrl(entry.videoId, entry.startSeconds) })),
+      ...(item.evidence.length > REPORT.maxEvidence ? { more: item.evidence.length - REPORT.maxEvidence } : {}),
+    });
+  }
+  return lines;
 }
 
 function fewSection(r: Report, lang: "en" | "vi"): string {
@@ -591,15 +603,17 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
     : `Unbox channel breakdown · ${esc(r.channel.title)} · ${esc(count)}${r.readDate ? ` · read ${esc(r.readDate)}` : ""}`;
   const quoteById = new Map((opts.nextVideoIdeas?.breakdown.keep ?? []).map((item) => [item.id, item.quotes]));
   const keepBody = r.keep.length ? r.keep.map((l) => line(l, "keep", lang, r.teardown, quoteById.get(l.id) ?? [])).join("") : `<p class="empty">${vi ? EMPTY_VI.keep : "No clear pattern among top videos yet."}</p>`;
-  const changeBody = r.change.length ? r.change.map((l) => line(l, "change", lang, r.teardown)).join("") : `<p class="empty">${vi ? EMPTY_VI.change : "Nothing here you'd need to avoid."}</p>`;
-  const nextBody = r.next.length
-    ? r.next
-        .map((n) => {
-          const command = surface === "cli" && n.command ? `<code>${esc(n.command)}</code>` : "";
-          return `<p>${esc(vi ? nextVi(n.text, r) : n.text)}</p>${command}`;
-        })
-        .join("")
-    : `<p class="empty">${vi ? EMPTY_VI.next : "Come back when the channel has more videos."}</p>`;
+  const playbook = playbookLines(r, opts.nextVideoIdeas?.breakdown);
+  const changeBody = playbook.length ? playbook.map((l) => line(l, "change", lang, r.teardown)).join("") : `<p class="empty">${vi ? EMPTY_VI.change : "No playbook pattern yet."}</p>`;
+  const nextBody = opts.nextVideoIdeas
+    ? prose(ideasText(opts.nextVideoIdeas, lang, surface))
+    : `<p class="empty">${vi ? "Ý tưởng video tiếp theo hiện sau khi phân tích kênh." : "Next video ideas appear after a channel breakdown."}</p>`;
+  const steps = r.next
+    .map((n) => {
+      const command = surface === "cli" && n.command ? ` <code>${esc(n.command)}</code>` : "";
+      return `<li>${esc(vi ? nextVi(n.text, r) : n.text)}${command}</li>`;
+    })
+    .join("");
   const tidy = (text: string) => text.replace(/^(?:Not measured:\s*)+/i, "").replace(/\.+$/, "");
   const notMeasured = r.notMeasured
     .filter((n) => !(surface === "extension" && (n.code === "needs-agent" || n.part === "What thumbnails show")))
@@ -622,7 +636,7 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const later = vi ? shownLater.map((item) => NOT_IN_THIS_VERSION_VI[item] ?? "phần này chưa có câu tiếng Việt") : shownLater;
   const lead = vi ? leadVi(r) : r.lead;
   const headlineText = vi ? headlineVi(r) : h.text;
-  const cols = vi ? COL_VI : { keep: { title: "What works here", sub: "" }, change: { title: "What to avoid copying", sub: "" }, next: { title: "Try next", sub: "" } };
+  const cols = vi ? COL_VI : { keep: { title: "What drives views", sub: "" }, change: { title: "Channel playbook", sub: "" }, next: { title: "Next video ideas", sub: "" } };
   const summary = vi ? "Số liệu" : "Data";
   const brand = opts.orgLinks === false ? "Unbox" : link("https://github.com/udify-hq/unbox-channel", "Unbox");
   const showEstimate = h.estimate || r.figures.some((f) => !("notMeasured" in f) && f.estimate) || (r.fewVideo ?? []).some((row) => row.en.includes("the median views of"));
@@ -633,7 +647,7 @@ ${fewSection(r, lang)}
 <div class="figs">${r.figures.map((f) => figure(f, lang, r)).join("")}</div>
 ${showEstimate ? `<p class="est">${vi ? ESTIMATE_VI : ESTIMATE}</p>` : ""}
 <div class="chart">${timelineSvg(r.timeline, lang)}
-<details><summary class="small">${summary}</summary>${dataTable(r, lang)}</details>
+<details open><summary class="small">${summary}</summary>${dataTable(r, lang)}</details>
 </div>
 <div class="cols">
 ${column(cols.keep.title, cols.keep.sub, "keep", keepBody)}
@@ -641,10 +655,9 @@ ${column(cols.change.title, cols.change.sub, "change", changeBody)}
 ${column(cols.next.title, cols.next.sub, "next", nextBody)}
 </div>
 ${r.oneChannel ? `<p class="small">${vi ? ONE_CHANNEL_VI : "These are this channel's patterns, which may be its own style. Add 2–4 channels of the same niche to see what they share."}</p>` : ""}
-${nextVideoIdeasSection(opts.nextVideoIdeas, lang, surface)}
 ${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown)) : opts.markdown ? evidenceBlock("Evidence", `<pre>${esc(opts.markdown)}</pre>`) : ""}
-<details class="section"><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${transcriptNote}</ul></details>
-<footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${brand} ${esc(VERSION)}.</p></footer>`;
+<details class="section" open><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${transcriptNote}${steps}</ul></details>
+<footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Dùng để tham khảo cấu trúc kênh và tối ưu nội dung gốc của bạn." : "For studying channel structure and optimizing your own original videos."}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${brand} ${esc(VERSION)}.</p></footer>`;
   // Headlines no longer add the word. Strip a leftover mark that ends a text node, so a title that uses the word in the middle stays.
   return vi ? html.replace(/ \(provisional\)(?=<\/)/g, "") : html;
 }

@@ -185,7 +185,7 @@ test("English and Vietnamese HTML keep the visual description in the lead and th
   const html = htmlOf(grey);
   const en = slice(html, "en");
   const vi = slice(html, "vi");
-  assert.match(en, /What to avoid copying/);
+  assert.match(en, /Channel playbook/);
   assert.match(en, /Most frames look light grey/);
   assert.equal(en.includes(">light grey<") || />light grey\./.test(en), false);
   assert.match(vi, /Hầu hết khung hình xem trước trông xám nhạt/);

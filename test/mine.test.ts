@@ -28,7 +28,7 @@ const HANDLE = "Not measured: the snapshot has no handle.";
 const OLD = "Not measured: channel name and handle. This command does not take --mine.";
 const LIVE = "breakdown does not fetch --mine. Give a snapshot JSON file. A live fetch is a later command.";
 const FIXED = "Your channel is a column next to this reference. Looks alike means the row matches a pattern listed under Change, inside the reference range. Shares the system means the row matches a pattern listed under Keep, inside the range. Differs means the user's measurement is outside that range. On the name row, differs means the two channel names are not the same, and a name row is not a keep or change pattern. Inside the reference range, on a row that is not a keep or change line, is not either of those. This is not a score and it does not predict views.";
-const COPIES = 'Same channel name "Fictional Mine". If your channel copies this, it will look like this name.';
+const COPIES = 'Same channel name "Fictional Mine".';
 const OPENINGS = "Not measured: openings. An opening technique is judgment, and this comparison does not name one.";
 const LATE = "Not measured: late turn. No share is defined.";
 const FRAME = "[-ing word] a […]";
@@ -588,7 +588,7 @@ test("names match after trim without regard to case, and two internal spaces dif
   assert.match(sameRow.text, /Impersonation \(Community Guidelines\)/);
   assert.match(sameRow.text, /official example/);
   assert.equal(sameRow.notMeasured, HANDLE);
-  assert.equal(matched.markdown.split("copies").length - 1, 1);
+  assert.equal(matched.markdown.includes("copies"), false);
   assert.equal(row(different.result, "mine:name").verdict, "differs");
   assert.equal(row(different.result, "mine:name").referenceRange, "Fictional Mine");
   assert.match(row(different.result, "mine:name").userText ?? "", /Fictional {2}Mine · differs/);

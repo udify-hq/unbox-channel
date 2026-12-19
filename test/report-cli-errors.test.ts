@@ -71,7 +71,7 @@ test("the Vietnamese HTML heading is capitalized, and the footer list stays lowe
 
   const quiet = renderHtml(buildReport(teardownChannel(example("outliers-channel"), { now: NOW })));
   const quietVi = viOf(quiet);
-  assert.equal(quietVi.includes("<h2>Ý tưởng video tiếp theo</h2>"), false);
+  assert.match(quietVi, /<h2>Ý tưởng video tiếp theo<\/h2>/);
   assert.match(footer(quietVi), /ý tưởng video tiếp theo/);
   assert.equal(footer(quietVi).includes("Ý tưởng video tiếp theo"), false);
 });

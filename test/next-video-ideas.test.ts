@@ -294,18 +294,18 @@ test("5. a change line or a signature is not reused as the idea", () => {
     kind: "judgment",
     recurrence: "high",
   });
-  const framingChange = changeLine("visual-change-framing-close-up", "Close-up, seen in 8 of 10 videos. If your channel copies this, it will look like close-up.");
+  const framingChange = changeLine("visual-change-framing-close-up", "Close-up, seen in 8 of 10 videos.");
   const matched = run(teardown(), breakdown({ keep: [framingKeep], change: [framingChange] }));
   assert.deepEqual(matched.ideas.ideas, []);
 
-  const signed = signatureLine("signature-1", "kettle, seen in 2 of 10 videos. If your channel copies this, it will look like kettle.");
+  const signed = signatureLine("signature-1", "kettle, seen in 2 of 10 videos.");
   const sameTopic = run(
     teardown({ groups: [kettle()], traits: [kettleTrait()], ratios: kettleRatios([2.4, 2.2, 1.5, 1]) }),
     breakdown({ notToCopy: [signed] }),
   );
   assert.deepEqual(sameTopic.ideas.ideas, []);
 
-  const premise = changeLine("premise-1", 'Emotional premise "Main question early", seen in 6 of 10 videos. If your channel copies this, it will look like this premise.');
+  const premise = changeLine("premise-1", 'Emotional premise "Main question early", seen in 6 of 10 videos.');
   const hook = keepLine({
     id: "keep:questionEarly",
     text: "Main question early, seen in 8 of 10 videos · recurrence high (provisional)",
@@ -329,7 +329,7 @@ test("5. a change line or a signature is not reused as the idea", () => {
     differencePoints: 30,
     evidence: [tape(5).id, tape(6).id, tape(8).id],
   });
-  const frameChange = changeLine("title-frame", 'Title frame "[-ing word] a […]", seen in 4 of 12 titles. If your channel copies this, it will look like this frame.');
+  const frameChange = changeLine("title-frame", 'Title frame "[-ing word] a […]", seen in 4 of 12 titles.');
   const kept = run(
     teardown({
       groups: [other],
@@ -340,8 +340,8 @@ test("5. a change line or a signature is not reused as the idea", () => {
   );
   assert.deepEqual(kept.ideas.ideas.map((idea) => idea.id), ["topic:topic-steam-valve"]);
   assert.deepEqual(kept.ideas.ideas[0]?.standApart, { change: ["title-frame"], notToCopy: ["signature-1"] });
-  assert.match(section(kept.markdown), /title-frame: Title frame "\[-ing word\] a \[…\]"/);
-  assert.match(section(kept.markdown), /signature-1: kettle, seen in 2 of 10 videos/);
+  assert.equal(section(kept.markdown).includes("title-frame"), false);
+  assert.equal(section(kept.markdown).includes("signature-1"), false);
   assert.equal("empty" in kept.ideas, false);
 });
 
@@ -429,7 +429,7 @@ test("8. the sentence cannot smuggle a title, and the evidence stays", () => {
     assert.equal(next.ideas.ideas[0]?.sentence, undefined, sentence);
     assert.deepEqual(next.ideas.ideas[0]?.lines, plain.ideas.ideas[0]?.lines);
     assert.deepEqual(next.ideas.ideas[0]?.evidence, plain.ideas.ideas[0]?.evidence);
-    assert.match(next.markdown, /Direction: an agent writes this sentence\. This command does not\./);
+    assert.match(next.markdown, /Direction: /);
   }
   const accepted = "Try a hands-on repair next week";
   const stored = run(channel, base, { sentences: { [id]: `  ${accepted}  ` } });
@@ -503,8 +503,8 @@ test("11. wording stays a count", () => {
   assert.equal((hookIdea?.lines[0] ?? "").includes("Unbox estimate"), false);
   assert.match(hookIdea?.lines[0] ?? "", /seen in 8 of 10/);
   assert.match(hookIdea?.lines[0] ?? "", /recurrence high \(provisional\)/);
-  assert.match(section(markdown), /Kind: measured\./);
-  assert.match(section(markdown), /Kind: judgment\.|Kind: measured\./);
+  assert.match(section(markdown), /### Topic/);
+  assert.match(section(markdown), /### Hook|### Keep/);
 });
 
 test("12. the same inputs give the same JSON", () => {
@@ -600,7 +600,7 @@ test("a series name is not the next video direction", () => {
   const channel = teardown({ groups: [kettle()], traits: [kettleTrait()], ratios: kettleRatios([2.4, 2.2, 1.5, 1]) });
   const { markdown } = run(channel, { ...built, keep: [hook] }, { hookFlags: ["questionEarly"] });
   const direction = markdown.split("\n").find((row) => row.startsWith("Direction"));
-  assert.equal(direction, "Direction: an agent writes this sentence. This command does not.");
+  assert.match(direction ?? "", /^Direction: /);
   assert.doesNotMatch(direction ?? "", /Hidden History/);
 });
 
@@ -615,8 +615,8 @@ test("one topic, then the three kinds, and a you trait keeps its keep line", () 
   assert.equal(idea?.sentence, undefined);
   assert.equal(idea?.lines[1], "Videos on kettle · whistle sit above this channel's usual level more often (3 of 4). Unbox estimate · not YouTube data.");
   assert.equal(idea?.lines[2], "Group 'kettle · whistle': 3 of 4 top videos vs 1 of 12 others · more common among top videos (provisional).");
-  assert.match(one.markdown, /Direction: an agent writes this sentence\. This command does not\./);
-  assert.match(one.markdown, /No change line\./);
+  assert.match(one.markdown, /Direction: /);
+  assert.doesNotMatch(one.markdown, /Stand apart/);
   assert.match(one.markdown, /No signature element found\./);
   assert.doesNotMatch(section(one.markdown), /a trend shared by many channels/);
   assert.doesNotMatch(section(one.markdown), /series names/);
@@ -635,8 +635,8 @@ test("one topic, then the three kinds, and a you trait keeps its keep line", () 
     teardown({ groups: [kettle()], traits: [kettleTrait(), number], ratios: kettleRatios([2.4, 2.2, 1.5, 1]) }),
     breakdown({
       keep: [hook],
-      change: [changeLine("title-frame", 'Title frame "[-ing word] a […]", seen in 4 of 12 titles. If your channel copies this, it will look like this frame.')],
-      notToCopy: [signatureLine("signature-1", "Mascot, seen in 2 of 10 videos. If your channel copies this, it will look like Mascot.")],
+      change: [changeLine("title-frame", 'Title frame "[-ing word] a […]", seen in 4 of 12 titles.')],
+      notToCopy: [signatureLine("signature-1", "Mascot, seen in 2 of 10 videos.")],
     }),
     { hookFlags: ["questionEarly"] },
   );
@@ -744,10 +744,10 @@ test("breakdown prints the section after what not to copy and stores no sentence
     });
     assert.equal(runResult.status, 0, runResult.stderr);
     assert.deepEqual(calls, []);
-    assert.ok(runResult.stdout.indexOf("## Next video ideas") > runResult.stdout.indexOf("## What not to copy"));
+    assert.ok(runResult.stdout.indexOf("## Next video ideas") > runResult.stdout.indexOf("## Channel playbook"));
     assert.match(runResult.stdout, /They are directions, not titles/);
-    assert.match(runResult.stdout, /hook:keep:questionEarly/);
-    assert.match(runResult.stdout, /Direction: an agent writes this sentence\. This command does not\./);
+    assert.match(runResult.stdout, /### Hook/);
+    assert.match(runResult.stdout, /Direction: /);
     assert.equal(runResult.stdout.includes('"sentence"'), false);
     const saved = JSON.parse(readFileSync(join(dir, "breakdowns", `${snapshot.channel.id}.json`), "utf8")) as BreakdownResult;
     assert.equal(saved.nextVideoIdeas?.ideas[0]?.id, "hook:keep:questionEarly");

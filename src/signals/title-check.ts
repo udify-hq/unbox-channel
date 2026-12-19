@@ -344,7 +344,7 @@ export function renderTitleCheck(result: TitleCheckResult, breakdowns: readonly 
     if (draft.traits.length === 0 && everyTraitListEmpty(breakdowns)) pushBlock(lines, NONE_MORE);
     else if (draft.traits.length === 0 && anyStoredTrait(breakdowns)) pushBlock(lines, NO_PATTERN);
     if (draft.overlap || draft.traits.length > 0) {
-      pushBlock(lines, "#### Ways to stand apart");
+      pushBlock(lines, "#### Other angles");
       if (draft.directionsNotMeasured) pushBlock(lines, draft.directionsNotMeasured);
       for (const direction of draft.directions) pushBlock(lines, direction);
     }

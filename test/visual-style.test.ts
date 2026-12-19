@@ -258,7 +258,7 @@ test("judgment is counted from labelled frames, and a look is not a production c
   assert.equal(keepFrame?.kind, "judgment");
   assert.equal(changeFrame?.kind, "judgment");
   assert.equal(changeFrame?.recurrence, undefined);
-  assert.match(changeFrame?.text ?? "", /Split-screen framing, seen in 5 of 9 videos\. If your channel copies this, it will look like split-screen framing\./);
+  assert.match(changeFrame?.text ?? "", /Split-screen framing, seen in 5 of 9 videos\./);
   assert.equal(framed.change.some((line) => line.id.startsWith("visual-change-footage")), false);
 
   const hue = buildVisualLines({ videos: [...[1, 2, 3, 4, 5].map((n) => videoLine(n, undefined, "blue")), ...[6, 7, 8, 9].map((n) => videoLine(n))] });

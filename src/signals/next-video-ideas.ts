@@ -1,7 +1,8 @@
 /**
  * Next video ideas (R7). Spec: design/specs/2026-12-09-next-video-ideas.md, decisions 1A–7A.
  * Teardown, breakdown, hook names and optional sentences in. No network, no clock, no model.
- * The sentence is judgment. This function never writes it, and a sentence that fails is left off.
+ * A caller sentence is judgment. When none is given, code writes the direction from the measured idea.
+ * A sentence that fails is left off.
  */
 
 import { BREAKDOWN_LINES, TOPICS } from "../config.ts";
@@ -399,14 +400,63 @@ function signatureSentence(breakdown: BreakdownResult): boolean {
   return breakdown.transcriptsNotMeasured === undefined && !found;
 }
 
-/** The direction line the command already prints. A missing sentence stays the command's own sentence. */
-export function nextVideoDirectionLine(sentence: string | undefined): string {
-  if (sentence === undefined) return "Direction: an agent writes this sentence. This command does not.";
+const IDEA_HEADING = {
+  topic: "Topic",
+  title: "Title angle",
+  hook: "Hook",
+  keep: "Keep",
+} as const;
+
+function ideaHeading(kind: NextVideoIdea["kind"]): string {
+  switch (kind) {
+    case "topic":
+    case "title":
+    case "hook":
+    case "keep":
+      return IDEA_HEADING[kind];
+    default: {
+      const never: never = kind;
+      return never;
+    }
+  }
+}
+
+function writtenDirection(idea: NextVideoIdea): string {
+  const fact = (idea.lines[0] ?? "a pattern already measured on this channel").replace(/\.$/, "");
+  switch (idea.kind) {
+    case "topic":
+      return `Direction: a video on the topic already linked to the stronger videos. ${fact}.`;
+    case "title":
+      return `Direction: a title that uses the angle already linked to the stronger videos. ${fact}.`;
+    case "hook":
+      return `Direction: open with the pattern already seen in the stronger videos. ${fact}.`;
+    case "keep":
+      return `Direction: use the pattern already seen in the stronger videos. ${fact}.`;
+    default: {
+      const never: never = idea.kind;
+      return never;
+    }
+  }
+}
+
+/** The direction line. A missing caller sentence is written from the measured idea. */
+export function nextVideoDirectionLine(sentence: string | undefined, idea?: NextVideoIdea): string {
+  if (sentence === undefined) return idea ? writtenDirection(idea) : "Direction: a pattern already measured on this channel.";
   const text = sentence.endsWith(".") ? sentence : `${sentence}.`;
   return `Direction (judgment): ${text}`;
 }
 
-/** Markdown for the section. Printed after What not to copy. */
+/** Up to 3 supporting bullets. Evidence takes the last slot when the idea has any. */
+export function ideaSupportBullets(idea: NextVideoIdea): string[] {
+  const room = idea.evidence.length > 0 ? 2 : 3;
+  const bullets = idea.lines.slice(0, room).map((line) => `- ${line}`);
+  if (idea.evidence.length > 0) {
+    bullets.push(`- Evidence: ${idea.evidence.map((item) => `"${item.title}" (${item.videoId})`).join("; ")}.`);
+  }
+  return bullets.slice(0, 3);
+}
+
+/** Markdown for the section. Printed after the channel playbook. */
 export function renderNextVideoIdeas(result: NextVideoIdeas, breakdown: BreakdownResult): string {
   const lines = ["## Next video ideas", "", "Ideas come from what this channel already does. They are directions, not titles.", ""];
   if (result.ideas.length === 0) {
@@ -414,17 +464,13 @@ export function renderNextVideoIdeas(result: NextVideoIdeas, breakdown: Breakdow
     if (breakdown.catchphrasesLeftOut !== undefined) lines.push(catchphraseMoreNote(breakdown.catchphrasesLeftOut), "");
     return `${lines.join("\n")}\n`;
   }
-  const texts = new Map([...breakdown.change, ...breakdown.notToCopy].map((line) => [line.id, line.text]));
   for (const idea of result.ideas) {
-    lines.push(`### ${idea.id}`, "", `Kind: ${idea.evidenceKind}.`, "");
-    for (const line of idea.lines) lines.push(line, "");
-    if (idea.evidence.length > 0) lines.push(`Evidence: ${idea.evidence.map((item) => `"${item.title}" (${item.videoId})`).join("; ")}.`, "");
-    lines.push(nextVideoDirectionLine(idea.sentence), "", "Stand apart:", "");
-    if (idea.standApart.change.length === 0) lines.push("No change line.", "");
-    else for (const id of idea.standApart.change) lines.push(`- ${id}: ${texts.get(id) ?? id}`, "");
-    for (const id of idea.standApart.notToCopy) lines.push(`- ${id}: ${texts.get(id) ?? id}`, "");
-    if (signatureSentence(breakdown)) lines.push("No signature element found.", "");
+    lines.push(`### ${ideaHeading(idea.kind)}`, "");
+    for (const bullet of ideaSupportBullets(idea)) lines.push(bullet);
+    if (ideaSupportBullets(idea).length > 0) lines.push("");
+    lines.push(nextVideoDirectionLine(idea.sentence, idea), "");
   }
+  if (signatureSentence(breakdown)) lines.push("No signature element found.", "");
   if (breakdown.catchphrasesLeftOut !== undefined) lines.push(catchphraseMoreNote(breakdown.catchphrasesLeftOut), "");
   return `${lines.join("\n")}\n`;
 }

@@ -21,13 +21,14 @@ import {
 import { fetchWatchPage, parseWatchPage } from "./ingest/watch.ts";
 import { buildBreakdown, renderBreakdownParts, type BreakdownKeepFlag, type BreakdownKind, type BreakdownLabels, type BreakdownLine, type BreakdownResult, type BreakdownVideoInput } from "./signals/breakdown.ts";
 import { compareMine, renderMine } from "./signals/mine.ts";
-import { buildNextVideoIdeas, renderNextVideoIdeas } from "./signals/next-video-ideas.ts";
+import { buildNextVideoIdeas, nextVideoDirectionLine, renderNextVideoIdeas } from "./signals/next-video-ideas.ts";
 import { buildVisualLines, visualStyleFromRead, type VisualBreakdownLine, type VisualLabelInput, type VisualStyle } from "./signals/visual-style.ts";
 import { buildReport, watchUrl, type ReportLine } from "./report/build.ts";
 import { buildCard, renderCardPng, renderCardSvg } from "./report/card.ts";
 import { renderChatSummary } from "./report/chat.ts";
 import { renderHtml } from "./report/html.ts";
 import { saveReport } from "./report/save.ts";
+import { summaryBullets } from "./report/headline.ts";
 import { renderMarkdown, teardownChannel } from "./teardown.ts";
 import { adjustBreakdown, applyPageFacts, breakdownCandidates, rejectionForAdd, renderBreakdown, selectBreakdown } from "./signals/breakdown-selection.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
@@ -338,7 +339,9 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
     const rejection = rejectionForAdd(snapshot, raw);
     if (rejection !== undefined) return fail(rejection);
   }
-  emit(renderMarkdown(teardownChannel(snapshot, { now: referenceNow(snapshot) })));
+  const opening = teardownChannel(snapshot, { now: referenceNow(snapshot) });
+  emit(`## Summary\n\n${summaryBullets(opening).map((bullet) => `- ${bullet}`).join("\n")}\n\n`);
+  emit(renderMarkdown(opening));
   snapshot = await readDates(snapshot, input.fetcher ?? livePages(), input.now, emit);
   const selected = selectBreakdown(snapshot, input.now);
   const adjusted = adjustBreakdown(selected, snapshot, { drop: drops.drop, add: input.add, ...(more.more !== undefined ? { more: more.more } : {}) }, input.now);
@@ -433,7 +436,11 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   const json = `${JSON.stringify(body, null, 2)}\n`;
   const path = writeBreakdown(snapshot.channel.id, json);
   emitErr(`Breakdown: ${path}\n`);
-  const parts = `${renderBreakdownParts(result)}${renderNextVideoIdeas(nextVideoIdeas, result)}${mine ? renderMine(mine) : ""}`;
+  const firstIdea = nextVideoIdeas.ideas[0];
+  const yourNext = firstIdea
+    ? `## Your next video\n\n${nextVideoDirectionLine(firstIdea.sentence, firstIdea)}\n\n`
+    : `## Your next video\n\n${nextVideoIdeas.empty ?? "No idea with enough evidence."}\n\n`;
+  const parts = `${yourNext}${renderBreakdownParts(result)}${renderNextVideoIdeas(nextVideoIdeas, result)}${mine ? renderMine(mine) : ""}`;
   if (input.json) emitOut(json);
   else if (chat) emitErr(parts);
   else emitOut(parts);

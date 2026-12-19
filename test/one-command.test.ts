@@ -156,10 +156,10 @@ test("the breakdown prints R1, then the list, then the requests-left line", asyn
     assert.match(stdoutAtRead, /# Channel teardown:/);
     assert.match(stdoutAtRead, /Selected for a breakdown/);
     assert.ok(stdoutAtRead.indexOf("# Channel teardown:") < stdoutAtRead.indexOf("Selected for a breakdown"));
-    assert.doesNotMatch(stdoutAtRead, /## Keep/);
+    assert.doesNotMatch(stdoutAtRead, /## What drives views/);
     assert.match(run.stderr, /Read transcript 1 of 2\. About 0 transcript reads left\./);
     assert.match(run.stderr, /Read transcript 2 of 2\. About 0 transcript reads left\./);
-    assert.match(run.stdout, /## Keep/);
+    assert.match(run.stdout, /## What drives views/);
     assert.match(run.stdout, /Titles talk to the viewer as "you" \(2 of 2\)/);
   });
 });
@@ -182,7 +182,7 @@ test("channel does not open, confirm writes nothing, no-open and json follow the
     };
     const channel = await runCli(["channel", "--from", file], base);
     assert.equal(channel.status, 0, channel.stderr);
-    assert.doesNotMatch(channel.stdout, /## Keep/);
+    assert.doesNotMatch(channel.stdout, /## What drives views/);
     assert.equal(opened.length, 0);
     const reportDir = join(dir, "reports");
     const beforeConfirm = readdirSync(reportDir).map((name) => [name, readFileSync(join(reportDir, name), "utf8")] as const);
@@ -192,7 +192,7 @@ test("channel does not open, confirm writes nothing, no-open and json follow the
     assert.match(confirmed.stdout, /# Channel teardown:/);
     assert.match(confirmed.stdout, /Selected for a breakdown/);
     assert.match(confirmed.stderr, /Paused before reading transcripts/);
-    assert.doesNotMatch(confirmed.stdout, /## Keep/);
+    assert.doesNotMatch(confirmed.stdout, /## What drives views/);
     assert.equal(opened.length, 0);
     assert.equal(existsSync(join(dir, "breakdowns")), false);
     const afterConfirm = readdirSync(reportDir).map((name) => [name, readFileSync(join(reportDir, name), "utf8")] as const);
@@ -319,11 +319,11 @@ test("a finished breakdown with no keep line and no change line does not fall ba
       },
     });
     assert.equal(run.status, 0, run.stderr);
-    const keepPart = run.stdout.slice(run.stdout.indexOf("## Keep"), run.stdout.indexOf("## Change to stand apart"));
-    const changePart = run.stdout.slice(run.stdout.indexOf("## Change to stand apart"), run.stdout.indexOf("## What not to copy"));
+    const keepPart = run.stdout.slice(run.stdout.indexOf("## What drives views"), run.stdout.indexOf("## Channel playbook"));
+    const changePart = run.stdout.slice(run.stdout.indexOf("## Channel playbook"), run.stdout.indexOf("## Next video ideas"));
     assert.match(keepPart, /No clear pattern\./);
     assert.doesNotMatch(keepPart, /^- /m);
-    assert.match(changePart, /No change line\./);
+    assert.match(changePart, /No playbook line\./);
     assert.doesNotMatch(changePart, /^- /m);
     assert.match(run.stdout, /more common among top videos \(provisional\)/);
     const reportLine = run.stderr.split("\n").find((line) => line.startsWith("Report: "));

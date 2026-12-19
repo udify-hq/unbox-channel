@@ -190,7 +190,7 @@ test("test 8: the share card shows no performance numbers, hides the channel nam
     const text = cardText(card);
     const svg = renderCardSvg(card);
     for (const out of [text, svg]) {
-      assert.doesNotMatch(out, /×|views|outperformer|usual level|top videos|above/i);
+      assert.doesNotMatch(out.replaceAll("What drives views", ""), /×|views|outperformer|usual level|top videos|above/i);
       assert.ok(!out.includes(s.channel.title), "channel name hidden");
       assert.ok(out.includes(CARD_FOOTER));
     }
@@ -427,13 +427,13 @@ test("the report stays light, including when a dark colour scheme is preferred",
   assert.match(css, /--ink:#1c2433/);
 });
 
-test("Evidence and Bằng chứng start closed, and print still opens every details element", () => {
+test("Evidence and Bằng chứng start open, and print still opens every details element", () => {
   const html = renderHtml(buildReport(teardownChannel(withTop, { now: NOW })), { markdown: renderMarkdown(teardownChannel(withTop, { now: NOW })) });
   const { en, vi } = blocks(html);
   const enDetails = en.match(/<details class="section evidence-block"[^>]*>/)?.[0] ?? "";
   const viDetails = vi.match(/<details class="section evidence-block"[^>]*>/)?.[0] ?? "";
-  assert.equal(enDetails, `<details class="section evidence-block">`);
-  assert.equal(viDetails, `<details class="section evidence-block">`);
+  assert.equal(enDetails, `<details class="section evidence-block" open>`);
+  assert.equal(viDetails, `<details class="section evidence-block" open>`);
   assert.match(en, /<summary><h2>Evidence<\/h2><\/summary>/);
   assert.match(vi, /<summary><h2>Bằng chứng<\/h2><\/summary>/);
   assert.match(en, /Most viewed/);

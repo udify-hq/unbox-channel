@@ -41,7 +41,6 @@ const BASIS = "A shared system is the part worth learning when most of the conte
 const TREND = "Not measured: a trend shared by many channels. This breakdown is one channel.";
 const NAME_HANDLE = "Not measured: channel name and handle. This command does not take --mine.";
 const SIGNATURE_NOTE = "Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them.";
-const COPIES = "If your channel copies this, it will look like";
 
 const GENERIC = ["Generic or Repetitive Content"] as const;
 const PREMISE_SECTIONS = ["Generic or Repetitive Content", "Unsatisfying or Off-putting Content"] as const;
@@ -561,7 +560,7 @@ function seriesLines(snapshot: ChannelSnapshot, rows: readonly ReadRow[], titles
     return reportedLine(
       `series-${index + 1}`,
       "not-to-copy",
-      `Series name "${name}", seen in ${hits.length} of ${of} ${ofWhat}. ${COPIES} ${name}.`,
+      `Series name "${name}", seen in ${hits.length} of ${of} ${ofWhat}.`,
       hits.length,
       of,
       ofWhat,
@@ -628,7 +627,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
     change.push(reportedLine(
       "title-frame",
       "change",
-      `Title frame "${top.pattern}", seen in ${top.titles.length} of ${forms.titles} titles. ${COPIES} this frame.`,
+      `Title frame "${top.pattern}", seen in ${top.titles.length} of ${forms.titles} titles.`,
       top.titles.length,
       forms.titles,
       "titles",
@@ -644,7 +643,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
     change.push(reportedLine(
       "thumbnail-family",
       "change",
-      `Thumbnail family, seen in ${family.videos.length} of ${thumbs.read} thumbnails. ${COPIES} this family.`,
+      `Thumbnail family, seen in ${family.videos.length} of ${thumbs.read} thumbnails.`,
       family.videos.length,
       thumbs.read,
       "thumbnails",
@@ -661,7 +660,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
       change.push(reportedLine(
         `script-skeleton-${index + 1}`,
         "change",
-        `Script skeleton "${group.display}", seen in ${group.ids.length} of ${readable} videos. ${COPIES} this skeleton.`,
+        `Script skeleton "${group.display}", seen in ${group.ids.length} of ${readable} videos.`,
         group.ids.length,
         readable,
         "readable videos",
@@ -675,7 +674,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
       change.push(reportedLine(
         `premise-${index + 1}`,
         "change",
-        `Emotional premise "${group.display}", seen in ${group.ids.length} of ${readable} videos. ${COPIES} this premise.`,
+        `Emotional premise "${group.display}", seen in ${group.ids.length} of ${readable} videos.`,
         group.ids.length,
         readable,
         "readable videos",
@@ -689,7 +688,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
       change.push(reportedLine(
         "reads-out",
         "change",
-        `Reading out material the channel did not write, seen in ${reading.length} of ${readable} videos. ${COPIES} reading out that material.`,
+        `Reading out material the channel did not write, seen in ${reading.length} of ${readable} videos.`,
         reading.length,
         readable,
         "readable videos",
@@ -710,7 +709,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
       notToCopy.push(reportedLine(
         `catchphrase-${index + 1}`,
         "not-to-copy",
-        `Repeated in ${phrase.hits.length} videos: "${phrase.key}". ${COPIES} this line.`,
+        `Repeated in ${phrase.hits.length} videos: "${phrase.key}".`,
         phrase.hits.length,
         readable,
         "readable videos",
@@ -733,7 +732,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
     notToCopy.push(reportedLine(
       `signature-${index + 1}`,
       "not-to-copy",
-      `${group.display}, seen in ${group.ids.length} of ${order.length} videos. ${COPIES} ${group.display}.`,
+      `${group.display}, seen in ${group.ids.length} of ${order.length} videos.`,
       group.ids.length,
       order.length,
       "selected videos",
@@ -746,7 +745,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
     notToCopy.push(reportedLine(
       `layout-${index + 1}`,
       "not-to-copy",
-      `Layout "${group.display}", seen in ${group.ids.length} of ${order.length} videos. ${COPIES} this layout.`,
+      `Layout "${group.display}", seen in ${group.ids.length} of ${order.length} videos.`,
       group.ids.length,
       order.length,
       "selected videos",
@@ -828,15 +827,15 @@ function renderLine(item: BreakdownLine): string {
 
 /** Markdown for the three parts. The selection list is printed by the command before this. */
 export function renderBreakdownParts(result: BreakdownResult): string {
-  const lines: string[] = ["## Keep", "", `Transcript patterns count readable videos: ${result.readable} of ${result.selected}.`, "", BASIS, ""];
+  const lines: string[] = ["## What drives views", "", `Transcript patterns count readable videos: ${result.readable} of ${result.selected}.`, "", BASIS, ""];
   if (result.transcriptsNotMeasured) lines.push(result.transcriptsNotMeasured, "");
   if (result.keep.length === 0) lines.push("No clear pattern.", "");
   else for (const item of result.keep) lines.push(renderLine(item), "");
-  lines.push(`Patterns tried: ${result.patternsTried}. Shown: ${result.patternsShown}.`, "", "## Change to stand apart", "");
-  if (result.change.length === 0) lines.push("No change line.", "");
+  lines.push(`Patterns tried: ${result.patternsTried}. Shown: ${result.patternsShown}.`, "", "## Channel playbook", "");
+  if (result.change.length === 0) lines.push("No playbook line.", "");
   else for (const item of result.change) lines.push(renderLine(item), "");
   const trend = result.notMeasured.find((sentence) => sentence.startsWith("Not measured: a trend")) ?? TREND;
-  lines.push(trend, "", "## What not to copy", "");
+  lines.push(trend, "");
   const catchphraseLines = result.notToCopy.filter((item) => item.id.startsWith("catchphrase-"));
   const otherLines = result.notToCopy.filter((item) => !item.id.startsWith("catchphrase-"));
   for (const item of catchphraseLines) lines.push(renderLine(item), "");
