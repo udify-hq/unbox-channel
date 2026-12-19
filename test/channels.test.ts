@@ -198,7 +198,8 @@ test("the CLI prints Markdown and JSON for two fictional snapshots and refuses m
   assert.match(md.stdout, /\| seen in \d+ of 2 channels \|/);
   assert.match(md.stdout, /# Channel teardown: \[Volt Bench Repairs \(fictional\)\]\(https:\/\/www\.youtube\.com\/channel\/UCfictionalVoltBench00000\)/);
   assert.match(md.stdout, /# Channel teardown: \[Quiet Orchard Radio \(fictional\)\]\(https:\/\/www\.youtube\.com\/channel\/UCfictionalQuietOrchard00\)/);
-  assert.equal(md.stderr.match(/Report: /g)?.length, 2);
+  assert.equal(md.stderr.match(/Report: /g)?.length, 3);
+  assert.match(md.stderr, /compare-/);
 
   const json = run([...args, "--json"]);
   assert.equal(json.status, 0, json.stderr);

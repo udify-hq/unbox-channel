@@ -1,7 +1,7 @@
 import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, CHANNEL_TIER, COMMENT_THEMES, FEW_VIDEO, INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_CHECK, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U, VIDEO_TEARDOWN, VIEWER_INSIGHTS, VIEWS_DROP, VISUAL_STYLE } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "channel-dna", "hook-comparison", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "next-video-blueprint", "channel-blueprint", "mine"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "channel-dna", "hook-comparison", "topic-groups", "title-forms", "thumbnails", "several-channels", "opportunity-gaps", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "next-video-blueprint", "channel-blueprint", "mine"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -122,6 +122,14 @@ export const EXPLAIN: Record<SignalId, string> = {
     `Up to ${CHANNELS.maxPerRun} reference channels in one run. Each channel is analysed on its own, against its own videos, and only then put next to the others. The same channel given more than once is rejected.`,
     `One column per channel. A pattern is listed when it passes that signal's own rule in at least ${CHANNELS.minShared} channels. The summary row says "seen in N of M channels". A pattern that passes in fewer channels stays on that channel's own teardown and is not listed here.`,
     `Title traits pass when they are listed (seen in at least ${TF.minSeen} titles). The same masked title frame passes when it meets the frame rule on a channel. A topic group passes when it is shown, and the same keywords are the same group. A top-vs-rest trait passes when it is reported. A thumbnail family passes when the largest family holds at least ${TH.familyChangeShare * 100}% of measured thumbnails. An inflection point passes when one is found.`,
+  ].join("\n"),
+  "opportunity-gaps": [
+    "Opportunity Gaps on a compare of 2 to 5 channels. The first channel is the target. The others are peers. Correlation, not cause.",
+    "A topic row is a topic group the peer already shows, with median views at least 1.0× that peer's usual level or at least one outperformer in the group. The target has not covered it when no target long-form title contains every keyword of that group. The row says seen in N of M for the peer's long-form videos.",
+    "A length row needs a measured target length and a peer with at least one outperformer of known length. It prints the target range most videos sit in, as a clock, and the median length of those peer videos, as a clock. The row is added only when the two median clocks differ.",
+    "A cadence row needs both channels measured, a peer with at least one outperformer, and two different cadence wordings. It prints each median gap in days.",
+    `A title-angle row is a title trait or title frame the peer's top-versus-rest comparison reported. The target is absent or rare when a title trait is seen in fewer than ${TF.minSeen} titles, or the target does not list that frame. The row says seen in N of M of the peer's top videos.`,
+    "When no row is measured, the report says: No opportunity gap was measured between these channels. One channel adds no section. No placeholder row is invented.",
   ].join("\n"),
   "breakdown-selection": [
     `Choosing the videos for a channel breakdown. Up to ${BREAKDOWN.mostViewed} most viewed long-form videos in the last 12 months, then up to ${BREAKDOWN.newest} newest, with no repeated video id. On a duplicate, the most-viewed group keeps the video and the newest group takes the next one. The function does not read pages, the cache, the clock or a model.`,

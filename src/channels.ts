@@ -1,5 +1,6 @@
 import { CHANNELS, INFLECTION, THUMBNAILS } from "./config.ts";
 import { channelMarkdown } from "./channel-link.ts";
+import { opportunityGaps, opportunityGapsMarkdown, type OpportunityGaps } from "./signals/opportunity-gaps.ts";
 import { renderMarkdown, type ChannelTeardown } from "./teardown.ts";
 
 /**
@@ -33,6 +34,8 @@ export interface ChannelPattern {
 export interface ChannelsSideBySide {
   channels: ChannelTeardown[];
   patterns: ChannelPattern[];
+  /** Present when two or more channels are compared. The first channel is the target. */
+  opportunityGaps?: OpportunityGaps;
 }
 
 interface Hit {
@@ -122,7 +125,7 @@ export function compareChannels(channels: ChannelTeardown[]): ChannelsSideBySide
     patterns.push({ id, kind: hit.kind, label: hit.label, columns, seen, of: channels.length, summary: `seen in ${seen} of ${channels.length} channels` });
   }
   patterns.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.label.localeCompare(b.label) || a.id.localeCompare(b.id));
-  return { channels, patterns };
+  return { channels, patterns, ...(channels.length >= 2 ? { opportunityGaps: opportunityGaps(channels) } : {}) };
 }
 
 function headers(channels: ChannelTeardown[]): string[] {
@@ -143,6 +146,7 @@ export function renderChannelsMarkdown(side: ChannelsSideBySide): string {
     }
   }
   out.push("");
+  if (side.opportunityGaps) out.push(opportunityGapsMarkdown(side.opportunityGaps, side.channels.length));
   for (const t of side.channels) out.push(renderMarkdown(t).trimEnd(), "");
   return out.join("\n").replace(/\n*$/, "\n");
 }

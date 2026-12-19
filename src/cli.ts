@@ -18,6 +18,8 @@ import { buildReport, type Report } from "./report/build.ts";
 import { buildCard, cardText, renderCardPng, renderCardSvg } from "./report/card.ts";
 import { renderHtml } from "./report/html.ts";
 import { saveReport } from "./report/save.ts";
+import { compareChannels } from "./channels.ts";
+import { renderCompareHtml } from "./signals/opportunity-gaps.ts";
 import { THUMBNAIL_LABELS } from "./signals/thumbnails.ts";
 import { runVideoCommand } from "./video-run.ts";
 import { VERSION } from "./version.ts";
@@ -359,6 +361,16 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<CliRun
       const copyTo = values.html === undefined ? undefined : prepared.items.length === 1 ? values.html : htmlCopy(values.html, item.teardown.channel.id);
       const saved = saveReport(report, renderHtml(report, { markdown: item.markdown, lang: prepared.lang }), copyTo === undefined ? {} : { copyTo });
       writeError(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
+    }
+    if (prepared.items.length >= 2) {
+      const gaps = compareChannels(prepared.items.map((item) => item.teardown)).opportunityGaps;
+      if (gaps) {
+        const dir = join(cacheDir(), "reports");
+        mkdirSync(dir, { recursive: true });
+        const comparePath = join(dir, `compare-${prepared.items.map((item) => item.teardown.channel.id.replace(/[^\w-]/g, "_")).join("-")}.html`);
+        writeFileSync(comparePath, renderCompareHtml(gaps, prepared.lang));
+        writeError(`Report: ${comparePath}\n`);
+      }
     }
     return done(0);
   }
