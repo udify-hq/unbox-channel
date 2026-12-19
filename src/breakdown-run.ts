@@ -140,6 +140,22 @@ function realChannelId(id: string): string | undefined {
   return id !== "" && id !== "local" ? id : undefined;
 }
 
+/** Copy readable transcripts from this walk onto an in-memory snapshot. The copy is not written as a transcript file. */
+function attachBreakdownTranscripts(snapshot: ChannelSnapshot, videos: readonly BreakdownVideoInput[]): ChannelSnapshot {
+  const byId = new Map(videos.map((entry) => [entry.videoId, entry] as const));
+  return {
+    ...snapshot,
+    videos: snapshot.videos.map((video) => {
+      const entry = byId.get(video.id);
+      if (!entry || "status" in entry) return video;
+      if ("segments" in entry) {
+        return { ...video, transcriptSegments: entry.segments, transcript: entry.segments.map((segment) => segment.text).join(" "), transcriptSource: video.transcriptSource ?? "cache" };
+      }
+      return { ...video, transcript: entry.text, transcriptSource: video.transcriptSource ?? "file" };
+    }),
+  };
+}
+
 function mineVideos(snapshot: ChannelSnapshot): BreakdownVideoInput[] {
   const videos: BreakdownVideoInput[] = [];
   for (const video of snapshot.videos) {
@@ -435,7 +451,10 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   result.notMeasured.push(...visual.notMeasured);
   result.patternsShown = result.keep.length;
   const hookFlags = [...new Set((input.keepFlags ?? []).filter((flag) => flag.hook === true).map((flag) => flag.name))];
-  const nextVideoIdeas = buildNextVideoIdeas(teardownChannel(snapshot, { now: referenceNow(snapshot) }), result, { hookFlags });
+  const reportSnapshot = attachBreakdownTranscripts(snapshot, videos);
+  const teardown = teardownChannel(reportSnapshot, { now: referenceNow(snapshot) });
+  result.hookComparison = teardown.hookComparison;
+  const nextVideoIdeas = buildNextVideoIdeas(teardown, result, { hookFlags });
   result.nextVideoIdeas = nextVideoIdeas;
   if (mineSnapshot) result.notMeasured = result.notMeasured.filter((sentence) => sentence !== OLD_NAME);
   const mine = mineSnapshot ? compareMine(snapshot, mineSnapshot, result, { videos: mineVideos(mineSnapshot) }) : undefined;
@@ -452,7 +471,6 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   else if (chat) emitErr(parts);
   else emitOut(parts);
   const lines = mainLines(result);
-  const teardown = teardownChannel(snapshot, { now: referenceNow(snapshot) });
   const keep = reportLines(result.keep);
   const change = reportLines(result.change);
   const report = buildReport(teardown, { keep, change, transcriptBreakdown: true, transcriptsRead: { read: result.readable, of: result.selected } });

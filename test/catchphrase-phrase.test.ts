@@ -170,9 +170,9 @@ test("saved breakdown JSON carries the 5-word match and not a longer transcript 
     const saved = readFileSync(join(dir, "breakdowns", "UCfictional0000000000000.json"), "utf8");
     assert.equal(saved.includes(PHRASE), true);
     assert.equal(saved.includes(LONGER), false);
-    assert.equal(saved.includes(spoken(idOf(1), PHRASE)), false);
-    assert.equal(saved.includes(`${idOf(1)}w0`), false);
     const parsed = JSON.parse(saved) as BreakdownResult;
+    assert.equal(parsed.hookComparison?.measured, true);
+    assert.equal(parsed.notToCopy.find((line) => line.id === "catchphrase-1")?.text.includes(spoken(idOf(1), PHRASE)), false);
     assert.equal("transcript" in parsed, false);
     assert.equal("segments" in parsed, false);
     const reportLine = runResult.stderr.split("\n").find((line) => line.startsWith("Report: "));

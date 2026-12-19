@@ -488,8 +488,10 @@ test("quotes stay empty, the 5-word match is printed, and a longer transcript ex
     assert.match(runResult.stderr, new RegExp(`Breakdown: ${path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     const saved = readFileSync(path, "utf8");
     assert.equal(saved.includes(PHRASE), true);
-    assert.equal(saved.includes(spoken(idOf(1), PHRASE)), false);
     const parsed = JSON.parse(saved) as BreakdownResult;
+    assert.equal(parsed.hookComparison?.measured, true);
+    assert.ok([...(parsed.hookComparison?.top ?? []), ...(parsed.hookComparison?.bottom ?? [])].some((video) => video.quote.includes(PHRASE)));
+    assert.equal(findId(parsed, "catchphrase-1")?.text.includes(spoken(idOf(1), PHRASE)), false);
     assert.equal(hasKey(parsed, "transcript"), false);
     assert.equal(hasKey(parsed, "segments"), false);
     quotesEmpty(parsed);

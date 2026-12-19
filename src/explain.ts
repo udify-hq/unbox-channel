@@ -1,7 +1,7 @@
 import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, CHANNEL_TIER, COMMENT_THEMES, FEW_VIDEO, INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_CHECK, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U, VIDEO_TEARDOWN, VIEWER_INSIGHTS, VIEWS_DROP, VISUAL_STYLE } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "channel-dna", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "mine"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "channel-dna", "hook-comparison", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "mine"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -79,6 +79,14 @@ export const EXPLAIN: Record<SignalId, string> = {
     `Upload cadence: the cadence median gap, worded with the same bands as the HTML cadence figure, when cadence was measured (${REPORT.minDatedForCadence} dated long-form videos).`,
     `Views drop: the existing views-drop note, only when at least ${VIEWS_DROP.minNewest} newest long-form videos have views and their median is at most ${VIEWS_DROP.maxShareOfTop} of the most-viewed video. A missing slot is left out. The card does not print Not measured for a slot.`,
     "The HTML card can copy that summary, draw a PNG on the page, and open share links for X, Facebook and LinkedIn. Those controls make no network call of their own.",
+  ].join("\n"),
+  "hook-comparison": [
+    "Top vs bottom opening hooks. Correlation, not cause. A video is in the pool when it is long-form, it has a public view count, and its transcript is usable.",
+    `The opening is the first ${VIDEO_TEARDOWN.hookSeconds} seconds. A segment counts when its start is a finite number strictly below ${VIDEO_TEARDOWN.hookSeconds}. With no such segment and a known duration, the opening is estimated from word count, and the printed line says so. With no timestamps and no duration, that video is left out.`,
+    "When the usual level was measured and at least two pool videos have a ratio, videos are ranked by that ratio, then views, then video id. Otherwise they are ranked by views, then video id.",
+    "Six or more readable openings compare the top 3 with the bottom 3. Two to five compare floor(n / 2) on each side, with no video in both groups. Fewer than two omit the section.",
+    "The printed opening is the first 2 or 3 sentences of that window. Caption marks and clock stamps are removed. A sentence longer than 40 words keeps its first 40 words. The quote is evidence, not a line to reuse, and the rest of the transcript is not stored.",
+    "Each opening is checked for a question, a greeting, a channel or video intro, a filler phrase, a promise, and a named problem. The callout names a mark only when the top count and the bottom count differ, as seen in N of M. A ratio carries the estimate label.",
   ].join("\n"),
   "topic-groups": [
     "Topic groups by shared title keywords. Reports say 'group', never 'cluster'.",

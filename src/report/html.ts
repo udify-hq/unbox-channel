@@ -5,6 +5,7 @@ import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type Nex
 import { previewMissingLineVi } from "../signals/visual-style.ts";
 import { channelLabel, channelPageUrl } from "../channel-link.ts";
 import { channelDnaLines, shareIntents, shareSummary } from "../signals/channel-dna.ts";
+import type { HookComparison, HookVideo } from "../signals/hook-comparison.ts";
 import { viewerInsightView } from "../signals/viewer-insights.ts";
 import { longFormCountLine, longFormCountLineVi, sourceReadLineVi, viewsDropNote, type ChannelTeardown, type VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
@@ -718,7 +719,8 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const summary = vi ? "Số liệu" : "Data";
   const brand = opts.orgLinks === false ? "Unbox" : link("https://github.com/udify-hq/unbox-channel", "Unbox");
   const dnaLabelsRatio = !vi && r.teardown.channelDna?.breakout?.ratio !== undefined;
-  const showEstimate = !dnaLabelsRatio && (h.estimate || r.figures.some((f) => !("notMeasured" in f) && f.estimate) || (r.fewVideo ?? []).some((row) => row.en.includes("the median views of")));
+  const hooksLabelRatio = !vi && r.teardown.hookComparison?.estimate !== undefined;
+  const showEstimate = !dnaLabelsRatio && !hooksLabelRatio && (h.estimate || r.figures.some((f) => !("notMeasured" in f) && f.estimate) || (r.fewVideo ?? []).some((row) => row.en.includes("the median views of")));
   const badge = r.teardown.confidence ? `<p class="confidence">${esc(vi ? r.teardown.confidence.vi : r.teardown.confidence.en)}</p>` : "";
   const html = `${dnaCard(r, lang)}<p class="meta">${meta}</p>
 ${badge}
@@ -736,6 +738,7 @@ ${column(cols.change.title, cols.change.sub, "change", changeBody)}
 ${column(cols.next.title, cols.next.sub, "next", nextBody)}
 </div>
 ${r.oneChannel ? `<p class="small">${vi ? ONE_CHANNEL_VI : "These are this channel's patterns, which may be its own style. Add 2–4 channels of the same niche to see what they share."}</p>` : ""}
+${hookBlock(r.teardown.hookComparison, lang, dnaLabelsRatio)}
 ${viewerInsightsBlock(r.teardown, lang)}
 ${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown, opts.markdown)) : opts.markdown ? evidenceBlock("Evidence", `<pre>${esc(evidenceMarkdown(opts.markdown))}</pre>`) : ""}
 <details class="section" open><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${transcriptNote}${steps}</ul></details>
@@ -807,6 +810,30 @@ document.addEventListener("click",function(event){
 });
 })();`;
 
+function hookVideo(video: HookVideo, lang: "en" | "vi"): string {
+  const views = video.views.toLocaleString("en-US");
+  const ratio = video.ratio !== undefined ? `, ${ratioShown(video.ratio).toFixed(1)}× ${lang === "vi" ? "mức thường ngày" : "the usual level"}` : "";
+  const viewsText = lang === "vi" ? `${views} lượt xem` : `${views} views`;
+  const estimated = video.estimatedFromWordCount ? `<p class="small">${lang === "vi" ? "Ước tính từ số từ." : "Estimated from word count."}</p>` : "";
+  return `<article class="hook-video"><h4>${esc(video.title)}</h4><p class="small">${esc(viewsText)}${esc(ratio)}</p><blockquote>${esc(video.quote)}</blockquote>${estimated}</article>`;
+}
+
+function hookBlock(comparison: HookComparison | undefined, lang: "en" | "vi", dnaLabelsRatio: boolean): string {
+  if (!comparison?.measured) return "";
+  const vi = lang === "vi";
+  const estimate = comparison.estimate && (vi || !dnaLabelsRatio) ? `<p class="est">${esc(vi ? comparison.estimate.vi : comparison.estimate.en)}</p>` : "";
+  return `<details class="hooks" open><summary><h2>${vi ? "Mở đầu video" : "Opening hooks"}</h2></summary>
+<p>${esc(vi ? comparison.heading.vi : comparison.heading.en)}</p>
+<p class="hook-callout">${esc(vi ? comparison.callout.vi : comparison.callout.en)}</p>
+<div class="hook-cols">
+<section><h3>${vi ? "Nhóm cao" : "Top"}</h3>${comparison.top.map((video) => hookVideo(video, lang)).join("")}</section>
+<section><h3>${vi ? "Nhóm thấp" : "Bottom"}</h3>${comparison.bottom.map((video) => hookVideo(video, lang)).join("")}</section>
+</div>
+${estimate}
+<p class="small">${vi ? "Tương quan, không phải nguyên nhân." : "Correlation, not cause."}</p>
+</details>`;
+}
+
 function dnaCard(r: Report, lang: "en" | "vi"): string {
   const lines = channelDnaLines(r.teardown.channelDna ?? {}, lang);
   if (lines.length === 0) return "";
@@ -841,6 +868,12 @@ html{color-scheme:light}
 .dna-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
 .dna-actions button,.dna-actions a{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer}
 .dna-summary{display:none}
+.hooks{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:18px 0;box-shadow:var(--shadow)}
+.hooks>summary{cursor:pointer;list-style:none}.hooks>summary::-webkit-details-marker{display:none}
+.hooks h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
+.hook-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}
+.hook-video{margin:0 0 12px}.hook-video h4{margin:0 0 4px;font-size:16px}
+.hook-video blockquote{margin:6px 0 0;padding:0;color:#3d4658}
 .lang-switch{max-width:1080px;margin:0 auto;padding:28px 32px 0;display:flex;gap:18px;font-size:15px}
 .lang-switch label{cursor:pointer;color:var(--muted)}
 input[name="unbox-lang"]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -872,8 +905,8 @@ footer{color:var(--muted);font-size:13px;line-height:1.5;margin-top:48px;padding
 .en,.vi{padding:8px 16px 56px}
 .lang-switch{padding:20px 16px 0}
 h1{font-size:28px;line-height:1.2}
-.figs,.cols{grid-template-columns:minmax(0,1fr)}
-.chart,.fig,.col,.dna,.table-wrap,pre{max-width:100%;min-width:0}
+.figs,.cols,.hook-cols{grid-template-columns:minmax(0,1fr)}
+.chart,.fig,.col,.dna,.hooks,.table-wrap,pre{max-width:100%;min-width:0}
 pre{overflow-x:auto}
 table{max-width:none}
 }

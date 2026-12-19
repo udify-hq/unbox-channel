@@ -34,6 +34,7 @@ Cần Node 22 trở lên. Lệnh này đọc trang công khai và không cần k
 - **Người xem nói gì.** `channel` in Góc nhìn người xem sau phần video top so với phần còn lại: câu hỏi nhiều nhất, chủ đề người xem đòi làm, điều người xem khen, và chỗ người xem chê hoặc góp ý. Một câu hỏi lặp lại có thể thành ý tưởng video tiếp theo đầu tiên. Bình luận là điều một số người xem đã viết, không phải cả khán giả. Kênh ít bình luận hoặc đã tắt bình luận không bịa ra nhận xét. Các mức cắt mới vẫn provisional cho đến khi hiệu chỉnh.
 
 - **DNA kênh.** Báo cáo HTML, Markdown, phần tóm tắt trong chat và tiện ích mở rộng đặt thẻ DNA kênh ở đầu: mẫu tiêu đề lặp lại nhiều nhất, độ dài vàng, video nổi bật, nhịp đăng, và ghi chú tụt view khi ghi chú đó có. Mục chưa đo được thì bỏ qua. Thẻ HTML có thể sao chép tóm tắt, tải ảnh PNG vẽ ngay trên trang, và mở liên kết chia sẻ lên X, Facebook và LinkedIn. Các nút đó ở trên trang và không gọi mạng.
+- **Mở đầu video.** Khi breakdown có transcript đọc được, báo cáo so phần mở đầu của video nhiều lượt xem hơn với video ít lượt xem hơn: 2 hoặc 3 câu đầu trong 30 giây đầu, tiêu đề, lượt xem, và một câu nêu khác biệt mà mã đo được. Từ 6 transcript trở lên thì so 3 với 3. Từ 2 đến 5 thì nhóm nhỏ hơn và ghi đúng số lượng. Dưới 2 thì bỏ mục này.
 
 `channel` lưu một báo cáo HTML trong thư mục cache và in đường dẫn. `share` vẽ một thẻ từ báo cáo gần nhất, về điều bạn học được. Thẻ không hiện lượt xem hay tỷ lệ.
 
