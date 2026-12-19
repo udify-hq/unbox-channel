@@ -292,7 +292,14 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   }
   let snapshot: ChannelSnapshot;
   if (input.snapshot !== undefined) snapshot = input.snapshot;
-  else if (input.files.length === 1) snapshot = loadSnapshot(input.files[0]!);
+  else if (input.files.length === 1) {
+    try {
+      snapshot = loadSnapshot(input.files[0]!);
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : String(caught);
+      return fail(message.endsWith("\n") ? message : `${message}\n`);
+    }
+  }
   else {
     const key = resolvedApiKey(input.apiKey);
     try {

@@ -135,7 +135,7 @@ test("unbox-channel mcp returns the same channel JSON and explain text as the CL
     const missingPath = snap("missing-channel.json");
     const missing = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: [missingPath] } }));
     const missingCli = cli(["channel", "--from", missingPath, "--json"]);
-    assert.equal(missingCli.status, 1);
+    assert.equal(missingCli.status, 2);
     assert.equal(missing.isError, true);
     assert.equal(missing.text, missingCli.stderr);
 

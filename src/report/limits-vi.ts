@@ -11,15 +11,15 @@ const LEFT_OUT: [RegExp, (n: string) => string][] = [
   [/^(\d+) length unknown$/, (n) => `${n} chưa rõ thời lượng`],
   [/^(\d+) views hidden or unknown$/, (n) => `${n} lượt xem bị ẩn hoặc chưa rõ`],
   [/^(\d+) under (\d+) days old or age unknown$/, (n) => `${n} chưa đủ ${USUAL_LEVEL.minAgeDays} ngày hoặc chưa rõ tuổi`],
-  [/^(\d+) channel below the minimum$/, (n) => `${n} kênh dưới mức tối thiểu`],
+  [/^(\d+) videos? while the channel is below the minimum$/, (n) => `${n} video khi kênh dưới mức tối thiểu`],
   [/^(\d+) too close to the start or end of the history$/, (n) => `${n} quá sát đầu hoặc cuối lịch sử kênh`],
   [/^(\d+) usual level under (\d+) views$/, (n) => `${n} mức thường ngày dưới ${USUAL_LEVEL.minUsualLevel} lượt xem`],
 ];
 
 const REASONS: [RegExp, (m: RegExpMatchArray) => string][] = [
-  [/^YouTube answered HTTP (\d+)\.$/, (m) => `YouTube trả lời HTTP ${m[1]}.`],
-  [/^YouTube's answer could not be read\.$/, () => "Không đọc được câu trả lời của YouTube."],
-  [/^YouTube showed a consent or verification page instead of the video page\.$/, () => "YouTube hiện trang đồng ý hoặc xác minh thay cho trang video."],
+  [/^YouTube answered HTTP (\d+)\.$/, (m) => `YouTube trả lời HTTP ${m[1]}`],
+  [/^YouTube's answer could not be read\.$/, () => "Không đọc được câu trả lời của YouTube"],
+  [/^YouTube showed a consent or verification page instead of the video page\.$/, () => "YouTube hiện trang đồng ý hoặc xác minh thay cho trang video"],
   [/^the page has no transcript button$/, () => "trang không có nút transcript"],
   [/^the browser automation library could not be loaded$/, () => "không tải được thư viện điều khiển trình duyệt"],
   [/^Google Chrome was not found on this machine$/, () => "không thấy Google Chrome trên máy này"],

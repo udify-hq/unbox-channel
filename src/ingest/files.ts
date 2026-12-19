@@ -65,7 +65,18 @@ export function readTextDir(dir: string): Map<string, string> {
 }
 
 export function loadSnapshot(path: string): ChannelSnapshot {
-  const data = JSON.parse(readFileSync(path, "utf8")) as Partial<ChannelSnapshot>;
+  let raw: string;
+  try {
+    raw = readFileSync(path, "utf8");
+  } catch {
+    throw new Error(`Could not read ${path}. Give a channel snapshot JSON file.`);
+  }
+  let data: Partial<ChannelSnapshot>;
+  try {
+    data = JSON.parse(raw) as Partial<ChannelSnapshot>;
+  } catch {
+    throw new Error(`${path} is not readable JSON. Give a channel snapshot JSON file.`);
+  }
   if (!data.channel?.title || !Array.isArray(data.videos)) throw new Error(`${path} is not a channel snapshot: it needs "channel.title" and a "videos" array.`);
   for (const v of data.videos) if (!v.id || typeof v.title !== "string") throw new Error(`${path}: every video needs an "id" and a "title".`);
   return { channel: { ...data.channel, id: data.channel.id ?? "local", title: data.channel.title }, source: data.source ?? "file", fetchedAt: data.fetchedAt, ...(Array.isArray(data.notes) ? { notes: data.notes.map(String) } : {}), videos: data.videos };

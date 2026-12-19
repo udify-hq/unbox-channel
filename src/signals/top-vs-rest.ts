@@ -216,7 +216,10 @@ export function topVsRest(snapshot: ChannelSnapshot, usual: UsualLevel, traits: 
   const top = compared.filter((c) => c.isTop).length;
   const rest = compared.length - top;
   const base = { top, rest, noRatio: snapshot.videos.length - ratioIds.size, tried: 0, shuffles: 0, traits: [] as TraitResult[] };
-  if (!usual.measured) return { ...base, measured: false, notMeasured: `Not measured: ${usual.notMeasured ?? "views relative to the usual level are not measured."}` };
+  if (!usual.measured) {
+    const reason = usual.notMeasured ?? "views relative to the usual level are not measured.";
+    return { ...base, measured: false, notMeasured: reason.startsWith("Not measured:") ? reason : `Not measured: ${reason}` };
+  }
   if (top < cfg.minTop || rest < cfg.minRest)
     return { ...base, measured: false, notMeasured: `Not measured: ${top} top videos and ${rest} others, ${cfg.minTop} and ${cfg.minRest} needed.` };
 

@@ -367,6 +367,10 @@ export async function runVideoCommand(input: VideoRunInput): Promise<VideoRun> {
       }
     }
     const read = fromRead(got);
+    const refused = !read.ok && read.refused !== undefined;
+    if (pageRead && watched === undefined && !refused) {
+      return fail(`Could not read "${videoId}" as a video. Give an 11-character video id or a watch URL.\n`);
+    }
     if (!read.ok) {
       if (read.refused !== undefined) {
         const report = statusReport(read.status, read.refused);

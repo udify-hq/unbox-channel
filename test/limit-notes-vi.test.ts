@@ -158,9 +158,9 @@ test("YouTube stop, partial history and cache notes are Vietnamese, and two warn
   for (const note of notes) assert.ok(opened.teardown.limits.includes(note), note);
 
   const expected = [
-    "Không đọc được lịch sử đăng (YouTube trả lời HTTP 403.). Chỉ kiểm tra các video mới nhất từ nguồn công khai.",
-    "YouTube ngừng trả lời sau 2 trên 6 video đã lấy mẫu (YouTube trả lời HTTP 429.). Không thử lại. Các bước kiểm tra chạy trên phần đã đọc; chạy lại sau để đọc phần còn lại.",
-    "YouTube ngừng trả lời sau 1 trên 4 video đã đo (Không đọc được câu trả lời của YouTube.). Không thử lại. Các bước kiểm tra chạy trên phần đã đọc; chạy lại sau để đọc phần còn lại.",
+    "Không đọc được lịch sử đăng (YouTube trả lời HTTP 403). Chỉ kiểm tra các video mới nhất từ nguồn công khai.",
+    "YouTube ngừng trả lời sau 2 trên 6 video đã lấy mẫu (YouTube trả lời HTTP 429). Không thử lại. Các bước kiểm tra chạy trên phần đã đọc; chạy lại sau để đọc phần còn lại.",
+    "YouTube ngừng trả lời sau 1 trên 4 video đã đo (Không đọc được câu trả lời của YouTube). Không thử lại. Các bước kiểm tra chạy trên phần đã đọc; chạy lại sau để đọc phần còn lại.",
     "Lịch sử đăng: đọc 1 video mới, phần còn lại lấy từ bộ nhớ đệm trên máy này (đọc hôm nay). Chạy lại với --no-cache để đọc lại.",
     "Lịch sử đăng: đọc 3 video mới, phần còn lại lấy từ bộ nhớ đệm trên máy này (đọc cách đây 1 ngày). Chạy lại với --no-cache để đọc lại.",
     "Khung xem trước của 1 video lấy từ bộ nhớ đệm trên máy này; chạy lại với --no-cache để đọc lại.",
