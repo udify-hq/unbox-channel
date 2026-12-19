@@ -41,25 +41,21 @@ test("glossary rows: a breakout count leads, and a small channel does not lead w
   }
 });
 
-test("a channel under the eligible minimum leads with rhythm and the top video, and shows the section", () => {
+test("a 12-video channel shows the small-sample badge and still shows what we can already tell", () => {
   const snap = channel(12, (j) => (j === 11 ? 9_000 : 1_000));
   const r = buildReport(teardownChannel(snap, { now: NOW }));
-  assert.equal(r.teardown.usualLevel.measured, false);
-  assert.equal(r.headline.template, "H8");
-  assert.match(r.headline.text, /median gap between uploads is 7 days/);
-  assert.match(r.headline.text, /The most viewed video has \d+(\.\d)?× the median views of the others/);
-  assert.equal(r.headline.estimate, true);
+  assert.equal(r.teardown.usualLevel.measured, true);
+  assert.equal(r.teardown.confidence?.en, "Small sample (12 videos)");
   assert.equal(r.headline.text.includes("No clear pattern"), false);
   assert.equal(r.headline.text.includes("provisional"), false);
   assert.ok(r.fewVideo && r.fewVideo.length >= 2);
   const html = renderHtml(r);
-  assert.match(html, /Our estimate, not YouTube's numbers\./);
-  assert.match(html, /Ước tính của Unbox, không phải số của YouTube\./);
+  assert.match(html, /Small sample \(12 videos\)/);
+  assert.match(html, /Mẫu nhỏ \(12 video\)/);
   assert.match(html, /What we can already tell/);
   assert.match(html, /Những gì đã thấy được/);
   assert.match(html, /Fictional linen notes 11/);
   assert.match(html, /Các lần đăng cách nhau 7 ngày/);
-  assert.equal(html.includes("normal views of the"), false);
   assert.equal(html.includes("No clear pattern:"), false);
 });
 
@@ -139,7 +135,9 @@ test("a one-day gap stays singular in the report", () => {
     videos: base.videos.map((v, i) => ({ ...v, publishedAt: new Date(NOW - (40 + i) * DAY).toISOString() })),
   };
   const r = buildReport(teardownChannel(snap, { now: NOW }));
-  assert.match(r.headline.text, /is 1 day\./);
+  const bullets = (r.fewVideo ?? []).map((b) => b.en).join(" ");
+  assert.match(bullets, /is 1 day\./);
+  assert.equal(bullets.includes("1 days"), false);
   assert.equal(r.headline.text.includes("1 days"), false);
   const html = renderHtml(r);
   assert.match(html, /Các lần đăng cách nhau 1 ngày/);

@@ -47,7 +47,7 @@ test("test 2: a flat channel leads with the breakout count (H6) and a small one 
   assert.equal(flat.headline.template, "H6");
   assert.match(flat.headline.text, /^None of the \d+ videos got 3× this channel's normal views\. They share no title trait we can see yet\.$/);
   const small = buildReport(teardownChannel(example("small-channel"), { now: NOW }));
-  assert.ok(small.headline.template === "H7" || small.headline.template === "H8");
+  assert.ok(small.headline.template === "H6" || small.headline.template === "H7" || small.headline.template === "H8");
   assert.equal(small.headline.text.includes("No clear pattern"), false);
   assert.equal(small.headline.text.includes("needed"), false);
 });

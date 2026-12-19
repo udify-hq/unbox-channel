@@ -23,7 +23,7 @@ export interface LengthPart {
 const isLong = (d: number | undefined): d is number => d !== undefined && d > SHORTS_MAX_SECONDS;
 const dateOf = (s: string | undefined) => (s === undefined || Number.isNaN(Date.parse(s)) ? undefined : Date.parse(s));
 
-export function lengthPart(snapshot: ChannelSnapshot, usual: UsualLevel, cfg = LENGTH): LengthPart {
+export function lengthPart(snapshot: ChannelSnapshot, usual: UsualLevel, cfg: typeof LENGTH = LENGTH, compare: { minTop: number; minRest: number } = TOP_VS_REST): LengthPart {
   // Snapshot order is newest first; periods read oldest first.
   const long = snapshot.videos.filter((v) => isLong(v.durationSeconds)).reverse();
   const secs = long.map((v) => v.durationSeconds!);
@@ -58,7 +58,7 @@ export function lengthPart(snapshot: ChannelSnapshot, usual: UsualLevel, cfg = L
     const pick = (top: boolean) => usual.videos.filter((v) => v.outperformer === top && byId.has(v.id)).map((v) => byId.get(v.id)!);
     const [t, r] = [pick(true), pick(false)];
     // Below the comparison's minimum the medians are not shown (spec: "the whole comparison" is Not measured).
-    if (t.length >= TOP_VS_REST.minTop && r.length >= TOP_VS_REST.minRest) out.topVsRest = { top: t.length, rest: r.length, ...(t.length ? { topMedianSeconds: median(t)! } : {}), ...(r.length ? { restMedianSeconds: median(r)! } : {}) };
+    if (t.length >= compare.minTop && r.length >= compare.minRest) out.topVsRest = { top: t.length, rest: r.length, ...(t.length ? { topMedianSeconds: median(t)! } : {}), ...(r.length ? { restMedianSeconds: median(r)! } : {}) };
   }
   return out;
 }

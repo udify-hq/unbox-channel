@@ -125,15 +125,15 @@ test("below the minimum: 19 comments and turned-off comments do not count, and n
 });
 
 test("when the usual level is not measured, top videos are not known", () => {
-  const snapshot = channel(4, []);
+  const snapshot = channel(2, []);
   const part = commentThemes(snapshot, usualLevel(snapshot, NOW));
   assert.equal(part.measured, false);
   assert.equal(part.topWithComments, 0);
   assert.equal(part.restWithComments, 0);
-  assert.equal(part.notMeasured, "Not measured: views relative to the usual level are not measured, so top videos are not known.");
+  assert.equal(part.notMeasured, "Not measured: 2 long-form videos, so each video is listed on its own.");
   assert.deepEqual(part.themes, []);
   const md = renderMarkdown(teardownChannel(snapshot, { now: NOW }));
-  assert.match(section(md), /Not measured: views relative to the usual level are not measured, so top videos are not known\./);
+  assert.match(section(md), /Not measured: 2 long-form videos, so each video is listed on its own\./);
   assert.match(section(md), /Comments are what some viewers wrote, not the audience\. Correlation, not cause\./);
 });
 
@@ -360,13 +360,13 @@ test("a shorter comment list still answers once the minimum is met", () => {
 });
 
 test("the section is in the English evidence and not in the side-by-side summary", () => {
-  const snapshot = channel(4, []);
+  const snapshot = channel(2, []);
   const teardown = teardownChannel(snapshot, { now: NOW });
   const md = renderMarkdown(teardown);
   const html = renderHtml(buildReport(teardown), { markdown: md });
   const english = html.split('<div class="vi"')[0] ?? "";
   assert.match(english, /## Viewer comment themes/);
-  assert.match(english, /Not measured: views relative to the usual level are not measured, so top videos are not known\./);
+  assert.match(english, /Not measured: 2 long-form videos, so each video is listed on its own\./);
   const list = english.split("<h2>About these numbers</h2>")[1] ?? "";
   assert.doesNotMatch(list, /Viewer comment themes/);
   const vietnamese = html.split('<div class="vi"')[1] ?? "";

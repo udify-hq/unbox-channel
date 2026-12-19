@@ -1,6 +1,7 @@
-import { OUTPERFORMER, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "../config.ts";
+import { CHANNEL_TIER, OUTPERFORMER, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "../config.ts";
 import { median, ratioShown } from "../stats.ts";
-import type { ChannelSnapshot } from "../types.ts";
+import type { ChannelSnapshot, Video } from "../types.ts";
+import { channelTier } from "./channel-tier.ts";
 
 /**
  * Views relative to the channel's usual level (PRD R1, section 7).
@@ -18,6 +19,8 @@ export interface RatioLine {
   /** Ratio of 3.0× or more as printed: "outperformer (provisional)" (design/specs/2026-12-07-outperformer-label.md). */
   outperformer: boolean;
   publishedAt?: string;
+  /** Early or small tier, and the video is under 28 days old. */
+  earlyViews?: boolean;
 }
 
 export interface UsualLevel {
@@ -77,7 +80,86 @@ export function eligibleVideos(snapshot: ChannelSnapshot, now: number, cfg: type
   return { eligible, excluded };
 }
 
+/** Long-form videos with a public view count. Young and undated videos stay in. */
+function comparedVideos(snapshot: ChannelSnapshot): { compared: Video[]; excluded: UsualLevel["excluded"] } {
+  const excluded = noneExcluded();
+  const compared: Video[] = [];
+  for (const v of snapshot.videos) {
+    if (v.durationSeconds !== undefined && v.durationSeconds <= SHORTS_MAX_SECONDS) excluded.short++;
+    else if (v.durationSeconds === undefined) excluded.lengthUnknown++;
+    else if (typeof v.views !== "number" || !Number.isFinite(v.views)) excluded.viewsUnknown++;
+    else compared.push(v);
+  }
+  return { compared, excluded };
+}
+
+function earlyViews(video: Video, now: number): boolean {
+  const date = dateOf(video.publishedAt);
+  if (date === undefined) return false;
+  return now - date < USUAL_LEVEL.minAgeDays * DAY_MS;
+}
+
+function ratioLine(video: Video, level: number, neighbours: number, now: number, tagEarly: boolean): RatioLine {
+  const ratio = video.views! / level;
+  return {
+    id: video.id,
+    title: video.title,
+    views: video.views!,
+    usualLevel: level,
+    ratio,
+    neighbours,
+    outperformer: ratioShown(ratio) >= OUTPERFORMER.ratio,
+    ...(video.publishedAt !== undefined ? { publishedAt: video.publishedAt } : {}),
+    ...(tagEarly && earlyViews(video, now) ? { earlyViews: true } : {}),
+  };
+}
+
+function finish(base: { measuredCount: number; eligible: number; videos: RatioLine[]; outperformer: UsualLevel["outperformer"] }, excluded: UsualLevel["excluded"], videos: RatioLine[]): UsualLevel {
+  videos.sort((a, b) => b.ratio - a.ratio || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return { ...base, measured: true, measuredCount: videos.length, excluded, videos, outperformer: { ...noLabel(), count: videos.filter((v) => v.outperformer).length } };
+}
+
+function medianUsualLevel(snapshot: ChannelSnapshot, now: number, tier: "ultra" | "early" | "small"): UsualLevel {
+  const { compared, excluded } = comparedVideos(snapshot);
+  const eligible = eligibleVideos(snapshot, now).eligible.length;
+  const base = { measuredCount: 0, eligible, videos: [] as RatioLine[], outperformer: noLabel() };
+  if (tier === "ultra") {
+    excluded.channelBelowMinimum += compared.length;
+    const n = compared.length;
+    return { ...base, measured: false, excluded, notMeasured: `Not measured: ${n} long-form ${n === 1 ? "video" : "videos"}, so each video is listed on its own.` };
+  }
+  if (compared.length < CHANNEL_TIER.earlyMinCompared) {
+    excluded.channelBelowMinimum += compared.length;
+    return { ...base, measured: false, excluded, notMeasured: `Not measured: ${compared.length} long-form ${compared.length === 1 ? "video" : "videos"} with views, ${CHANNEL_TIER.earlyMinCompared} needed.` };
+  }
+  const videos: RatioLine[] = [];
+  compared.forEach((v, i) => {
+    let around: number[];
+    if (tier === "small") {
+      const k = Math.min(CHANNEL_TIER.smallWindow, i, compared.length - 1 - i);
+      around = k >= CHANNEL_TIER.smallMinPerSide
+        ? [...compared.slice(i - k, i), ...compared.slice(i + 1, i + 1 + k)].map((n) => n.views!)
+        : compared.filter((_, j) => j !== i).map((n) => n.views!);
+    } else {
+      around = compared.filter((_, j) => j !== i).map((n) => n.views!);
+    }
+    const level = median(around)!;
+    if (level < USUAL_LEVEL.minUsualLevel) return void excluded.usualLevelUnder100++;
+    videos.push(ratioLine(v, level, around.length, now, true));
+  });
+  return finish(base, excluded, videos);
+}
+
 export function usualLevel(snapshot: ChannelSnapshot, now: number, cfg: typeof USUAL_LEVEL = USUAL_LEVEL): UsualLevel {
+  const tier = channelTier(snapshot, now);
+  if (tier === "ultra" || tier === "early" || tier === "small" || tier === "none") {
+    if (tier === "none") {
+      const { compared, excluded } = comparedVideos(snapshot);
+      excluded.channelBelowMinimum += compared.length;
+      return { measured: false, measuredCount: 0, eligible: 0, excluded, notMeasured: "Not measured: no long-form videos.", videos: [], outperformer: noLabel() };
+    }
+    return medianUsualLevel(snapshot, now, tier);
+  }
   const { eligible, excluded } = eligibleVideos(snapshot, now, cfg);
   const base = { measuredCount: 0, eligible: eligible.length, videos: [] as RatioLine[], outperformer: noLabel() };
   if (!snapshot.videos.some((v) => dateOf(v.publishedAt) !== undefined)) {

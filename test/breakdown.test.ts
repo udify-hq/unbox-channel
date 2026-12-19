@@ -402,8 +402,9 @@ test("below 6 readable transcripts, transcript patterns are not measured, and th
 
   const four = Array.from({ length: 4 }, (_, index) => video(index + 1));
   const short = run(four, { videos: four.map((item) => seg(item.id, PHRASE)) });
-  assert.equal(short.transcriptsNotMeasured, "Not measured: transcripts for 4 of 4 selected videos. 6 needed.");
-  assert.equal(short.notToCopy.length, 0);
+  assert.equal(short.transcriptsNotMeasured, undefined);
+  const twoOfFour = run(four, { videos: four.map((item, index) => (index < 2 ? seg(item.id, PHRASE) : { videoId: item.id, status: "no captions" as const })) });
+  assert.equal(twoOfFour.transcriptsNotMeasured, "Not measured: transcripts for 2 of 4 selected videos. 3 needed.");
 
   const twenty = Array.from({ length: 20 }, (_, index) => video(index + 1));
   const twentyIds = twenty.map((item) => item.id);
@@ -1246,7 +1247,7 @@ test("the command allows --json, pauses on --confirm, and reads a fictional snap
   assert.equal(printed.status, 0, printed.stderr);
   const parsed = JSON.parse(printed.stdout) as BreakdownResult;
   assert.equal(parsed.readable, 2);
-  assert.equal(parsed.transcriptsNotMeasured, "Not measured: transcripts for 2 of 2 selected videos. 6 needed.");
+  assert.equal(parsed.transcriptsNotMeasured, "Not measured: transcripts for 2 of 2 selected videos. 3 needed.");
   assert.match(printed.stderr, /Selected for a breakdown/);
   assert.match(printed.stderr, /Read transcript 2 of 2/);
   assert.match(printed.stderr, /Breakdown:/);
@@ -1360,7 +1361,7 @@ test("the same numbered stem in three opening lines is one series line, and the 
   const result = run(videos, input);
   const line = findId(result, "series-1");
   assert.ok(line);
-  assert.equal(result.notToCopy.some((item) => item.id.startsWith("catchphrase-")), false);
+  assert.equal(result.notToCopy.some((item) => item.text.includes(rest) || item.text.includes(fourth)), false);
   assert.equal(line.ofWhat, "readable videos");
   assert.equal(line.seen, 3);
   assert.equal(line.of, 3);

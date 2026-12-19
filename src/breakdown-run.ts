@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CHROME_MISSING, nodeLine, resolvedApiKey } from "./checks.ts";
 import { BREAKDOWN, REPORT } from "./config.ts";
+import { readableFloorFor } from "./signals/channel-tier.ts";
 import { cacheDir } from "./ingest/cache.ts";
 import { loadSnapshot } from "./ingest/files.ts";
 import { fetchChannel, parseChannelRef, RunStopped } from "./ingest/youtube.ts";
@@ -427,13 +428,14 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   const styles = await visualForBreakdown({ input, snapshot, order, byId, refused, emitErr, seenPages });
   const visual = buildVisualLines({
     videos: order.map((id) => ({ videoId: id, title: byId.get(id)?.title ?? "", style: styles.get(id) })),
+    minMeasured: readableFloorFor(snapshot),
   });
   result.keep.push(...visual.keep.map(asBreakdownLine));
   result.change.push(...visual.change.map(asBreakdownLine));
   result.notMeasured.push(...visual.notMeasured);
   result.patternsShown = result.keep.length;
   const hookFlags = [...new Set((input.keepFlags ?? []).filter((flag) => flag.hook === true).map((flag) => flag.name))];
-  const nextVideoIdeas = buildNextVideoIdeas(teardownChannel(snapshot), result, { hookFlags });
+  const nextVideoIdeas = buildNextVideoIdeas(teardownChannel(snapshot, { now: referenceNow(snapshot) }), result, { hookFlags });
   result.nextVideoIdeas = nextVideoIdeas;
   if (mineSnapshot) result.notMeasured = result.notMeasured.filter((sentence) => sentence !== OLD_NAME);
   const mine = mineSnapshot ? compareMine(snapshot, mineSnapshot, result, { videos: mineVideos(mineSnapshot) }) : undefined;

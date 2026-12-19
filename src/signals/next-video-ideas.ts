@@ -20,7 +20,7 @@ const HINT = "More channels, or the same breakdown with --more 10, would add evi
 export const EXTENSION_NO_IDEA = "Not enough to suggest a topic yet. Compare 2–4 channels in this niche to find what they share.";
 export const EXTENSION_NO_IDEA_VI = "Chưa đủ dữ liệu để gợi ý chủ đề. Hãy so 2–4 kênh cùng chủ đề để thấy điểm chung.";
 
-export type NextVideoPoint = { type: "top-vs-rest"; traitId: string } | { type: "keep"; lineId: string };
+export type NextVideoPoint = { type: "top-vs-rest"; traitId: string } | { type: "keep"; lineId: string } | { type: "video-note"; videoId: string };
 
 export interface NextVideoIdea {
   id: string;
@@ -302,8 +302,48 @@ function keepCandidate(line: BreakdownLine, kind: "hook" | "keep", titles: Reado
   };
 }
 
+/** Directions from the per-video lines of a channel with 1 or 2 long-form videos. They do not copy a title. */
+function ultraIdeas(teardown: ChannelTeardown, breakdown: BreakdownResult): NextVideoIdeas {
+  const selected = breakdown.order.length > 0 ? new Set(breakdown.order) : undefined;
+  const notes = (teardown.videoNotes ?? []).filter((note) => selected === undefined || selected.has(note.id));
+  const evidence = notes.map((note) => ({ videoId: note.id, title: note.title }));
+  const point = notes[0] ? [{ type: "video-note" as const, videoId: notes[0].id }] : [];
+  const standApart = { change: [] as string[], notToCopy: [] as string[] };
+  const ideas: NextVideoIdea[] = [
+    {
+      id: "ultra:topic",
+      kind: "topic",
+      evidenceKind: "measured",
+      pointsTo: point,
+      lines: ["A next video can stay with the topic words already in these titles, and use a new example."],
+      evidence,
+      standApart,
+    },
+    {
+      id: "ultra:title",
+      kind: "title",
+      evidenceKind: "measured",
+      pointsTo: point,
+      lines: ["A next title can keep a similar word count, and ask a question or add a number only when that fits the video."],
+      evidence,
+      standApart,
+    },
+    {
+      id: "ultra:hook",
+      kind: "hook",
+      evidenceKind: "measured",
+      pointsTo: point,
+      lines: ["A next opening can say the point in the first 30 seconds, in the channel's own words."],
+      evidence,
+      standApart,
+    },
+  ];
+  return { ideas };
+}
+
 /** Up to 3 directions from lines the report already measured. The same inputs give the same JSON. */
 export function buildNextVideoIdeas(teardown: ChannelTeardown, breakdown: BreakdownResult, input: NextVideoIdeasInput): NextVideoIdeas {
+  if (teardown.tier === "ultra") return ultraIdeas(teardown, breakdown);
   const titles = titleMap(teardown, breakdown);
   const publicTitles = longFormTitles(teardown, breakdown);
   const avoid = avoidKeys(breakdown);

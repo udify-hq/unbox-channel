@@ -57,7 +57,7 @@ test("first upload is the oldest long-form video, and a missing date there is no
   assert.ok(t.limits.includes(t.cadence.firstUploadNotMeasured!));
   assert.ok(!t.limits.some((l) => /earliest of those/.test(l)));
   const md = renderMarkdown(t);
-  assert.match(md, /^# Channel teardown: \[Fictional\]\(https:\/\/www\.youtube\.com\/channel\/UCfictional0000000000000\)\n\nRead from a saved file\. Long-form videos counted: 3 \(left out: 0 Shorts\)\.\nMedian length: /);
+  assert.match(md, /^# Channel teardown: \[Fictional\]\(https:\/\/www\.youtube\.com\/channel\/UCfictional0000000000000\)\n\nEarly signal \(3 videos\)\n\nRead from a saved file\. Long-form videos counted: 3 \(left out: 0 Shorts\)\.\nMedian length: /);
   assert.doesNotMatch(md, /Earliest dated upload/);
   assert.doesNotMatch(md, /First upload: 2026-11-29/);
   assert.match(md, /First upload: Not measured: the oldest long-form video has no exact date \(2 of 3 long-form videos have one\)\./);

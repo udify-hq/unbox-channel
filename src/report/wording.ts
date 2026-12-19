@@ -1,4 +1,4 @@
-import { INFLECTION, LENGTH, REPORT, THUMBNAILS, TOP_VS_REST, TOPICS, USUAL_LEVEL } from "../config.ts";
+import { CHANNEL_TIER, INFLECTION, LENGTH, REPORT, THUMBNAILS, TOP_VS_REST, TOPICS, USUAL_LEVEL } from "../config.ts";
 import type { ChannelTeardown } from "../teardown.ts";
 import type { NotMeasuredCode } from "./unlock.ts";
 
@@ -253,7 +253,11 @@ export function reasonVi(part: string, code: NotMeasuredCode, t: ChannelTeardown
   if (code === "calibration") return 'mốc "gấp 3 lần" có thể được tinh chỉnh sau';
   if (code === "few-dated") return cadenceMissingVi(t);
   if (code === "too-recent") return `${t.usualLevel.excluded.tooRecentOrAgeUnknown} video chưa đủ ${USUAL_LEVEL.minAgeDays} ngày, hoặc chưa rõ tuổi, nên chưa được so`;
-  if (code === "few-top") return `${t.topVsRest.top} video đứng đầu và ${t.topVsRest.rest} video còn lại, cần ${TOP_VS_REST.minTop} và ${TOP_VS_REST.minRest}`;
+  if (code === "few-top") {
+    const minTop = t.tier === "small" ? CHANNEL_TIER.smallMinTop : TOP_VS_REST.minTop;
+    const minRest = t.tier === "small" ? CHANNEL_TIER.smallMinRest : TOP_VS_REST.minRest;
+    return `${t.topVsRest.top} video đứng đầu và ${t.topVsRest.rest} video còn lại, cần ${minTop} và ${minRest}`;
+  }
   if (code === "few-thumbnails") return `đọc được ${t.thumbnails.read} thumbnail, cần ${THUMBNAILS.minMeasured}`;
   if (code === "no-dates" || (part === "Views relative to the usual level" && code === "no-reference-time") || (part === "Views relative to the usual level" && code === "channel-small"))
     return usualReasonVi(t);
@@ -269,6 +273,9 @@ export function usualReasonVi(t: ChannelTeardown): string {
   if (msg.includes("no video has a known date"))
     return `không video nào có ngày đã biết, nên không tách được video chưa đủ ${USUAL_LEVEL.minAgeDays} ngày. Đặt YOUTUBE_API_KEY để đọc ngày chính xác`;
   if (msg.includes("no reference time")) return "không có mốc thời gian tham chiếu, nên không rõ video đã bao nhiêu ngày";
+  if (msg.includes("no long-form videos")) return "không có video dài";
+  if (msg.includes("listed on its own")) return `${t.videos} video dài, nên từng video được liệt kê riêng`;
+  if (msg.includes("with views")) return `${t.videos - t.usualLevel.excluded.viewsUnknown - t.usualLevel.excluded.lengthUnknown} video dài có lượt xem, cần 3`;
   if (msg.includes("eligible long-form")) return `${t.usualLevel.eligible} video dài đủ điều kiện và cũ hơn ${USUAL_LEVEL.minAgeDays} ngày, cần ${USUAL_LEVEL.minEligible}`;
   if (msg === "" || msg.includes("no part could be measured")) return "không phần nào đo được";
   return missing(msg);

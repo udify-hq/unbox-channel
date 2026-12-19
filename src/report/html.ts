@@ -1,4 +1,4 @@
-import { INFLECTION, LENGTH, OUTPERFORMER, REPORT, THUMBNAILS, TOP_VS_REST, TOPICS, USUAL_LEVEL } from "../config.ts";
+import { CHANNEL_TIER, INFLECTION, LENGTH, OUTPERFORMER, REPORT, THUMBNAILS, TOP_VS_REST, TOPICS, USUAL_LEVEL } from "../config.ts";
 import { ratioShown } from "../stats.ts";
 import { catchphraseMoreNote, catchphraseMoreNoteVi, type BreakdownResult } from "../signals/breakdown.ts";
 import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
@@ -233,7 +233,7 @@ function dataTable(r: Report, lang: "en" | "vi"): string {
   const rows = r.timeline.points
     .map(
       (p) =>
-        `<tr><td>${p.order}</td><td>${esc(p.title)}</td><td>${grouped(p.views)}</td><td>${p.usualLevel !== undefined ? grouped(Math.round(p.usualLevel)) : none}</td><td>${p.ratio !== undefined ? `${p.ratio.toFixed(1)}×${p.outperformer ? ` ${mark}` : ""}` : ""}</td><td>${p.date ?? na}</td></tr>`,
+        `<tr><td>${p.order}</td><td>${esc(p.title)}</td><td>${grouped(p.views)}</td><td>${p.usualLevel !== undefined ? grouped(Math.round(p.usualLevel)) : none}</td><td>${p.ratio !== undefined ? `${p.ratio.toFixed(1)}×${p.outperformer ? ` ${mark}` : ""}` : ""}</td><td>${p.date ?? na}${r.teardown.usualLevel.videos.find((video) => video.id === p.id)?.earlyViews ? (vi ? " · view sớm" : " · early views") : ""}</td></tr>`,
     )
     .join("");
   return wrapTable(`<table><thead>${head}</thead><tbody>${rows}</tbody></table>`);
@@ -257,12 +257,34 @@ function previewNotesVi(markdown: string | undefined): string {
     .join("");
 }
 
+/** Vietnamese for the fixed per-video lines. Counts already in the English line stay as they are. */
+function videoNoteVi(text: string): string {
+  if (text === "Not measured: no transcript for the first 30 seconds.") return "Chưa đo được: không có transcript cho 30 giây đầu";
+  if (text === "Not measured: no topic word in the title.") return "Chưa đo được: tiêu đề không có từ chủ đề";
+  if (text === "Not measured: thumbnail not read.") return "Chưa đo được: chưa đọc thumbnail";
+  const words = /^(\d+) (word|words)(?:, (.*))?$/.exec(text);
+  if (words) {
+    const bits = [`${words[1]} từ`];
+    const rest = words[3] ?? "";
+    if (rest.includes("a question")) bits.push("câu hỏi");
+    if (rest.includes("contains a number")) bits.push("có số");
+    return bits.join(", ");
+  }
+  const hook = /^first 30 seconds: (\d+) (word|words)$/.exec(text);
+  if (hook) return `30 giây đầu: ${hook[1]} từ`;
+  const thumb = /^brightness ([^,]+), contrast (.+)$/.exec(text);
+  if (thumb) return `độ sáng ${thumb[1]}, độ tương phản ${thumb[2]}`;
+  return text;
+}
+
 function evidenceVi(t: ChannelTeardown, markdown?: string): string {
   const titleOf = new Map(t.longVideos.map((v) => [v.id, v.title] as const));
   const med = t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "chưa đo được";
   const drop = viewsDropNote(t);
   const out = [
     `<h3>Mổ xẻ kênh: ${channelAnchor(t.channel)}</h3>`,
+    ...(t.confidence ? [`<p>${esc(t.confidence.vi)}</p>`] : []),
+    ...(t.videoNotes?.length ? [`<h3>Từng video</h3><ul>${t.videoNotes.map((note) => `<li>${esc(note.title)}: ${esc(videoNoteVi(note.titleStructure))}. ${esc(videoNoteVi(note.hook))}. ${esc(videoNoteVi(note.topic))}. ${esc(videoNoteVi(note.thumbnail))}.</li>`).join("")}</ul>`] : []),
     fewVideoMode(t) && t.excluded.shorts > 0
       ? `<p>${esc(sourceReadLineVi(t.source))} ${esc(longFormCountLineVi(t.videos, t.excluded.shorts, true))}.</p>`
       : `<p>${esc(sourceReadLineVi(t.source))} Số video dài: ${t.videos} (để ngoài: ${shorts(t.excluded.shorts)}).</p>`,
@@ -286,7 +308,14 @@ function evidenceVi(t: ChannelTeardown, markdown?: string): string {
   return out.join("");
 }
 
+function usualLeadVi(t: ChannelTeardown): string {
+  if (t.tier === "early") return "Lượt xem thường: lượt xem đứng giữa của các video dài khác.";
+  if (t.tier === "small") return `Lượt xem thường: lượt xem đứng giữa của tối đa ${CHANNEL_TIER.smallWindow} video trước và ${CHANNEL_TIER.smallWindow} video sau, hoặc của các video khác khi video nằm gần đầu hoặc cuối.`;
+  return `Lượt xem thường: lượt xem đứng giữa của tối đa ${USUAL_LEVEL.window} video trước và ${USUAL_LEVEL.window} video sau, theo thứ tự đăng.`;
+}
+
 function usualVi(t: ChannelTeardown): string {
+  if (t.tier === "ultra") return "";
   const u = t.usualLevel;
   const head = "<h3>Lượt xem so với mức thường ngày của kênh</h3>";
   if (!u.measured) return `${head}<p>${ESTIMATE_VI} Chưa đo được: ${esc(usualReasonVi(t))}.</p>`;
@@ -295,10 +324,10 @@ function usualVi(t: ChannelTeardown): string {
     .slice(0, t.top)
     .map(
       (v) =>
-        `<tr><td>${esc(v.title)}</td><td>${grouped(v.views)}</td><td>${grouped(Math.round(v.usualLevel))}</td><td>${ratioShown(v.ratio).toFixed(1)}×</td><td>${v.outperformer ? "video bứt phá" : ""}</td><td>${v.publishedAt?.slice(0, 10) ?? "không có"}</td></tr>`,
+        `<tr><td>${esc(v.title)}</td><td>${grouped(v.views)}</td><td>${grouped(Math.round(v.usualLevel))}</td><td>${ratioShown(v.ratio).toFixed(1)}×</td><td>${v.outperformer ? "video bứt phá" : ""}</td><td>${v.publishedAt?.slice(0, 10) ?? "không có"}${v.earlyViews ? " · view sớm" : ""}</td></tr>`,
     )
     .join("");
-  return `${head}<p>${ESTIMATE_VI} Lượt xem thường: lượt xem đứng giữa của tối đa ${USUAL_LEVEL.window} video trước và ${USUAL_LEVEL.window} video sau, theo thứ tự đăng. Đo được ${u.measuredCount} trên ${t.videos} video dài.</p><p>${u.outperformer.count} trên ${u.measuredCount} video đã đo đạt từ ${OUTPERFORMER.ratio.toFixed(1)}× trở lên${tail}.</p>${wrapTable(`<table><thead><tr><th>Tiêu đề</th><th>Lượt xem</th><th>Lượt xem thường</th><th>Tỷ lệ</th><th>Nhãn</th><th>Ngày</th></tr></thead><tbody>${rows}</tbody></table>`)}`;
+  return `${head}<p>${ESTIMATE_VI} ${usualLeadVi(t)} Đo được ${u.measuredCount} trên ${t.videos} video dài.</p><p>${u.outperformer.count} trên ${u.measuredCount} video đã đo đạt từ ${OUTPERFORMER.ratio.toFixed(1)}× trở lên${tail}.</p>${wrapTable(`<table><thead><tr><th>Tiêu đề</th><th>Lượt xem</th><th>Lượt xem thường</th><th>Tỷ lệ</th><th>Nhãn</th><th>Ngày</th></tr></thead><tbody>${rows}</tbody></table>`)}`;
 }
 
 function titleFormsVi(t: ChannelTeardown, titleOf: Map<string, string>): string {
@@ -415,7 +444,7 @@ function topVsRestVi(t: ChannelTeardown, titleOf: Map<string, string>): string {
   const head = "<h3>Video đứng đầu so với phần còn lại</h3>";
   if (!r.measured) {
     const reason = (r.notMeasured ?? "").includes("top videos and")
-      ? `${r.top} video đứng đầu và ${r.rest} video còn lại, cần ${TOP_VS_REST.minTop} và ${TOP_VS_REST.minRest}.`
+      ? `${r.top} video đứng đầu và ${r.rest} video còn lại, cần ${t.tier === "small" ? CHANNEL_TIER.smallMinTop : TOP_VS_REST.minTop} và ${t.tier === "small" ? CHANNEL_TIER.smallMinRest : TOP_VS_REST.minRest}.`
       : `${usualReasonVi(t)}.`;
     return `${head}<p>Chưa đo được: ${esc(reason)}</p>`;
   }
@@ -658,7 +687,9 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const summary = vi ? "Số liệu" : "Data";
   const brand = opts.orgLinks === false ? "Unbox" : link("https://github.com/udify-hq/unbox-channel", "Unbox");
   const showEstimate = h.estimate || r.figures.some((f) => !("notMeasured" in f) && f.estimate) || (r.fewVideo ?? []).some((row) => row.en.includes("the median views of"));
+  const badge = r.teardown.confidence ? `<p class="confidence">${esc(vi ? r.teardown.confidence.vi : r.teardown.confidence.en)}</p>` : "";
   const html = `<p class="meta">${meta}</p>
+${badge}
 <h1>${esc(headlineText)}</h1>
 ${lead.length ? `<p class="lead">${lead.map(esc).join(" ")}</p>` : ""}
 ${fewSection(r, lang)}
@@ -692,7 +723,7 @@ input[name="unbox-lang"]{position:absolute;width:1px;height:1px;padding:0;margin
 #lang-en:checked ~ .lang-switch label[for="lang-en"],#lang-vi:checked ~ .lang-switch label[for="lang-vi"]{font-weight:700;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
 #lang-en:checked ~ .report .vi{display:none}
 #lang-vi:checked ~ .report .en{display:none}
-.meta{color:var(--muted);font-size:13.5px;margin:18px 0 0}.badge{background:var(--hot);color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px;margin-right:10px}
+.meta{color:var(--muted);font-size:13.5px;margin:18px 0 0}.confidence{display:inline-block;margin:12px 0 0;padding:3px 12px;border-radius:999px;background:#e7eefc;color:#1d4fa8;font-size:13px;font-weight:700}.badge{background:var(--hot);color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px;margin-right:10px}
 h1{font-size:42px;line-height:1.12;letter-spacing:-.025em;font-weight:700;margin:12px 0 10px;color:var(--ink)}.lead{color:#3d4658;max-width:720px;font-size:17.5px;line-height:1.55;margin:0 0 6px}.est{color:var(--muted);font-size:12.5px}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:28px 0 22px}
 .fig{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px 16px;box-shadow:var(--shadow)}
