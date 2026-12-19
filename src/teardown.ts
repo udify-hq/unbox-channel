@@ -107,14 +107,21 @@ const REASONS: [keyof UsualLevel["excluded"], string][] = [
   ["lengthUnknown", "length unknown"],
   ["viewsUnknown", "views hidden or unknown"],
   ["tooRecentOrAgeUnknown", `under ${USUAL_LEVEL.minAgeDays} days old or age unknown`],
-  ["channelBelowMinimum", "channel below the minimum"],
+  ["channelBelowMinimum", "while the channel is below the minimum"],
   ["tooCloseToEdge", "too close to the start or end of the history"],
   ["usualLevelUnder100", `usual level under ${USUAL_LEVEL.minUsualLevel} views`],
 ];
 
 function usualLevelLimits(u: UsualLevel, snapshot: ChannelSnapshot): string[] {
   const out: string[] = [];
-  const left = REASONS.filter(([k]) => u.excluded[k] > 0).map(([k, label]) => (k === "short" ? shorts(u.excluded[k]) : `${u.excluded[k]} ${label}`));
+  const left = REASONS.filter(([k]) => u.excluded[k] > 0).map(([k, label]) => {
+    if (k === "short") return shorts(u.excluded[k]);
+    if (k === "channelBelowMinimum") {
+      const n = u.excluded[k];
+      return `${n} ${n === 1 ? "video" : "videos"} ${label}`;
+    }
+    return `${u.excluded[k]} ${label}`;
+  });
   if (left.length) out.push(`Views relative to the usual level: left out ${left.join(", ")}.`);
   if (!u.measured) return out;
   if (snapshot.source !== "youtube-data-api") out.push("Views read without an API key are rounded by YouTube, so ratios are approximate.");

@@ -142,7 +142,7 @@ test("empty result shows the section, and a report with no ideas argument has no
   const plain = render();
   const quiet = blocks(plain);
   assert.equal(quiet.en.includes("<h2>Next video ideas</h2>"), false);
-  assert.equal(quiet.vi.includes("<h2>ý tưởng video tiếp theo</h2>"), false);
+  assert.equal(quiet.vi.includes("<h2>Ý tưởng video tiếp theo</h2>"), false);
   assert.match(footer(quiet.en), /next video ideas/);
   assert.match(footer(quiet.vi), /ý tưởng video tiếp theo/);
 });
@@ -227,7 +227,7 @@ test("the section sits after the one-channel note and before Evidence", () => {
   const enEvidence = en.indexOf("<h2>Evidence</h2>");
   assert.ok(enNote >= 0 && enHeading > enNote && enEvidence > enHeading);
   const viNote = vi.indexOf("Đây là mẫu của riêng kênh này");
-  const viHeading = vi.indexOf("<h2>ý tưởng video tiếp theo</h2>");
+  const viHeading = vi.indexOf("<h2>Ý tưởng video tiếp theo</h2>");
   const viEvidence = vi.indexOf("<h2>Bằng chứng</h2>");
   assert.ok(viNote >= 0 && viHeading > viNote && viEvidence > viHeading);
   const section = ideasBlock(vi);

@@ -172,7 +172,15 @@ export async function runChannelCommand(input: ChannelRunInput): Promise<Channel
     if (typeof parsed === "string") return { status: 2, stderr: `${parsed}\n` };
     commentThemeNames = parsed;
   }
-  const snapshots: ChannelSnapshot[] = input.files.map((file) => loadSnapshot(file));
+  const snapshots: ChannelSnapshot[] = [];
+  for (const file of input.files) {
+    try {
+      snapshots.push(loadSnapshot(file));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return { status: 2, stderr: message.endsWith("\n") ? message : `${message}\n` };
+    }
+  }
   for (const ref of input.refs) {
     snapshots.push(
       await fetchChannel(ref, {

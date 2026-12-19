@@ -271,7 +271,7 @@ function evidenceVi(t: ChannelTeardown): string {
 function usualVi(t: ChannelTeardown): string {
   const u = t.usualLevel;
   const head = "<h3>Lượt xem so với mức thường ngày của kênh</h3>";
-  if (!u.measured) return `${head}<p>${ESTIMATE_VI}. Chưa đo được: ${esc(usualReasonVi(t))}.</p>`;
+  if (!u.measured) return `${head}<p>${ESTIMATE_VI} Chưa đo được: ${esc(usualReasonVi(t))}.</p>`;
   const tail = u.outperformer.count ? " (video bứt phá)" : "";
   const rows = u.videos
     .slice(0, t.top)
@@ -280,7 +280,7 @@ function usualVi(t: ChannelTeardown): string {
         `<tr><td>${esc(v.title)}</td><td>${grouped(v.views)}</td><td>${grouped(Math.round(v.usualLevel))}</td><td>${ratioShown(v.ratio).toFixed(1)}×</td><td>${v.outperformer ? "video bứt phá" : ""}</td><td>${v.publishedAt?.slice(0, 10) ?? "không có"}</td></tr>`,
     )
     .join("");
-  return `${head}<p>${ESTIMATE_VI}. Lượt xem thường: lượt xem đứng giữa của tối đa ${USUAL_LEVEL.window} video trước và ${USUAL_LEVEL.window} video sau, theo thứ tự đăng. Đo được ${u.measuredCount} trên ${t.videos} video dài.</p><p>${u.outperformer.count} trên ${u.measuredCount} video đã đo đạt từ ${OUTPERFORMER.ratio.toFixed(1)}× trở lên${tail}.</p>${wrapTable(`<table><thead><tr><th>Tiêu đề</th><th>Lượt xem</th><th>Lượt xem thường</th><th>Tỷ lệ</th><th>Nhãn</th><th>Ngày</th></tr></thead><tbody>${rows}</tbody></table>`)}`;
+  return `${head}<p>${ESTIMATE_VI} Lượt xem thường: lượt xem đứng giữa của tối đa ${USUAL_LEVEL.window} video trước và ${USUAL_LEVEL.window} video sau, theo thứ tự đăng. Đo được ${u.measuredCount} trên ${t.videos} video dài.</p><p>${u.outperformer.count} trên ${u.measuredCount} video đã đo đạt từ ${OUTPERFORMER.ratio.toFixed(1)}× trở lên${tail}.</p>${wrapTable(`<table><thead><tr><th>Tiêu đề</th><th>Lượt xem</th><th>Lượt xem thường</th><th>Tỷ lệ</th><th>Nhãn</th><th>Ngày</th></tr></thead><tbody>${rows}</tbody></table>`)}`;
 }
 
 function titleFormsVi(t: ChannelTeardown, titleOf: Map<string, string>): string {
@@ -323,7 +323,7 @@ function topicsVi(t: ChannelTeardown): string {
       return `<tr><td>${esc(g.keywords.join(" · "))}</td><td>${g.videos.length}</td><td>${views}</td><td>${ratio}</td><td>${outs}</td></tr>`;
     })
     .join("");
-  return `${head}<p>Nhóm theo từ khóa chung trong tiêu đề. ${t.videos} video dài: ${inGroups} video trong ${r.groups.length} nhóm, ${r.other} video còn lại.</p><p>Tỷ lệ đứng giữa: ${ESTIMATE_VI}.</p>${wrapTable(`<table><thead><tr><th>Nhóm (từ khóa)</th><th>Video</th><th>Lượt xem đứng giữa</th><th>Tỷ lệ đứng giữa</th><th>video bứt phá</th></tr></thead><tbody>${rows}</tbody></table>`)}`;
+  return `${head}<p>Nhóm theo từ khóa chung trong tiêu đề. ${t.videos} video dài: ${inGroups} video trong ${r.groups.length} nhóm, ${r.other} video còn lại.</p><p>Tỷ lệ đứng giữa: ${ESTIMATE_VI}</p>${wrapTable(`<table><thead><tr><th>Nhóm (từ khóa)</th><th>Video</th><th>Lượt xem đứng giữa</th><th>Tỷ lệ đứng giữa</th><th>video bứt phá</th></tr></thead><tbody>${rows}</tbody></table>`)}`;
 }
 
 function inflectionVi(t: ChannelTeardown): string {
@@ -335,7 +335,7 @@ function inflectionVi(t: ChannelTeardown): string {
     return `${head}<p>Chưa thấy điểm chuyển rõ: ${reason}</p>`;
   }
   const where = `đăng ${r.position} trên ${r.of}${r.date ? ` (${r.date})` : r.dateBetween ? ` (giữa ${r.dateBetween[0]} và ${r.dateBetween[1]})` : ""}`;
-  const out = [`${head}<p>${ESTIMATE_VI}. Lượt xem thường tăng khoảng ${r.rise!.toFixed(1)}× quanh ${where} và giữ ở mức đó: khoảng ${about(r.before!)} lượt xem trước đó, khoảng ${about(r.after!)} sau đó.</p>`];
+  const out = [`${head}<p>${ESTIMATE_VI} Lượt xem thường tăng khoảng ${r.rise!.toFixed(1)}× quanh ${where} và giữ ở mức đó: khoảng ${about(r.before!)} lượt xem trước đó, khoảng ${about(r.after!)} sau đó.</p>`];
   if (r.otherRises.length) out.push(`<p>${r.otherRises.length} lần tăng khác cũng đạt quy tắc (lần đăng ${r.otherRises.join(", ")}).</p>`);
   const s = r.sides!;
   const changes = r.changes
@@ -413,7 +413,7 @@ function topVsRestVi(t: ChannelTeardown, titleOf: Map<string, string>): string {
     ? `${r.tried} dạng đã thử, ${reported.length} dạng hay gặp hơn ở các video đứng đầu (đã chỉnh theo ${r.tried} lần thử, ${grouped(r.shuffles)} lần xáo).`
     : `Không dạng nào hay gặp hơn rõ ở các video đứng đầu (${r.tried} dạng đã thử).`;
   const quiet = r.noRatio ? `<p>${r.noRatio} video không có tỷ lệ và không được so.</p>` : "";
-  return `${head}<p>Video đứng đầu: video bứt phá. Tương quan, không phải nguyên nhân. ${ESTIMATE_VI}.</p><ul>${items}</ul><p>${summary}</p>${quiet}`;
+  return `${head}<p>Video đứng đầu: video bứt phá. Tương quan, không phải nguyên nhân. ${ESTIMATE_VI}</p><ul>${items}</ul><p>${summary}</p>${quiet}`;
 }
 
 /** A known line keeps its Vietnamese lead and its count. A line with no sentence keeps a Vietnamese count. */
@@ -566,7 +566,7 @@ function prose(text: string): string {
 
 function nextVideoIdeasSection(input: NextVideoIdeasRender | undefined, lang: "en" | "vi", surface: Surface): string {
   if (input === undefined) return "";
-  const heading = lang === "vi" ? (NOT_IN_THIS_VERSION_VI["next video ideas"] ?? "ý tưởng video tiếp theo") : "Next video ideas";
+  const heading = lang === "vi" ? "Ý tưởng video tiếp theo" : "Next video ideas";
   return `<section class="section next-ideas"><h2>${esc(heading)}</h2>${prose(ideasText(input, lang, surface))}</section>`;
 }
 
