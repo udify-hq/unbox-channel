@@ -149,6 +149,29 @@ test("the launch sequence stays within 10 slots, names why, and does not copy a 
   }
 });
 
+test("an idea with no measured topic adds no filler launch slot", () => {
+  const snapshot = channel({ count: 4, comments: false, transcripts: false, lengths: true });
+  const { teardown, breakdown } = built(snapshot);
+  assert.equal(teardown.topics.groups.length, 0);
+  const ideas = {
+    ideas: [{
+      id: "hook:keep:questionEarly",
+      kind: "hook" as const,
+      evidenceKind: "measured" as const,
+      pointsTo: [{ type: "keep" as const, lineId: "keep:questionEarly" }],
+      lines: ["Main question early, seen in 2 of 4 readable videos."],
+      evidence: [],
+      standApart: { change: [], notToCopy: [] },
+    }],
+  };
+  const blueprint = buildChannelBlueprint({ teardown, ideas, breakdown, snapshot });
+  for (const slot of blueprint.roadmap) {
+    assert.doesNotMatch(slot.topic, /this topic/i);
+    assert.doesNotMatch(slot.why.en, /this topic/i);
+  }
+  assert.doesNotMatch(blueprint.prompt.en, /this topic/i);
+});
+
 test("the channel prompt covers the launch plan and does not repeat a Tab 1 draft title", () => {
   const { blueprint, nextVideo } = built(channel({ transcripts: true, thumbs: true, comments: true, lengths: true }));
   const prompt = blueprint.prompt.en;

@@ -92,7 +92,7 @@ function publicTitles(teardown: ChannelTeardown, breakdown: BreakdownResult, sna
   return seen;
 }
 
-function ideaTopic(idea: NextVideoIdea, teardown: ChannelTeardown): string {
+function ideaTopic(idea: NextVideoIdea, teardown: ChannelTeardown): string | undefined {
   const question = idea.pointsTo.find((point) => point.type === "viewer-question");
   if (question && question.type === "viewer-question") {
     const item = teardown.viewerInsights.questions.find((entry) => entry.id === question.itemId);
@@ -104,7 +104,7 @@ function ideaTopic(idea: NextVideoIdea, teardown: ChannelTeardown): string {
   }
   const group = teardown.topics.groups[0];
   if (group && group.keywords.length > 0) return group.keywords.join(" ");
-  return "this topic";
+  return undefined;
 }
 
 function winningMark(teardown: ChannelTeardown): { mark: HookMark; seen: number; of: number } | undefined {
@@ -203,7 +203,7 @@ function positioningOf(teardown: ChannelTeardown): ChannelBlueprintLine[] {
   const dnaEn = channelDnaLines(teardown.channelDna ?? {}, "en");
   const dnaVi = channelDnaLines(teardown.channelDna ?? {}, "vi");
   dnaEn.forEach((line, index) => {
-    lines.push({ en: `Winning DNA: ${line}`, vi: `DNA đã đo: ${dnaVi[index] ?? line}` });
+    lines.push({ en: `Measured DNA: ${line}`, vi: `DNA đã đo: ${dnaVi[index] ?? line}` });
   });
   const insights = teardown.viewerInsights;
   if (!insights.measured) {
@@ -320,6 +320,7 @@ function roadmapOf(input: ChannelBlueprintInput): ChannelBlueprintSlot[] {
   };
   for (const idea of input.ideas.ideas) {
     const topic = ideaTopic(idea, input.teardown);
+    if (!topic) continue;
     add(topic, {
       en: `Next video idea already chosen from measured lines, topic ${topic}.`,
       vi: `Ý video tiếp theo đã chọn từ dòng đã đo, chủ đề ${topic}.`,

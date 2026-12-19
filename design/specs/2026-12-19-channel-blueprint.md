@@ -2,7 +2,7 @@
 
 - Issue: [#213](https://github.com/udify-hq/unbox-channel/issues/213). The maintainer comment on 2026-12-19 sets the boundary with #210: this issue is channel-wide launch strategy only.
 - PRD: [R7](../../docs/PRD.md), [R8](../../docs/PRD.md). The maintainer asked for this work by name on 2026-12-19. Channel-wide strategy, left out of the #210 amendment, is added here.
-- Status: written for implementation in this run. The maintainer's chat request is the approval to implement.
+- Status: written for this issue. The maintainer asked for the full implementation in chat. Spec approval stays the maintainer's chat approval of the pull request head SHA.
 
 ## Names
 
@@ -22,7 +22,7 @@ Tab 1 stays the Next Video Blueprint from #210: draft titles and the four per-vi
 
 ## What the blueprint contains
 
-1. **Positioning and edge.** The core niche is the measured topic groups, each with its video count. The format line is the strongest repeated title pattern, when one was measured. Winning DNA is the Channel DNA lines that exist. The edge names viewer friction, unanswered questions, and video requests when Viewer insights measured them, each with its comment count. When comments were not measured, or no recurring viewer item exists, one fallback sentence says so and names no gap.
+1. **Positioning and edge.** The core niche is the measured topic groups, each with its video count. The format line is the strongest repeated title pattern, when one was measured. Measured DNA is the Channel DNA lines that exist. The edge names viewer friction, unanswered questions, and video requests when Viewer insights measured them, each with its comment count. When comments were not measured, or no recurring viewer item exists, one fallback sentence says so and names no gap.
 
 2. **Production system.** Seven parts, each omitted when its measure is absent:
    - Topic pillars: the measured topic groups.
