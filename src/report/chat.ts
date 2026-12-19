@@ -1,4 +1,5 @@
 import { catchphraseMoreNote, type BreakdownLine, type BreakdownResult } from "../signals/breakdown.ts";
+import { viewerInsightLines } from "../signals/viewer-insights.ts";
 import { ideaSupportBullets, nextVideoDirectionLine, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { channelMarkdown } from "../channel-link.ts";
 import { longFormCountLine } from "../teardown.ts";
@@ -78,6 +79,9 @@ export function renderChatSummary(input: ChatSummaryInput): string {
   const shownCatchphrases = leave.filter((item) => item.id.startsWith("catchphrase-")).length;
   const hiddenCatchphrases = catchphrases - shownCatchphrases + (breakdown.catchphrasesLeftOut ?? 0);
   if (hiddenCatchphrases > 0) lines.push(catchphraseMoreNote(hiddenCatchphrases), "");
+
+  const insights = viewerInsightLines(report.teardown.viewerInsights).filter((line) => !line.trimStart().startsWith("Excerpt:"));
+  lines.push(...insights, "");
 
   lines.push("## Next video ideas", "");
   const shown = ideas.ideas.slice(0, 3);

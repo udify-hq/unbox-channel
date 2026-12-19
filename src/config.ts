@@ -113,6 +113,13 @@ export const TOP_VS_REST = { minTop: 3, minRest: 10, minTopWithTrait: 3, minDiff
  */
 export const COMMENT_THEMES = { minComments: 20, minTop: 3, minRest: 5, minSharedComments: 2, minVideos: 2 } as const;
 
+/**
+ * Viewer Insights (issue #215; spec: design/specs/2026-12-19-viewer-insights.md).
+ * A group item is recurring at minComments. Each item keeps at most maxExcerpts sample sentences.
+ * These cuts are new and stay provisional until calibration. The printed sentence does not add "provisional".
+ */
+export const VIEWER_INSIGHTS = { minComments: 2, maxExcerpts: 2, provisional: true } as const;
+
 /** Length (same spec, Part 2): periods are quarters when at least 80% of videos are dated, else blocks of 10 by upload order. */
 export const LENGTH = { minVideos: 10, datedShareForQuarters: 0.8, blockSize: 10, minPerPeriod: 3 } as const;
 

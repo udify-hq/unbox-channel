@@ -5,9 +5,8 @@ import { readMeasuredComments } from "./ingest/enrich.ts";
 import { loadSnapshot } from "./ingest/files.ts";
 import type { PageFetcher } from "./ingest/pages.ts";
 import { defaultPages, fetchChannel } from "./ingest/youtube.ts";
-import { measuredCommentVideoIds } from "./signals/comment-themes.ts";
+import { insightCommentVideoIds } from "./signals/viewer-insights.ts";
 import { THUMBNAIL_LABELS, type ThumbnailLabels } from "./signals/thumbnails.ts";
-import { usualLevel } from "./signals/usual-level.ts";
 import { renderMarkdown, teardownChannel, type ChannelTeardown } from "./teardown.ts";
 import type { ChannelSnapshot } from "./types.ts";
 
@@ -107,13 +106,13 @@ function teardownOf(snapshot: ChannelSnapshot, top: number | undefined, thumbnai
   });
 }
 
-/** After a live snapshot is fetched, read comments for every measured video. A file snapshot is not passed here. */
+/** After a live snapshot is fetched, read comments for every long-form video. A file snapshot is not passed here. */
 async function withMeasuredComments(snapshots: ChannelSnapshot[], fetcher: PageFetcher | undefined): Promise<ChannelSnapshot[]> {
   const reader = fetcher ?? defaultPages();
   const out: ChannelSnapshot[] = [];
   for (const snapshot of snapshots) {
     const now = referenceNow(snapshot);
-    const ids = measuredCommentVideoIds(usualLevel(snapshot, now));
+    const ids = insightCommentVideoIds(snapshot);
     out.push(
       ids.length === 0
         ? snapshot

@@ -1,7 +1,8 @@
 import { CHANNEL_TIER, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, TOP_VS_REST, USUAL_LEVEL, VIEWS_DROP } from "./config.ts";
 import { channelTier, confidenceBadge, type ChannelTier, type ConfidenceBadge } from "./signals/channel-tier.ts";
 import { cadenceLines, cadencePart, type Cadence } from "./signals/cadence.ts";
-import { commentThemeLines, commentThemes, type CommentThemes } from "./signals/comment-themes.ts";
+import { commentThemes, type CommentThemes } from "./signals/comment-themes.ts";
+import { viewerInsightLines, viewerInsights, type ViewerInsights } from "./signals/viewer-insights.ts";
 import { inflection, inflectionLines, type Inflection } from "./signals/inflection.ts";
 import { lengthPart, lengthTraits, type LengthPart } from "./signals/length.ts";
 import { thumbnailLines, thumbnailPart, type ThumbnailLabels, type ThumbnailPart } from "./signals/thumbnails.ts";
@@ -82,6 +83,8 @@ export interface ChannelTeardown {
   topVsRest: TopVsRest;
   /** Viewer comment themes (src/signals/comment-themes.ts). Comment text beyond the excerpts is not stored. */
   commentThemes: CommentThemes;
+  /** Viewer Insights (src/signals/viewer-insights.ts). Comment text beyond the excerpts is not stored. */
+  viewerInsights: ViewerInsights;
   /** Where the usual level rose and stayed (src/signals/inflection.ts). */
   inflection: Inflection;
   /** Readable transcripts already on the snapshot, and how many of those videos were part of the read. Absent when none were looked for. */
@@ -199,6 +202,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
   const comparison = topVsRest(snapshot, ratio, traits, compare);
   const videoNotes = tier === "ultra" ? long.map(videoNote) : undefined;
   const themes = commentThemes(snapshot, ratio, opts.commentThemeNames);
+  const insights = viewerInsights(snapshot);
   const point: Inflection =
     now !== undefined ? inflection(snapshot, now, traits) : { found: false, notMeasured: "no reference time was given, so video ages are unknown.", of: 0, otherRises: [], changes: [] };
   const medianDurationSeconds = median(long.map((v) => v.durationSeconds).filter((d): d is number => d !== undefined));
@@ -232,6 +236,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     thumbnails: thumbs.part,
     topVsRest: comparison,
     commentThemes: themes,
+    viewerInsights: insights,
     inflection: point,
     ...(transcriptsRead ? { transcriptsRead } : {}),
     top,
@@ -453,7 +458,7 @@ export function renderMarkdown(t: ChannelTeardown): string {
     "",
     ...topVsRestSection(t),
     "",
-    ...commentThemeLines(t.commentThemes),
+    ...viewerInsightLines(t.viewerInsights),
   ];
   if (t.limits.length) out.push("", "## Limits", "", ...t.limits.map((n) => `- ${n}`));
   out.push("", "Counts from public data. Unbox estimate · not YouTube data.");

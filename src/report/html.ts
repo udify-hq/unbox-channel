@@ -4,6 +4,7 @@ import { catchphraseMoreNote, catchphraseMoreNoteVi, type BreakdownResult } from
 import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { previewMissingLineVi } from "../signals/visual-style.ts";
 import { channelLabel, channelPageUrl } from "../channel-link.ts";
+import { viewerInsightLines, viewerInsightLinesVi } from "../signals/viewer-insights.ts";
 import { longFormCountLine, longFormCountLineVi, sourceReadLineVi, viewsDropNote, type ChannelTeardown, type VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
 import { watchUrl, type Figure, type Report, type ReportLine } from "./build.ts";
@@ -300,6 +301,7 @@ function evidenceVi(t: ChannelTeardown, markdown?: string): string {
     cadenceBlockVi(t),
     thumbsVi(t, titleOf),
     topVsRestVi(t, titleOf),
+    `<h3>Góc nhìn người xem</h3>${viewerInsightLinesVi(t.viewerInsights).map((line) => `<p>${esc(line)}</p>`).join("")}`,
   ];
   if (t.limits.length) out.push(`<h3>Giới hạn</h3><ul>${limitsVi(t).map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`);
   const preview = previewNotesVi(markdown);
@@ -536,6 +538,13 @@ function evidenceBlock(title: string, body: string): string {
   return `<details class="section evidence-block" open><summary><h2>${title}</h2></summary>${body}</details>`;
 }
 
+function viewerInsightsBlock(t: ChannelTeardown, lang: "en" | "vi"): string {
+  const vi = lang === "vi";
+  const lines = vi ? viewerInsightLinesVi(t.viewerInsights) : viewerInsightLines(t.viewerInsights);
+  const body = lines.filter((line) => !line.startsWith("## ")).map((line) => (line === "" ? "" : `<p>${esc(line)}</p>`)).join("");
+  return `<details class="section" open><summary><h2>${vi ? "Góc nhìn người xem" : "Viewer insights"}</h2></summary>${body}</details>`;
+}
+
 /**
  * Ideas for one HTML render. They sit beside `markdown` and `lang` and are not stored on the report,
  * so the saved report JSON does not gain a field. `breakdown` resolves the stand-apart text
@@ -704,6 +713,7 @@ ${column(cols.change.title, cols.change.sub, "change", changeBody)}
 ${column(cols.next.title, cols.next.sub, "next", nextBody)}
 </div>
 ${r.oneChannel ? `<p class="small">${vi ? ONE_CHANNEL_VI : "These are this channel's patterns, which may be its own style. Add 2–4 channels of the same niche to see what they share."}</p>` : ""}
+${viewerInsightsBlock(r.teardown, lang)}
 ${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown, opts.markdown)) : opts.markdown ? evidenceBlock("Evidence", `<pre>${esc(opts.markdown)}</pre>`) : ""}
 <details class="section" open><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${transcriptNote}${steps}</ul></details>
 <footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Dùng để tham khảo cấu trúc kênh và tối ưu nội dung gốc của bạn." : "For studying channel structure and optimizing your own original videos."}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${brand} ${esc(VERSION)}.</p></footer>`;

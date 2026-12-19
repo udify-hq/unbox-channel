@@ -20,7 +20,7 @@ const HINT = "More channels, or the same breakdown with --more 10, would add evi
 export const EXTENSION_NO_IDEA = "Not enough to suggest a topic yet. Compare 2–4 channels in this niche to find what they share.";
 export const EXTENSION_NO_IDEA_VI = "Chưa đủ dữ liệu để gợi ý chủ đề. Hãy so 2–4 kênh cùng chủ đề để thấy điểm chung.";
 
-export type NextVideoPoint = { type: "top-vs-rest"; traitId: string } | { type: "keep"; lineId: string } | { type: "video-note"; videoId: string };
+export type NextVideoPoint = { type: "top-vs-rest"; traitId: string } | { type: "keep"; lineId: string } | { type: "video-note"; videoId: string } | { type: "viewer-question"; itemId: string };
 
 export interface NextVideoIdea {
   id: string;
@@ -341,9 +341,30 @@ function ultraIdeas(teardown: ChannelTeardown, breakdown: BreakdownResult): Next
   return { ideas };
 }
 
+/** A recurring viewer question becomes the first direction. It does not copy a title. */
+function questionIdea(teardown: ChannelTeardown): NextVideoIdea | undefined {
+  const item = teardown.viewerInsights?.measured ? teardown.viewerInsights.questions[0] : undefined;
+  if (!item) return undefined;
+  return {
+    id: `viewer-question:${item.id}`,
+    kind: "topic",
+    evidenceKind: "measured",
+    pointsTo: [{ type: "viewer-question", itemId: item.id }],
+    lines: [`A next video can answer a viewer question about ${item.label} (${item.comments} comments).`],
+    evidence: item.excerpts.map((excerpt) => ({ videoId: excerpt.videoId, title: excerpt.title })),
+    standApart: { change: [], notToCopy: [] },
+  };
+}
+
+function withQuestionIdea(teardown: ChannelTeardown, result: NextVideoIdeas): NextVideoIdeas {
+  const idea = questionIdea(teardown);
+  if (!idea) return result;
+  return { ideas: [idea, ...result.ideas].slice(0, 3) };
+}
+
 /** Up to 3 directions from lines the report already measured. The same inputs give the same JSON. */
 export function buildNextVideoIdeas(teardown: ChannelTeardown, breakdown: BreakdownResult, input: NextVideoIdeasInput): NextVideoIdeas {
-  if (teardown.tier === "ultra") return ultraIdeas(teardown, breakdown);
+  if (teardown.tier === "ultra") return withQuestionIdea(teardown, ultraIdeas(teardown, breakdown));
   const titles = titleMap(teardown, breakdown);
   const publicTitles = longFormTitles(teardown, breakdown);
   const avoid = avoidKeys(breakdown);
@@ -431,8 +452,8 @@ export function buildNextVideoIdeas(teardown: ChannelTeardown, breakdown: Breakd
     if (sentence !== undefined) idea.sentence = sentence;
     return idea;
   });
-  if (ideas.length === 0) return { ideas, empty: emptyText(teardown) };
-  return { ideas };
+  if (ideas.length === 0) return withQuestionIdea(teardown, { ideas, empty: emptyText(teardown) });
+  return withQuestionIdea(teardown, { ideas });
 }
 
 function signatureSentence(breakdown: BreakdownResult): boolean {
