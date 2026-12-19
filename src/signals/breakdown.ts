@@ -9,6 +9,7 @@
 
 import { BREAKDOWN_LINES, SHORTS_MAX_SECONDS, THUMBNAILS, TITLE_FRAMES, VIDEO_TEARDOWN } from "../config.ts";
 import { cleanTranscriptSegments, cleanTranscriptText, isUsableSegments, isUsableTranscriptText } from "../ingest/transcripts.ts";
+import { clock } from "../teardown.ts";
 import { sentences, STOPWORDS, words } from "../text.ts";
 import type { ChannelSnapshot, TranscriptSegment } from "../types.ts";
 import { selectQuotes, type SelectedQuote } from "./quotes.ts";
@@ -809,12 +810,12 @@ function savedTitleFields(snapshot: ChannelSnapshot, forms: TitleFormsResult): P
 }
 
 function evidenceText(items: readonly BreakdownEvidence[]): string {
-  return items.map((item) => (item.startSeconds !== undefined ? `"${item.title}" (${item.videoId} at ${item.startSeconds}s)` : `"${item.title}" (${item.videoId})`)).join("; ");
+  return items.map((item) => (item.startSeconds !== undefined ? `"${item.title}" (${item.videoId} at ${clock(item.startSeconds)})` : `"${item.title}" (${item.videoId})`)).join("; ");
 }
 
 function quoteText(item: BreakdownLine): string {
   if (item.part !== "keep" || item.quotes.length === 0) return "";
-  const printed = item.quotes.map((quote) => `"${quote.text}" (${quote.videoId} at ${quote.startSeconds}s)`).join("; ");
+  const printed = item.quotes.map((quote) => `"${quote.text}" (${quote.videoId} at ${clock(quote.startSeconds)})`).join("; ");
   return `\n  Quote: ${printed}.`;
 }
 

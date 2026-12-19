@@ -491,7 +491,7 @@ test("13. wording stays inside the rules, and description and frames stay out", 
   assert.doesNotMatch(dumped, /Unbox estimate/);
   assert.match(markdown, /16 \(median 14\)/);
   assert.match(markdown, /Blue kettle whistles at noon today\./);
-  assert.match(markdown, new RegExp(`${VIDEO} at 0s`));
+  assert.match(markdown, new RegExp(`${VIDEO} at 0:00`));
   assert.match(markdown, /40\.8/);
   assert.match(markdown, /10\.0%/);
   assert.match(markdown, /33\.3%/);

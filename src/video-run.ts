@@ -22,6 +22,7 @@ import { resolveAdded } from "./signals/breakdown-selection.ts";
 import { buildVideoTeardown, videoTeardownNumbers, type VideoTeardown, type VideoTeardownBeatInput, type VideoTeardownPrior } from "./signals/video-teardown.ts";
 import { buildVisualStyle, renderVisualMarkdown, visualStyleFromRead, type VisualLabelInput, type VisualStyle } from "./signals/visual-style.ts";
 import { ratioShown } from "./stats.ts";
+import { clock } from "./teardown.ts";
 import type { ChannelSnapshot, TranscriptSegment, Video } from "./types.ts";
 
 /**
@@ -199,7 +200,7 @@ export function renderVideoMarkdown(result: VideoTeardown): string {
     if (result.hook.estimatedFromWordCount) lines.push("Estimated from word count.");
     if (result.hook.mainQuestionSeconds !== undefined) lines.push(`Main question's second: ${result.hook.mainQuestionSeconds}${medianSuffix(result.medians, "mainQuestionSeconds")}`);
   }
-  for (const quote of result.quotes.filter((item) => item.role === "hook")) lines.push("", quote.text, `${quote.videoId} at ${quote.startSeconds}s`);
+  for (const quote of result.quotes.filter((item) => item.role === "hook")) lines.push("", quote.text, `${quote.videoId} at ${clock(quote.startSeconds)}`);
   if (result.openingTechnique) lines.push("", `Opening technique (judgment): ${result.openingTechnique.text}`);
 
   lines.push("", "## Structure");
@@ -212,7 +213,7 @@ export function renderVideoMarkdown(result: VideoTeardown): string {
     if (beat.estimatedFromWordCount) parts.push("estimated from word count");
     lines.push(`- ${parts.join(", ")}`);
     for (const quote of result.quotes.filter((item) => item.role === "section-opener" && item.section === beat.name)) {
-      lines.push(`  ${quote.text}`, `  ${quote.videoId} at ${quote.startSeconds}s`);
+      lines.push(`  ${quote.text}`, `  ${quote.videoId} at ${clock(quote.startSeconds)}`);
     }
   }
 
