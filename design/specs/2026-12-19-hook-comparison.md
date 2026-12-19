@@ -29,7 +29,7 @@ Each video shows its public title, its views, and, when that video has a usual-l
 
 The printed opening is the first 2 or 3 sentences of that 30-second window, from `sentences()`. Caption marks such as `[music]` and clock stamps such as `0:12` or `[00:01]` are removed. A sentence longer than 40 words keeps its first 40 words and ends with `…`. The quote is evidence of how the video opens. It is not a full script and not a line to reuse. The structured result keeps the start second when a read timestamp exists, so a later blueprint can point at the same opening. The printed sentence does not show a raw transcript timestamp.
 
-Principle 8, as amended on 2026-12-16, keeps a Keep-line quote to one whole sentence. This comparison is the opening the issue asked to show, capped at 3 sentences and at the first 30 seconds. It still never prints a full script.
+Principle 8, as amended on 2026-12-19, keeps a general transcript quote to one whole sentence with its timestamp. The Opening hooks comparison may quote the first 2 or 3 opening sentences of the first 30 seconds, without a raw transcript timestamp. It still never prints a full script.
 
 ## Structural callout
 
