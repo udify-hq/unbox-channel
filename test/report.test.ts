@@ -144,17 +144,18 @@ test("timeline: on the date axis an undated video sits between its dated neighbo
   assert.ok(cx[0]! < 100 && cx.at(-1)! > 1040, "dated points span the chart");
 });
 
-test("test 7: the HTML has no script, no external source, no image data; hostile titles are escaped; CSP is set", async () => {
+test("test 7: the HTML has one inline script, no external source, no image data; hostile titles are escaped; CSP is set", async () => {
   const { renderHtml } = await import("../src/report/html.ts");
   const hostile = channel(40, (j) => Math.round((j === 20 ? 50_000 : 5_000) * wob(j)), (j) => (j === 20 ? { title: `<script>alert(1)</script>"><img src=x onerror=alert(2)>` } : {}));
   const html = renderHtml(buildReport(teardownChannel(hostile, { now: NOW })), { markdown: "## x\n<script>" });
-  assert.doesNotMatch(html, /<script/i);
+  assert.equal((html.match(/<script/gi) ?? []).length, 1);
+  assert.doesNotMatch(html, /<script[^>]+src=/i);
   assert.doesNotMatch(html, /<img/i);
   assert.doesNotMatch(html, /data:image|i\.ytimg\.com/);
   assert.doesNotMatch(html, /<[a-z][^>]*\ssrc=/i, "no tag loads a source");
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;&quot;&gt;&lt;img src=x onerror=alert\(2\)&gt;/);
-  assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">/);
-  for (const href of html.match(/href="[^"]*"/g) ?? []) assert.match(href, /^href="https:\/\/(www\.youtube\.com\/(watch\?v=|channel\/|@)|github\.com\/udify-hq\/unbox-channel)/, href);
+  assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">/);
+  for (const href of html.match(/href="[^"]*"/g) ?? []) assert.match(href, /^href="https:\/\/(www\.youtube\.com\/(watch\?v=|channel\/|@)|github\.com\/udify-hq\/unbox-channel|twitter\.com\/intent\/tweet|www\.facebook\.com\/sharer\/sharer\.php|www\.linkedin\.com\/sharing\/share-offsite\/)/, href);
   assert.match(html, /Some labels may be tuned as we learn more\. Patterns are correlations, not causes\. No view or revenue prediction\./);
   assert.equal(html.includes("Labels marked provisional"), false);
   assert.match(html, /Một số cách gọi có thể được chỉnh khi chúng tôi biết thêm\./);
@@ -247,14 +248,15 @@ const blocks = (html: string) => {
 const numbersIn = (s: string) => s.replace(/\b\d+(?:st|nd|rd|th)\b/g, "").match(/\d+(?:,\d{3})*(?:\.\d+)*/g) ?? [];
 const hasNumber = (hay: string, n: string) => new RegExp(`(?<![\\d.])${n.replace(/[.]/g, "\\.")}(?!\\d|\\.\\d)`).test(hay);
 
-test("test 1: both languages, one checked radio, no script, hostile titles escaped in both blocks", () => {
+test("test 1: both languages, one checked radio, one inline script, hostile titles escaped in both blocks", () => {
   const hostile = channel(40, (j) => Math.round((j === 20 ? 50_000 : 5_000) * wob(j)), (j) => (j === 20 ? { title: `<script>alert(1)</script>"><img src=x onerror=alert(2)>` } : {}));
   const html = renderHtml(buildReport(teardownChannel(hostile, { now: NOW })), { markdown: "## Most viewed\n<script>" });
-  assert.doesNotMatch(html, /<script/i);
+  assert.equal((html.match(/<script/gi) ?? []).length, 1);
+  assert.doesNotMatch(html, /<script[^>]+src=/i);
   assert.doesNotMatch(html, /<img/i);
   assert.doesNotMatch(html, /data:image|i\.ytimg\.com/);
   assert.doesNotMatch(html, /<[a-z][^>]*\ssrc=/i);
-  assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">/);
+  assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">/);
   const radios = [...html.matchAll(/<input\b[^>]*name="unbox-lang"[^>]*>/g)].map((m) => m[0]);
   assert.deepEqual(
     radios.map((r) => r.match(/id="([^"]+)"/)?.[1]),

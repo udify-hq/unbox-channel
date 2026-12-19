@@ -225,7 +225,8 @@ test("hostile titles are escaped, the file stays the same, and the card does not
   assert.match(html, /Content-Security-Policy/);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.match(html, /&quot;&gt;&lt;img src=x&gt;/);
-  assert.doesNotMatch(html, /<script/i);
+  assert.equal((html.match(/<script/gi) ?? []).length, 1);
+  assert.doesNotMatch(html, /<script[^>]+src=/i);
   assert.doesNotMatch(html, /<img/i);
   assert.doesNotMatch(html, /i\.ytimg\.com/);
   assert.equal(cardText(buildCard(built)).includes("Next video ideas"), false);

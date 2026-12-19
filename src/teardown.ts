@@ -1,4 +1,4 @@
-import { CHANNEL_TIER, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, TOP_VS_REST, USUAL_LEVEL, VIEWS_DROP } from "./config.ts";
+import { CHANNEL_TIER, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, TOP_VS_REST, USUAL_LEVEL } from "./config.ts";
 import { channelTier, confidenceBadge, type ChannelTier, type ConfidenceBadge } from "./signals/channel-tier.ts";
 import { cadenceLines, cadencePart, type Cadence } from "./signals/cadence.ts";
 import { commentThemes, type CommentThemes } from "./signals/comment-themes.ts";
@@ -12,6 +12,7 @@ import { topVsRest, topVsRestLines, type TopVsRest } from "./signals/top-vs-rest
 import { notMeasuredUsualLevel, usualLevel, type RatioLine, type UsualLevel } from "./signals/usual-level.ts";
 import { usableFileTranscript } from "./ingest/transcripts.ts";
 import { median, ratioShown } from "./stats.ts";
+import { channelDna, channelDnaMarkdown, viewsDropNote, type ChannelDna } from "./signals/channel-dna.ts";
 import { channelMarkdown } from "./channel-link.ts";
 import { STOPWORDS, words } from "./text.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
@@ -93,7 +94,11 @@ export interface ChannelTeardown {
   top: number;
   /** Parts that could not be measured, and what the reader could not get, in plain words. */
   limits: string[];
+  /** Top-of-report Channel DNA slots that were measured (src/signals/channel-dna.ts). */
+  channelDna: ChannelDna;
 }
+
+export { viewsDropNote };
 
 /** "1 Short", "3 Shorts". Used wherever Shorts are counted so the wording stays the same. */
 const shorts = (n: number) => `${n} ${n === 1 ? "Short" : "Shorts"}`;
@@ -208,7 +213,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
   const medianDurationSeconds = median(long.map((v) => v.durationSeconds).filter((d): d is number => d !== undefined));
   const looked = long.filter((v) => v.transcript !== undefined || v.transcriptSegments !== undefined || v.transcriptSource !== undefined || v.transcriptStatus !== undefined);
   const transcriptsRead = looked.length === 0 ? undefined : { read: looked.filter((v) => usableFileTranscript(v) !== undefined).length, of: looked.length };
-  return {
+  const teardown: ChannelTeardown = {
     channel: {
       id: snapshot.channel.id,
       title: snapshot.channel.title,
@@ -241,7 +246,10 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     ...(transcriptsRead ? { transcriptsRead } : {}),
     top,
     limits: [...limits, ...(tier === "ultra" ? [] : usualLevelLimits(ratio, snapshot)), ...(snapshot.notes ?? [])],
+    channelDna: {},
   };
+  teardown.channelDna = channelDna(teardown);
+  return teardown;
 }
 
 /** Clock time for a duration or a transcript timestamp. Under an hour: m:ss. An hour or more: h:mm:ss. */
@@ -308,36 +316,6 @@ function usualLevelSection(t: ChannelTeardown): string[] {
     "|---|---|---|---|---|---|",
     ...u.videos.slice(0, t.top).map(ratioRow),
   ];
-}
-
-const DAY_MS = 86_400_000;
-
-/**
- * One factual note when the newest long-form videos have markedly fewer views than the top hit.
- * Quiet when fewer than VIEWS_DROP.minNewest newest videos have views, or the newest median
- * is above VIEWS_DROP.maxShareOfTop of the most-viewed video. Correlation is not claimed.
- */
-export function viewsDropNote(t: ChannelTeardown): { en: string; vi: string } | undefined {
-  const newest = t.newest.filter((video) => video.views !== undefined);
-  if (newest.length < VIEWS_DROP.minNewest) return undefined;
-  const top = t.mostViewed[0]?.views;
-  if (top === undefined || top <= 0) return undefined;
-  const views = newest.map((video) => video.views!);
-  const mid = median(views);
-  if (mid === undefined || mid > top * VIEWS_DROP.maxShareOfTop) return undefined;
-  const low = Math.min(...views);
-  const high = Math.max(...views);
-  const read = t.readAt !== undefined ? Date.parse(t.readAt) : NaN;
-  const early = newest.some((video) => {
-    if (video.publishedAt === undefined || !Number.isFinite(read)) return true;
-    const at = Date.parse(video.publishedAt);
-    if (!Number.isFinite(at)) return true;
-    return (read - at) / DAY_MS < USUAL_LEVEL.minAgeDays;
-  });
-  const n = newest.length;
-  const en = `The ${n} newest videos have ${count(low)} to ${count(high)} views. The most viewed video has ${count(top)} views.${early ? ` Videos under ${USUAL_LEVEL.minAgeDays} days old are marked early.` : ""}`;
-  const vi = `${n} video mới nhất có từ ${count(low)} đến ${count(high)} lượt xem. Video nhiều lượt xem nhất có ${count(top)} lượt xem.${early ? ` Video chưa đủ ${USUAL_LEVEL.minAgeDays} ngày được ghi là còn sớm.` : ""}`;
-  return { en, vi };
 }
 
 function lengthSection(t: ChannelTeardown): string[] {
@@ -423,6 +401,7 @@ export function renderMarkdown(t: ChannelTeardown): string {
       : `${sourceReadLine(t.source)} ${t.videos === 1 ? "Long-form video counted" : "Long-form videos counted"}: ${t.videos} (left out: ${shorts(t.excluded.shorts)}).`,
     `Median length: ${t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "Not measured"}.`,
     "",
+    ...channelDnaMarkdown(t.channelDna ?? {}),
     "## Most viewed",
     "",
     "| Title | Views | Length | Date |",
