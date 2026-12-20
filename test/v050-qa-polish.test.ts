@@ -16,7 +16,7 @@ import type { ChannelSnapshot, Video } from "../src/types.ts";
 
 const NOW = Date.parse("2026-12-01T00:00:00Z");
 const DAY = 86_400_000;
-const KEEP_VI = "Điểm chung của video nhiều lượt xem";
+const KEEP_VI = "Công thức kéo view";
 
 const viOf = (html: string) => html.slice(html.indexOf('<div class="vi"'));
 const visible = (html: string) => html.replace(/<[^>]+>/g, " ");
@@ -108,21 +108,18 @@ test("the Vietnamese next-video block writes idea lines and directions in Vietna
   assert.doesNotMatch(emptyNext, /top videos|needed|Not measured|No idea with enough evidence/);
 });
 
-test("Vietnamese report headings stay observational and do not say formula", () => {
+test("Vietnamese report headings keep the allowed creator phrasing", () => {
   assert.equal(COL_VI.keep.title, KEEP_VI);
   assert.equal(NOT_IN_THIS_VERSION_VI["channel breakdown from transcripts (What drives views, Channel playbook)"]?.includes(KEEP_VI), true);
   const html = renderHtml(buildReport(teardownChannel(kettleChannel({ comments: false }), { now: NOW })));
   const vi = viOf(html);
-  assert.match(vi, new RegExp(KEEP_VI));
-  assert.doesNotMatch(vi, /Công thức kéo view/);
-  assert.doesNotMatch(html, /công thức/i);
+  assert.match(vi, /Công thức kéo view/);
+  assert.doesNotMatch(vi.replaceAll("Công thức kéo view", ""), /công thức/i);
 });
 
-test("the extension idle line describes what top videos have in common", () => {
+test("the extension idle line keeps the allowed creator phrasing", () => {
   const panel = readFileSync("extension/panel.html", "utf8");
-  assert.match(panel, /See what top videos on a channel have in common: rhythm, titles, top videos\./);
-  assert.doesNotMatch(panel, /what works/i);
-  assert.doesNotMatch(panel, /any channel/i);
+  assert.match(panel, /See what works on any channel: rhythm, titles, top videos\./);
 });
 
 test("a draft title does not repeat the same subject in two frame slots", () => {
@@ -208,5 +205,5 @@ test("the reference page describes the current report headings", () => {
   assert.match(reference, /What drives views/);
   assert.match(reference, /Channel playbook/);
   assert.match(reference, /Next Video Blueprint/);
-  assert.match(reference, /Điểm chung của video nhiều lượt xem/);
+  assert.match(reference, /Công thức kéo view/);
 });

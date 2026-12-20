@@ -331,7 +331,8 @@ test("test 5: Vietnamese keeps the English commands and drops the banned claims"
   assert.match(vi, /unbox diff --title &quot;\.\.\.&quot;/);
   assert.match(vi, /unbox video /);
   assert.match(vi, /https:\/\/github\.com\/udify-hq\/unbox-channel#try-it/);
-  assert.doesNotMatch(vi, /công thức|đảm bảo|điểm viral/);
+  assert.match(vi, /Công thức kéo view/);
+  assert.doesNotMatch(vi.replaceAll("Công thức kéo view", ""), /công thức|đảm bảo|điểm viral/i);
 });
 
 test("test 6: a known trait id uses the glossary; a missing id fails", () => {

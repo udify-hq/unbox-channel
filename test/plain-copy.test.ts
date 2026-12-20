@@ -67,7 +67,7 @@ test("the three rows use the plain titles, including when a column is empty", ()
   const estimate = en.match(/Our estimate, not YouTube's numbers\./g) ?? [];
   assert.ok(estimate.length <= 1);
   const vi = viOf(html);
-  assert.match(vi, /Điểm chung của video nhiều lượt xem/);
+  assert.match(vi, /Công thức kéo view/);
   assert.match(vi, /Khuôn mẫu & dấu ấn kênh/);
   assert.match(vi, /Bản thiết kế video tiếp theo/);
   assert.match(vi, /Chưa thấy khuôn mẫu\./);

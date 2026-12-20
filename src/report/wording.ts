@@ -299,8 +299,8 @@ export const ONE_CHANNEL_VI = "Đây là mẫu của riêng kênh này, có th�
 export const FOOTER_VI = "Số đếm lấy từ dữ liệu công khai. Ước tính của Unbox, không phải số của YouTube. Một số cách gọi có thể được chỉnh khi chúng tôi biết thêm. Các mẫu là tương quan, không phải nguyên nhân. Không dự đoán lượt xem hay doanh thu.";
 
 export const NOT_IN_THIS_VERSION_VI: Record<string, string> = {
-  "channel breakdown from transcripts (What drives views, Channel playbook)": "phân tích kênh từ transcript (Điểm chung của video nhiều lượt xem, Khuôn mẫu & dấu ấn kênh)",
-  "channel breakdown from transcripts (Keep, Change, What not to copy)": "phân tích kênh từ transcript (Điểm chung của video nhiều lượt xem, Khuôn mẫu & dấu ấn kênh)",
+  "channel breakdown from transcripts (What drives views, Channel playbook)": "phân tích kênh từ transcript (Công thức kéo view, Khuôn mẫu & dấu ấn kênh)",
+  "channel breakdown from transcripts (Keep, Change, What not to copy)": "phân tích kênh từ transcript (Công thức kéo view, Khuôn mẫu & dấu ấn kênh)",
   "video teardown": "mổ xẻ video",
   "title check": "kiểm tra tiêu đề",
   "next video ideas": "ý tưởng video tiếp theo",
@@ -309,7 +309,7 @@ export const NOT_IN_THIS_VERSION_VI: Record<string, string> = {
 };
 
 export const COL_VI = {
-  keep: { title: "Điểm chung của video nhiều lượt xem", sub: "" },
+  keep: { title: "Công thức kéo view", sub: "" },
   change: { title: "Khuôn mẫu & dấu ấn kênh", sub: "" },
   next: { title: "Bản thiết kế video tiếp theo", sub: "" },
 };
