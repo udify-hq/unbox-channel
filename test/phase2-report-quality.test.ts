@@ -6,13 +6,13 @@ import { EXPLAIN } from "../src/explain.ts";
 import { buildReport } from "../src/report/build.ts";
 import { renderChatSummary } from "../src/report/chat.ts";
 import { renderHtml } from "../src/report/html.ts";
-import { buildBreakdown, renderBreakdownParts, type BreakdownInput, type BreakdownVideoInput } from "../src/signals/breakdown.ts";
+import { buildBreakdown, renderBreakdownParts, type BreakdownInput, type BreakdownResult, type BreakdownVideoInput } from "../src/signals/breakdown.ts";
 import type { BreakdownSelection, BreakdownVideo } from "../src/signals/breakdown-selection.ts";
 import { viewsDropNote } from "../src/signals/channel-dna.ts";
 import { buildChannelBlueprint, channelBlueprintMarkdown } from "../src/signals/channel-blueprint.ts";
 import { selectBreakdown } from "../src/signals/breakdown-selection.ts";
 import { buildNextVideoIdeas } from "../src/signals/next-video-ideas.ts";
-import { buildNextVideoBlueprint } from "../src/signals/next-video-blueprint.ts";
+import { buildNextVideoBlueprint, fillFrame } from "../src/signals/next-video-blueprint.ts";
 import { hookComparison } from "../src/signals/hook-comparison.ts";
 import { renderMarkdown, teardownChannel } from "../src/teardown.ts";
 import type { ChannelSnapshot, TranscriptSegment, Video } from "../src/types.ts";
@@ -297,6 +297,66 @@ test("views-drop leaves out videos under 7 days and explains when too few older 
   assert.match(matureDrop.en, /The 5 newest videos have 4,500 to 82,000 views/);
 });
 
+test("an empty frame slot does not leave a dangling connector", () => {
+  assert.equal(fillFrame("Fixing [name] of [name]", "lantern", "11", "Fixing"), "Fixing lantern");
+  assert.equal(fillFrame("[-ing word] […] of […]", "kettle", "11", "Fixing"), "Fixing kettle");
+  assert.equal(fillFrame("Fixing the […] of the […]", "lantern", "11", "Fixing"), "Fixing the lantern");
+});
+
+test("the chat summary still names a series when catchphrases fill the first 3 what-not-to-copy lines", () => {
+  const snapshot = blueprintChannel();
+  const { teardown, breakdown, ideas } = built(snapshot);
+  const report = buildReport(teardown);
+  const line = (id: string, text: string): BreakdownResult["notToCopy"][number] => ({
+    id,
+    part: "not-to-copy",
+    text,
+    seen: 3,
+    of: 6,
+    ofWhat: "readable videos",
+    kind: "measured",
+    evidence: [],
+    quotes: [],
+  });
+  const crowded: BreakdownResult = {
+    ...breakdown,
+    notToCopy: [
+      line("catchphrase-1", 'Repeated in 2 videos: "blue kettle whistles at noon".'),
+      line("catchphrase-2", 'Repeated in 2 videos: "amber lantern sits by noon".'),
+      line("catchphrase-3", 'Repeated in 2 videos: "quiet bench lamp stays on".'),
+      line("catchphrase-4", 'Repeated in 2 videos: "copper wire runs to base".'),
+      line("series-1", 'Series name "Hidden History", seen in 3 of 6 titles.'),
+    ],
+  };
+  const chat = renderChatSummary({
+    report,
+    breakdown: crowded,
+    ideas,
+    reportPath: "/tmp/unbox-fictional/report.html",
+    cardPath: "/tmp/unbox-fictional/report-card.png",
+  });
+  const playbook = chat.split("## Channel playbook")[1]?.split("##")[0] ?? "";
+  assert.match(playbook, /blue kettle whistles at noon/);
+  assert.match(playbook, /Hidden History/);
+  assert.equal((playbook.match(/Hidden History/g) ?? []).length, 1);
+
+  const alreadyShown: BreakdownResult = {
+    ...breakdown,
+    notToCopy: [
+      line("series-1", 'Series name "Hidden History", seen in 3 of 6 titles.'),
+      line("catchphrase-1", 'Repeated in 2 videos: "blue kettle whistles at noon".'),
+    ],
+  };
+  const quiet = renderChatSummary({
+    report,
+    breakdown: alreadyShown,
+    ideas,
+    reportPath: "/tmp/unbox-fictional/report.html",
+    cardPath: "/tmp/unbox-fictional/report-card.png",
+  });
+  assert.equal((quiet.match(/Hidden History/g) ?? []).length, 1);
+});
+
 test("a one-word topic does not fill two frame slots with the same word", () => {
   const nouns = ["lantern", "harbor", "wick", "lamp", "switch", "cover", "joint", "bench"];
   const objects = ["glass", "rope", "oil", "shade", "wire", "screw", "solder", "clamp"];
@@ -323,11 +383,17 @@ test("a one-word topic does not fill two frame slots with the same word", () => 
   const { teardown, nextVideo, blueprint } = built(snapshot);
   assert.ok(teardown.titleForms.frames.some((frame) => (frame.pattern.match(/\[…\]/g) ?? []).length >= 2), teardown.titleForms.frames.map((frame) => frame.pattern).join(" | "));
   for (const idea of nextVideo.ideas) {
-    for (const title of idea.titles) assert.doesNotMatch(title, /\b(\w+)\b.*\b\1\b/i, title);
+    for (const title of idea.titles) {
+      assert.doesNotMatch(title, /\b(\w+)\b.*\b\1\b/i, title);
+      assert.doesNotMatch(title, /\b(of|the|a|an|to|and|or)\s*$/i, title);
+    }
     assert.match(idea.patternNote.en, /placeholder/i);
     assert.match(idea.patternNote.vi, /chỗ trống/i);
   }
-  for (const slot of blueprint.roadmap) assert.doesNotMatch(slot.workingTitle, /\b(\w+)\b.*\b\1\b/i, slot.workingTitle);
+  for (const slot of blueprint.roadmap) {
+    assert.doesNotMatch(slot.workingTitle, /\b(\w+)\b.*\b\1\b/i, slot.workingTitle);
+    assert.doesNotMatch(slot.workingTitle, /\b(of|the|a|an|to|and|or)\s*$/i, slot.workingTitle);
+  }
 });
 
 test("draft titles fill the measured frame and launch slots carry a working title", () => {

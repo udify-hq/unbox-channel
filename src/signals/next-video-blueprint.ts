@@ -126,6 +126,18 @@ export const FRAME_PLACEHOLDER = {
   launch: "21",
 };
 
+const DANGLING_END = new Set(["of", "the", "a", "an", "to", "and", "or", "for", "in", "on", "at", "with", "from", "by", "và", "của", "một", "cho", "với"]);
+
+function trimDanglingEnd(text: string): string {
+  const tokens = text.replace(/[.,;:!?]+$/g, "").split(/\s+/).filter(Boolean);
+  while (tokens.length > 1) {
+    const last = tokens[tokens.length - 1]!.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+    if (!DANGLING_END.has(last)) break;
+    tokens.pop();
+  }
+  return tokens.join(" ");
+}
+
 export function fillFrame(pattern: string, subject: string, number: string, ing: string): string | undefined {
   const words = subject.split(/\s+/).filter((word) => word !== "");
   if (words.length === 0) return undefined;
@@ -140,7 +152,7 @@ export function fillFrame(pattern: string, subject: string, number: string, ing:
   for (const slot of ["[name]", "[…]"] as const) {
     while (filled.includes(slot)) filled = filled.replace(slot, nextWord());
   }
-  filled = filled.replace(/\s+/g, " ").trim();
+  filled = trimDanglingEnd(filled.replace(/\s+/g, " ").trim());
   if (filled === "") return subject;
   return filled.charAt(0).toUpperCase() + filled.slice(1);
 }
