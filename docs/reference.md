@@ -54,7 +54,7 @@ node dist/cli.js mcp                                    # MCP server on stdin/st
 - **What thumbnails show** on top videos compared with the rest.
 - **Your channel next to theirs** (`--mine`). In 0.3.0, `breakdown --mine <snapshot.json>` adds your channel as a column next to the one reference that breakdown already prints. The command takes one snapshot JSON file and does not fetch a live channel. Below 5 long-form videos it prints the not-measured sentence and no verdict. `--json` and the saved breakdown file include `mine`. `--confirm` exits before this section. The command does not fetch the user's transcripts. Openings and late turn stay not measured. A row looks alike when the user's value is inside the reference channel's range for a change pattern, and the report prints that range. A title frame uses that line's change-line share. A script skeleton uses the half that listed it. Length and the median gap use the 25th and 75th percentiles and are not looks alike. It is measured. The HTML report and the chat summary do not show this column. `channel` rejects `--mine`. The breakdown is the default in 0.3.0. `explain mine` prints how the column is computed.
 
-The picture in the README is a mock on a fictional channel. In 0.3.0, the breakdown prints the chat summary with `--format chat`, and `break_down_channel` returns it. That summary is in 0.3.0. The `channel` command saves the HTML report and prints its path. It does not open a browser. In 0.3.0, the breakdown writes that file and opens it. Inside an agent (Claude Code, Claude desktop or claude.ai, Codex, Cursor) that summary is the reply. The HTML report is the file whose lines open their evidence. The share card shows what you learned and your own angle, without the other channel's numbers or name unless you add it.
+The picture in the README is the HTML report from this build, on a fictional channel. In 0.3.0, the breakdown prints the chat summary with `--format chat`, and `break_down_channel` returns it. That summary is in 0.3.0. The `channel` command saves the HTML report and prints its path. It does not open a browser. In 0.3.0, the breakdown writes that file and opens it. Inside an agent (Claude Code, Claude desktop or claude.ai, Codex, Cursor) that summary is the reply. The HTML report is the file whose lines open their evidence. The share card shows what you learned and your own angle, without the other channel's numbers or name unless you add it.
 
 ## channel, the HTML report and several channels
 
@@ -129,4 +129,64 @@ In 0.3.0, `unbox-channel diff --title "..." [--against <breakdown.json>] [--json
 
 In 0.3.0, `unbox-channel mcp` is an MCP server on stdin and stdout with five tools. `teardown_channel` returns the same JSON as `channel --json`, for one channel or up to 5, including `--from` snapshots. It writes a compact local snapshot of each channel, so a later call can return `whatChanged`. That JSON includes `commentThemes`, and the tool can take `commentThemeNames`. `explain_signal` returns the same text as `explain`. Those two tools do not write a file. `teardown_channel` does not write a name. A live channel argument reads the first comment page the same way `channel` does. A `from` snapshot does not. `teardown_channel` does not write the HTML report. In 0.3.0, `break_down_channel` returns the fixed chat summary, writes that HTML file and the share-card PNG, sends the two progress lines as progress notifications, and does not open a browser. `confirm` returns the pause sentence and writes no card. The breakdown takes one channel, or one `--from` snapshot, and does not fetch `--mine`. The HTML report does not show next video ideas or the `--mine` column. The chat summary includes next video ideas and does not include the `--mine` column. In 0.3.0, `teardown_video` and `check_differentiation` are on the server. Both are read-only. `teardown_video` returns the same JSON as `unbox-channel video ... --json`. A command status of 2 is an MCP error with that command's stderr. `--transcript -` is not a tool argument, because the MCP server's stdin is the protocol. A `.srt`, `.vtt` or `.txt` path is. `check_differentiation` returns the same JSON as `unbox-channel diff ... --json`. A command status of 2 is an MCP error with that command's stderr. These tools are in 0.3.0. The skill `channel-breakdown` calls `break_down_channel` and returns the summary unchanged. The skills never produce a number. `break_down_channel` is in 0.3.0.
 
-The plugin starts the server with `npx -y github:udify-hq/unbox-channel mcp`. That installs the default branch, which has the `mcp` command. 0.3.0 includes the `mcp` command. This release leaves that start line unchanged and does not pin `unbox-channel@0.3.0`. The picture on the README is a mock of the chat summary, on a fictional channel. It is not a capture of command output. In 0.3.0, `break_down_channel` returns that summary. It is in 0.3.0.
+The plugin starts the server with `npx -y github:udify-hq/unbox-channel mcp`. That installs the default branch, which has the `mcp` command. 0.3.0 includes the `mcp` command. This release leaves that start line unchanged and does not pin `unbox-channel@0.3.0`. The picture on the README is the HTML report from this build, on a fictional channel. In 0.3.0, `break_down_channel` returns that summary. It is in 0.3.0.
+
+Claude, Cursor, and other MCP clients can start the published package with:
+
+```json
+{
+  "mcpServers": {
+    "unbox-channel": {
+      "command": "npx",
+      "args": ["-y", "unbox-channel", "mcp"]
+    }
+  }
+}
+```
+
+Claude Code can also install the plugin with `/plugin marketplace add udify-hq/unbox-channel` and `/plugin install unbox-channel@unbox`.
+
+## Why you can trust the number
+
+- Every number is computed by code from public data. A language model may explain a result; it never produces the number.
+- The same input gives the same output.
+- Results describe what videos have in common ("seen in N of M"), never what causes views. There is no prediction of views or revenue.
+- Until calibration on real channels supports a threshold, any label (such as "outperformer" at 3× the usual level) is marked "provisional".
+- Below the data minimum a part says "Not measured", with the reason. On the HTML report that reason sits under "About these numbers", and a figure card shows a computed number instead.
+- Numbers that compare a video with the channel's usual level are labelled "Unbox estimate · not YouTube data" in Markdown. The HTML report says "Our estimate, not YouTube's numbers." once, and a 3× video is a "breakout (3× normal views)".
+
+## Your data
+
+- Unbox runs on your machine. No account, no telemetry.
+- It reads public YouTube pages (`www.youtube.com`), and the YouTube Data API (`www.googleapis.com`) only when `YOUTUBE_API_KEY` is set. It also reads each video's public thumbnail and storyboard preview frames (`i.ytimg.com`) to measure them. A live `channel` run also reads the first comment page of each measured video already on the snapshot. `--from` does not.
+- It caches the public upload list, and the transcripts it reads from public video pages, on your machine for up to 7 days (set `UNBOX_CACHE_DIR` to move it). A later run of the same channel also keeps a compact snapshot of that channel in the same cache, so the next run can say what changed. Thumbnails are kept in that cache for 7 days too and never leave your machine; only numbers measured from them reach a report. Storyboard sheets from `i.ytimg.com` are kept in the local frame cache for 7 days, and only numbers and labels reach a report. Comments from a live `channel` run stay in the local cache. A report shows the sentence of each comment that carries a reported theme, with no author name. An @handle or a URL to a user's channel inside the sentence is shown as "@…". A theme name is still 1 to 10 words. The cache never leaves your machine, and reports never contain images.
+- It never downloads video or audio, never signs in, and stops at the first refusal from YouTube.
+- The browser extension, when you load it, reads the same public hosts (`www.youtube.com`, `youtu.be`, `i.ytimg.com`, and `www.googleapis.com` only when a key is saved). Its own fetches send no cookies. A background tab uses the YouTube session if you are signed in, and may add those videos to your watch history. Clear data removes the cache, the optional key and the saved report from the browser. Nothing is uploaded.
+
+Reading public pages outside the official API is a risk we accept and state openly.
+
+## What it will not do
+
+- Predict views, virality or revenue.
+- Help you imitate another channel, or reproduce other creators' scripts. It quotes one whole sentence as evidence, the sentence that contains the hook or a section's opening line, with its timestamp and video. It does not quote a full script, and it does not offer the line to reuse.
+- Publish rankings of channels.
+- Rate another creator's channel for policy risk.
+- Analyse Shorts.
+
+## Browser extension
+
+The extension bundles the same engine. It does not call the CLI. A toolbar button opens a side panel. The icon is a cream tile with two short bars and one tall bar. The panel has four states. Idle: on a YouTube channel or video page the page supplies the one channel; otherwise you type an `@handle`, a channel ID, or a channel link. A channel name with spaces asks you to paste that link or `@handle`. Two channel links or handles are refused as a second channel. Running: the form is hidden, one step moves only forward, one progress bar does not move backwards, and Cancel stops the run before the next page. Done: one line (the channel, the video count and the minutes), New breakdown, and the report in the panel. Error: a plain sentence and Try again, with the raw lines behind Show details. When the uploads list cannot be read, an amber notice says only the 15 newest videos were read and offers Try again. The report is the plain-language HTML, in English or Vietnamese. See full report opens that same HTML. Download is a menu of the English `.md` and `.json`. Clear data asks before it removes the cache, the optional key and the saved report. There is no account and no telemetry.
+
+It is built and not published. To try the unpacked build:
+
+```bash
+npm run build:extension
+```
+
+In Chrome, open `chrome://extensions`, turn on Developer mode, choose Load unpacked, and select `dist-extension/chromium`. If you are signed in to YouTube, a background tab uses that session and may add the videos to your watch history.
+
+The browser keeps the cache in local storage, which is about 10 MB. A write that does not fit is skipped. That run keeps using what it already holds in memory, and the next run reads the page again. JPEG preview frames are measured by the same code as the CLI. WebP frames and the share card are not decoded here, so a frame that cannot be decoded is not measured. Frame bytes are not kept after the panel closes.
+
+## Prior art
+
+vidIQ Outliers, 1of10, OutlierKit, NexLev, Subscribr and kirbah/mcp-youtube compare videos with a channel's average or score them with AI. Unbox is open source, local, publishes how each number is computed, and adds the "change to stand apart" part. Details in [docs/PRD.md](PRD.md#12-prior-art-and-the-gap).
