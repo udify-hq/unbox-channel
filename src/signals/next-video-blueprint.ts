@@ -120,12 +120,19 @@ function ingWord(teardown: ChannelTeardown): string {
   return "Making";
 }
 
-function fillFrame(pattern: string, subject: string, number: string, ing: string): string | undefined {
+/** Placeholder numbers that fill a measured `[number]` slot. They are not a measured count. */
+export const FRAME_PLACEHOLDER = {
+  drafts: ["11", "15", "17"] as const,
+  launch: "21",
+};
+
+export function fillFrame(pattern: string, subject: string, number: string, ing: string): string | undefined {
   const words = subject.split(/\s+/).filter((word) => word !== "");
   if (words.length === 0) return undefined;
   let cursor = 0;
   const nextWord = (): string => {
-    const word = words[cursor % words.length]!;
+    if (cursor >= words.length) return "";
+    const word = words[cursor]!;
     cursor += 1;
     return word;
   };
@@ -178,16 +185,16 @@ function draftTitles(subject: string, teardown: ChannelTeardown, idea: NextVideo
     ? idea.pointsTo.find((point) => point.type === "top-vs-rest")?.traitId
     : teardown.titleForms.traits.slice().sort((a, b) => b.seen - a.seen || a.id.localeCompare(b.id))[0]?.id;
   const ing = ingWord(teardown);
-  const framed = frame ? fillFrame(frame.pattern, subject, "11", ing) : undefined;
+  const framed = frame ? fillFrame(frame.pattern, subject, FRAME_PLACEHOLDER.drafts[0], ing) : undefined;
   const first = framed ?? traitTitle(traitId, subject);
-  const second = frame ? (fillFrame(frame.pattern, subject, "15", ing) ?? `A closer look at ${subject}`) : `A closer look at ${subject}`;
-  let third = frame ? (fillFrame(frame.pattern, subject, "17", ing) ?? `Where ${subject} starts`) : `Where ${subject} starts`;
+  const second = frame ? (fillFrame(frame.pattern, subject, FRAME_PLACEHOLDER.drafts[1], ing) ?? `A closer look at ${subject}`) : `A closer look at ${subject}`;
+  let third = frame ? (fillFrame(frame.pattern, subject, FRAME_PLACEHOLDER.drafts[2], ing) ?? `Where ${subject} starts`) : `Where ${subject} starts`;
   if (norm(third) === norm(first) || norm(third) === norm(second)) third = `Where ${subject} starts`;
   const titles = [distinct(first, taken, subject), distinct(second, taken, subject), distinct(third, taken, subject)];
   if (frame) {
     const note = {
-      en: `Uses the title pattern seen in ${frame.titles.length} of ${teardown.titleForms.titles} titles: ${frame.pattern}`,
-      vi: `Dùng mẫu tiêu đề thấy ở ${frame.titles.length} trên ${teardown.titleForms.titles} tiêu đề: ${frame.pattern}`,
+      en: `Uses the title pattern seen in ${frame.titles.length} of ${teardown.titleForms.titles} titles: ${frame.pattern}. A number in a draft fills the frame and is a placeholder, not a measured count.`,
+      vi: `Dùng mẫu tiêu đề thấy ở ${frame.titles.length} trên ${teardown.titleForms.titles} tiêu đề: ${frame.pattern}. Số trong tiêu đề nháp điền vào mẫu và là chỗ trống, không phải số đã đo.`,
     };
     return { titles, patternNote: note };
   }

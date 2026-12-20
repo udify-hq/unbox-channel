@@ -200,8 +200,32 @@ test("quiet: matching storytelling openings print no mark difference", () => {
   const snapshot = hookChannel({ kind: () => "story" });
   const comparison = hookComparison(snapshot, teardownChannel(snapshot, { now: NOW }));
   assert.equal(comparison.measured, true);
+  assert.ok(comparison.top.every((video) => video.marks.includes("scene") && video.marks.includes("setting")));
+  assert.ok(comparison.bottom.every((video) => video.marks.includes("scene") && video.marks.includes("setting")));
   assert.match(comparison.callout.en, /do not show a clear difference/);
   assert.match(comparison.callout.vi, /không cho thấy khác biệt rõ/);
+});
+
+test("may and a bare in-the phrase do not count as a setting, and a stakes phrase is not also tension", () => {
+  const snapshot = hookChannel({
+    kind: () => "plain",
+  });
+  for (const video of snapshot.videos) {
+    const text = "You may check the switch in the morning. If you leave the cover loose, the lamp stays dark.";
+    video.transcriptSegments = [
+      { startSeconds: 0, text },
+      { startSeconds: 40, text: "The bench lamp stays on while the solder cools and the joint is checked twice." },
+    ];
+    video.transcript = video.transcriptSegments.map((segment) => segment.text).join(" ");
+  }
+  const comparison = hookComparison(snapshot, teardownChannel(snapshot, { now: NOW }));
+  assert.equal(comparison.measured, true);
+  for (const video of [...comparison.top, ...comparison.bottom]) {
+    assert.equal(video.marks.includes("setting"), false, video.quote);
+    assert.equal(video.marks.includes("scene"), false, video.quote);
+    assert.equal(video.marks.includes("tension"), false, video.quote);
+    assert.equal(video.marks.includes("stakes"), true, video.quote);
+  }
 });
 
 test("videos under 7 days stay out of the bottom opening group", () => {
@@ -273,6 +297,39 @@ test("views-drop leaves out videos under 7 days and explains when too few older 
   assert.match(matureDrop.en, /The 5 newest videos have 4,500 to 82,000 views/);
 });
 
+test("a one-word topic does not fill two frame slots with the same word", () => {
+  const nouns = ["lantern", "harbor", "wick", "lamp", "switch", "cover", "joint", "bench"];
+  const objects = ["glass", "rope", "oil", "shade", "wire", "screw", "solder", "clamp"];
+  const snapshot: ChannelSnapshot = {
+    channel: { id: "UCfictionalTwoSlot000001", title: "Fictional Two Slot Bench", handle: "fictional-two-slot-bench" },
+    source: "file",
+    fetchedAt: new Date(NOW).toISOString(),
+    videos: Array.from({ length: 8 }, (_, i): Video => {
+      const j = 7 - i;
+      const segments = opening(j >= 5 ? "question" : "greeting");
+      return {
+        id: `slot${String(j).padStart(7, "0")}`,
+        title: `Fixing ${nouns[j]} of ${objects[j]}`,
+        durationSeconds: 480 + j * 30,
+        views: j >= 5 ? 20_000 - j : 1_000 + j,
+        publishedAt: new Date(NOW - (40 + 7 * i) * DAY).toISOString(),
+        transcriptSegments: segments,
+        transcript: segments.map((segment) => segment.text).join(" "),
+        transcriptSource: "file",
+        comments: ["How do I replace the kettle switch?", "How do I replace the kettle switch on an older model?"],
+      };
+    }),
+  };
+  const { teardown, nextVideo, blueprint } = built(snapshot);
+  assert.ok(teardown.titleForms.frames.some((frame) => (frame.pattern.match(/\[…\]/g) ?? []).length >= 2), teardown.titleForms.frames.map((frame) => frame.pattern).join(" | "));
+  for (const idea of nextVideo.ideas) {
+    for (const title of idea.titles) assert.doesNotMatch(title, /\b(\w+)\b.*\b\1\b/i, title);
+    assert.match(idea.patternNote.en, /placeholder/i);
+    assert.match(idea.patternNote.vi, /chỗ trống/i);
+  }
+  for (const slot of blueprint.roadmap) assert.doesNotMatch(slot.workingTitle, /\b(\w+)\b.*\b\1\b/i, slot.workingTitle);
+});
+
 test("draft titles fill the measured frame and launch slots carry a working title", () => {
   const snapshot = blueprintChannel();
   const { teardown, nextVideo, blueprint } = built(snapshot);
@@ -286,6 +343,7 @@ test("draft titles fill the measured frame and launch slots carry a working titl
       assert.doesNotMatch(title, /^Why .+\?$/);
       assert.doesNotMatch(title, /what to check first/i);
       assert.doesNotMatch(title, /the first check/i);
+      assert.doesNotMatch(title, /\b(\w+)\s+\1\b/i);
       assert.ok(frameWords.some((word) => title.toLowerCase().includes(word)), title);
     }
   }
@@ -293,6 +351,7 @@ test("draft titles fill the measured frame and launch slots carry a working titl
   const publicTitles = new Set(snapshot.videos.map((item) => item.title.toLowerCase()));
   for (const slot of blueprint.roadmap) {
     assert.ok(slot.workingTitle);
+    assert.doesNotMatch(slot.workingTitle, /\b(\w+)\s+\1\b/i);
     assert.equal(publicTitles.has(slot.workingTitle.toLowerCase()), false, slot.workingTitle);
     assert.match(slot.why.en, /pillar|topic|seen in|comments|idea/i);
     assert.doesNotMatch(slot.workingTitle, BANNED);

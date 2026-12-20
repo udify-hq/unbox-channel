@@ -27,9 +27,9 @@ The six existing marks stay. Three marks are added, from the opening text only:
 
 | Mark | Counted when |
 |---|---|
-| Scene | the opening contains `picture this`, `imagine`, `you're`, `you are`, `bạn đang`, `hãy tưởng tượng`, or `hãy hình dung` |
-| Setting | the opening names a year, a month, or a place or time opener such as `in the`, `on the`, `at dawn`, `vào năm`, or `tại` |
-| Tension | the opening contains `suddenly`, `until`, `but then`, `the night`, `đột nhiên`, or `cho đến khi`, or it already matches the existing stakes phrases |
+| Scene | the opening contains `picture this`, `imagine`, `hãy tưởng tượng`, or `hãy hình dung`, or an opening sentence starts with `you're`, `you are`, or `bạn đang` |
+| Setting | the opening names a 4-digit year, a month followed by a day or a year, `at dawn`, `at dusk`, `at midnight`, `at noon`, or `vào năm`. A bare month such as `may`, and a bare `in the` or `on the`, do not count |
+| Tension | the opening contains `suddenly`, `until`, `but then`, `the night`, `đột nhiên`, or `cho đến khi`. A stakes phrase stays the stakes mark and is not also tension |
 
 The callout still names a mark only when the top count and the bottom count differ, as seen in N of M. When no mark differs, the existing quiet sentence stays. The Next Video Blueprint and the Channel Blueprint read the same mark list.
 
@@ -49,7 +49,7 @@ Quiet: a channel whose newest videos are all at least 7 days old keeps the curre
 
 ## #235 Channel-native drafts and launch slots
 
-When a title frame was measured, all 3 draft titles fill that frame. The second and third drafts use other words from the idea's subject, or another number in a `[number]` slot. They do not fall back to `Why <subject>?` or `<subject>: what to check first`.
+When a title frame was measured, all 3 draft titles fill that frame. The second and third drafts use other words from the idea's subject, or another number in a `[number]` slot. A subject word is used once. A leftover slot is left empty rather than filled by repeating the same word. A `[number]` slot is filled with a placeholder (`11`, `15`, `17` on the drafts, `21` on a launch working title). The note says that number is a placeholder, not a measured count. They do not fall back to `Why <subject>?` or `<subject>: what to check first`.
 
 When no frame was measured, the drafts use the measured title trait and the subject. They still do not use those two generic templates.
 

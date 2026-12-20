@@ -6,6 +6,7 @@ import type { ChannelSnapshot, Video } from "../types.ts";
 import type { BreakdownResult } from "./breakdown.ts";
 import { cadenceWording, channelDnaLines } from "./channel-dna.ts";
 import { HOOK_MARKS, type HookMark } from "./hook-comparison.ts";
+import { FRAME_PLACEHOLDER, fillFrame } from "./next-video-blueprint.ts";
 import type { NextVideoIdea, NextVideoIdeas } from "./next-video-ideas.ts";
 
 /**
@@ -327,21 +328,11 @@ function systemOf(input: ChannelBlueprintInput): ChannelBlueprintPart[] {
 
 function workingTitleOf(topic: string, teardown: ChannelTeardown, taken: Set<string>): string {
   const frame = teardown.titleForms.frames[0];
-  const words = topic.split(/\s+/).filter((word) => word !== "");
   let title = topic.trim();
-  if (frame && words.length > 0) {
-    let filled = frame.pattern.replaceAll("[number]", "21");
+  if (frame) {
     const ing = teardown.longVideos.map((video) => video.title.split(/\s+/).find((item) => /ing$/i.test(item) && item.length >= 5)).find((item) => item !== undefined) ?? "Making";
-    filled = filled.replaceAll("[-ing word]", ing);
-    let cursor = 0;
-    for (const slot of ["[name]", "[…]"] as const) {
-      while (filled.includes(slot)) {
-        filled = filled.replace(slot, words[cursor % words.length]!);
-        cursor += 1;
-      }
-    }
-    filled = filled.replace(/\s+/g, " ").trim();
-    if (filled !== "") title = filled.charAt(0).toUpperCase() + filled.slice(1);
+    const filled = fillFrame(frame.pattern, topic, FRAME_PLACEHOLDER.launch, ing);
+    if (filled) title = filled;
   } else if (title !== "") {
     title = title.charAt(0).toUpperCase() + title.slice(1);
   }

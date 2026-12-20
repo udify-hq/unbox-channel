@@ -47,8 +47,9 @@ const INTRO = /\b(welcome to|my name is|in this video|today we|hôm nay|trong vi
 const THROAT = /\b(um|uh|okay so|alright so|so yeah|ừm)\b/i;
 const PROMISE = /\b(you'll|you will|by the end|i'm going to show|i will show|bạn sẽ)\b/i;
 const STAKES = /\b(if you|the problem|you're losing|nếu bạn|vấn đề)\b/i;
-const SCENE = /\b(picture this|imagine|you're|you are|bạn đang|hãy tưởng tượng|hãy hình dung)\b/i;
-const SETTING = /\b(1[0-9]{3}|20[0-9]{2}|january|february|march|april|may|june|july|august|september|october|november|december|in the|on the|at dawn|vào năm|tại)\b/i;
+const SCENE_PHRASE = /\b(picture this|imagine|hãy tưởng tượng|hãy hình dung)\b/i;
+const SCENE_YOU = /^(you're|you are|bạn đang)\b/i;
+const SETTING = /\b(?:1[0-9]{3}|20[0-9]{2}|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+(?:of\s+)?(?:\d{1,2}|\d{4})|at dawn|at dusk|at midnight|at noon|vào năm)\b/i;
 const TENSION = /\b(suddenly|until|but then|the night|đột nhiên|cho đến khi)\b/i;
 const DAY_MS = 86_400_000;
 const TOO_FEW_EN = "Too few videos older than 7 days remain to compare openings.";
@@ -97,9 +98,9 @@ function marksOf(text: string): HookMark[] {
   if (THROAT.test(text)) found.push("throat");
   if (PROMISE.test(text)) found.push("promise");
   if (STAKES.test(text)) found.push("stakes");
-  if (SCENE.test(text)) found.push("scene");
+  if (SCENE_PHRASE.test(text) || lines.some((line) => SCENE_YOU.test(line))) found.push("scene");
   if (SETTING.test(text)) found.push("setting");
-  if (TENSION.test(text) || STAKES.test(text)) found.push("tension");
+  if (TENSION.test(text)) found.push("tension");
   return found;
 }
 
