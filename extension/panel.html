@@ -113,8 +113,23 @@
     .langs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
     .lk { height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-weight: 600; font-size: 13px; }
     #download { position: relative; }
-    #download summary { list-style: none; display: inline-flex; align-items: center; }
+    summary { list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    #download summary { list-style: none; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; user-select: none; }
     #download summary::-webkit-details-marker { display: none; }
+    #download summary::after {
+      content: "";
+      flex: none;
+      width: 7px;
+      height: 7px;
+      margin-top: -2px;
+      border-right: 2px solid var(--mut);
+      border-bottom: 2px solid var(--mut);
+      transform: rotate(45deg);
+      transition: transform 0.16s ease;
+    }
+    #download[open] summary::after { transform: rotate(-135deg); margin-top: 2px; }
+    #download summary:hover::after { border-color: var(--ink); }
     #download .menu {
       position: absolute;
       z-index: 3;

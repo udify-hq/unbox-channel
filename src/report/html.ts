@@ -147,7 +147,7 @@ function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown,
       .join("") + quoted + (l.more ? `<li>${vi ? "và còn" : "and"} ${l.more} ${vi ? "nữa" : "more"}</li>` : "");
   const tag = l.kind === "judgment" ? ` <span class="tag">${vi ? "nhận định" : "judgment"}</span>` : "";
   const badge = `<span class="surface">${esc(surfaceBadge(l.id, lang, l.note))}</span>`;
-  return `<details class="line" open><summary>${badge}<span class="text">${esc(text)}</span>${tag}<br>${count}</summary><ul class="evidence">${evidence}</ul></details>`;
+  return `<details class="line" open><summary><span class="sum-body">${badge}<span class="text">${esc(text)}</span>${tag}<br>${count}</span></summary><ul class="evidence">${evidence}</ul></details>`;
 }
 
 function figure(f: Report["figures"][number], lang: "en" | "vi", r: Report): string {
@@ -833,13 +833,8 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
       ? channelBlueprintPanel(channelPlan, lang)
       : `<p class="empty">${vi ? "Chưa có bản thiết kế xây kênh." : "No channel blueprint yet."}</p>`
     : `<p class="empty">${vi ? "Bản thiết kế xây kênh hiện sau khi phân tích kênh." : "The channel blueprint appears after a channel breakdown."}</p>`;
-  const steps = r.next
-    .map((n) => {
-      const command = surface === "cli" && n.command ? ` <code>${esc(n.command)}</code>` : "";
-      return `<li>${esc(vi ? nextVi(n.text, r) : n.text)}${command}</li>`;
-    })
-    .join("");
   const tidy = (text: string) => text.replace(/^(?:Not measured:\s*)+/i, "").replace(/\.+$/, "");
+  const printedActions = new Set<string>();
   const notMeasured = r.notMeasured
     .filter((n) => !(surface === "extension" && (n.code === "needs-agent" || n.part === "What thumbnails show")))
     .map((n) => {
@@ -849,7 +844,19 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
       const drop = n.code === "calibration" || unlockText.startsWith("Nothing for you to do") || unlockText.startsWith("Không có việc") || (surface === "extension" && /agent|Claude Code|unbox /i.test(unlockText));
       const dated = n.part === "Cadence" || /date/.test(n.reason);
       const action = drop ? (dated && n.code !== "few-dated" && n.code !== "no-dates" ? (vi ? "Cần khoảng 20 video có ngày đăng." : "Needs about 20 videos with a date.") : "") : unlockText;
+      if (action) {
+        printedActions.add(action);
+        printedActions.add(n.unlock);
+      }
+      if (why.includes("YOUTUBE_API_KEY")) printedActions.add(n.unlock);
       return `<li><b>${esc(part)}</b>: ${esc(why)}.${action ? ` ${esc(action)}` : ""}</li>`;
+    })
+    .join("");
+  const steps = r.next
+    .filter((n) => !printedActions.has(n.text))
+    .map((n) => {
+      const command = surface === "cli" && n.command ? ` <code>${esc(n.command)}</code>` : "";
+      return `<li>${esc(vi ? nextVi(n.text, r) : n.text)}${command}</li>`;
     })
     .join("");
   const transcriptGap = r.figures.find((f) => f.id === "transcripts-read" && "notMeasured" in f);
@@ -998,10 +1005,19 @@ const CSS = `
 :root{--bg:#f6f4ef;--ink:#1c2433;--muted:#5c6578;--hot:#e8175d;--keep:#1b7a45;--card:#fff;--cardink:#1c2433;--line:#e6dfd6;--link:#1d4fa8;--shadow:0 1px 2px rgba(28,36,51,.04),0 12px 32px rgba(28,36,51,.06)}
 html{color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;user-select:none}
+summary::-webkit-details-marker{display:none}
+summary::marker{content:""}
+summary h2,summary h3{margin:0;flex:1;min-width:0}
+summary .sum-body{flex:1;min-width:0}
+summary::after{content:"";flex:none;width:8px;height:8px;margin-top:-3px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform 0.16s ease}
+details[open]>summary::after{transform:rotate(-135deg);margin-top:3px}
+summary:hover{color:var(--ink)}
+summary:hover::after{border-color:var(--ink)}
+summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
 .en,.vi{max-width:1080px;margin:0 auto;padding:8px 32px 72px}
 .few{margin:4px 0 20px}.few h2{font-size:18px;margin:0 0 8px}.few ul{margin:0;padding-left:1.2em}
 .dna{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:18px 0 8px;box-shadow:var(--shadow)}
-.dna>summary{cursor:pointer;list-style:none}.dna>summary::-webkit-details-marker{display:none}
 .dna h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
 .dna ul{margin:12px 0 0;padding-left:1.2em}.dna li{margin:0 0 6px}
 .dna-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
@@ -1017,11 +1033,9 @@ html{color-scheme:light}
 .col button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff;color:var(--ink);cursor:pointer}
 .blueprint-copy{display:none}
 .changed{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:12px 0 18px;box-shadow:var(--shadow)}
-.changed>summary{cursor:pointer;list-style:none}.changed>summary::-webkit-details-marker{display:none}
 .changed h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
 .changed ul{margin:12px 0 0;padding-left:1.2em}.changed li{margin:0 0 6px}
 .hooks{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:18px 0;box-shadow:var(--shadow)}
-.hooks>summary{cursor:pointer;list-style:none}.hooks>summary::-webkit-details-marker{display:none}
 .hooks h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
 .hook-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}
 .hook-video{margin:0 0 12px}.hook-video h4{margin:0 0 4px;font-size:16px}
@@ -1047,14 +1061,16 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.025em;font-weight:700;margin
 .col-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px 16px;align-items:start}
 .col-cards>details.line{margin:0}
 .col.keep{border:2px solid var(--keep)}.col.change{border:2px solid var(--hot)}
-.col>summary{cursor:pointer;list-style:none}.col>summary::-webkit-details-marker{display:none}.col h2{margin:0 0 10px;font-size:22px;letter-spacing:-.02em}.col-sub{color:var(--muted);font-size:13.5px;margin:-4px 0 12px}.surface{display:inline-block;margin-right:6px;padding:0 7px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted);vertical-align:1px}
+.col>summary{margin:0 0 10px}.col h2{margin:0;font-size:22px;letter-spacing:-.02em}.col-sub{color:var(--muted);font-size:13.5px;margin:0 0 12px}.surface{display:inline-block;margin-right:6px;padding:0 7px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted);vertical-align:1px}
 .dots{letter-spacing:2px;overflow-wrap:anywhere}.dots.keep{color:var(--keep)}.dots.change{color:var(--hot)}.dots .off{color:#ddd8e4}.note{color:var(--muted);font-size:13px}.tag{font-size:12px;border:1px solid #c5cad6;border-radius:4px;padding:0 4px;color:var(--muted)}
-details.line{margin:12px 0}details.line summary{cursor:pointer;list-style:none}details.line summary::-webkit-details-marker{display:none}
+details.line{margin:12px 0}details.line .sum-body{flex:1;min-width:0}
 ul.evidence{font-size:14px;margin:8px 0 0;padding-left:18px}
-details.evidence-block{margin:32px 0 8px}details.evidence-block>summary{cursor:pointer;width:max-content}details.evidence-block>summary h2{display:inline;margin:0;font-size:26px;letter-spacing:-.02em}
-details.evidence-block>summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}details.evidence-block[open]>summary{margin-bottom:12px}
+details.evidence-block{margin:32px 0 8px}details.evidence-block>summary h2{display:inline;margin:0;font-size:26px;letter-spacing:-.02em}
+details.evidence-block[open]>summary{margin-bottom:12px}
 .col a,a{color:var(--link)}code{background:#f6f4ef;color:var(--ink);border-radius:8px;padding:8px 10px;display:block;margin:8px 0 12px;font-size:13.5px;line-height:1.45}
-.empty{color:var(--muted)}.section{margin:36px 0 8px}.section h2{font-size:26px;letter-spacing:-.02em;margin:0 0 12px}.section pre,details.evidence-block pre{white-space:pre-wrap;font:13.5px/1.55 ui-monospace,Menlo,monospace;color:#3d4658;margin:12px 0 0}
+.empty{color:var(--muted)}.section{margin:36px 0 8px}.section>summary{margin:0 0 12px}.section h2{font-size:26px;letter-spacing:-.02em;margin:0}.section pre,details.evidence-block pre{white-space:pre-wrap;font:13.5px/1.55 ui-monospace,Menlo,monospace;color:#3d4658;margin:12px 0 0}
+.gaps{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:18px 0;box-shadow:var(--shadow)}
+.gaps h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 table{border-collapse:collapse;font-size:14px;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
 footer{color:var(--muted);font-size:13px;line-height:1.5;margin-top:48px;padding-top:18px;border-top:1px solid var(--line)}
@@ -1070,6 +1086,7 @@ table{max-width:none}
 @media print{
 body{background:#fff;color:#000;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif}
 details,details>*{display:block !important}
+summary::after{display:none !important}
 .lang-switch,.jump,.dna-actions,.blueprint-actions,.report-actions,button{display:none !important}
 .cols{grid-template-columns:minmax(0,1fr)}
 .col-cards{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
