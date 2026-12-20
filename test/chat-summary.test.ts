@@ -336,11 +336,9 @@ const script = (n: number) => Array.from({ length: 20 }, (_, index) => `word${n}
 test("the fourth key figure is transcripts read, and the locked choices stay", async () => {
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   const assets = [...readme.matchAll(/!\[[^\]]*\]\((\.[^)]+)\)/g)].map((match) => match[1]);
-  assert.equal(assets[0], ".github/assets/chat-summary.png");
-  assert.ok(assets.includes(".github/assets/report.png"));
-  assert.ok(assets.indexOf(".github/assets/chat-summary.png") < assets.indexOf(".github/assets/report.png"));
-  const heroAt = readme.indexOf("](.github/assets/chat-summary.png)");
-  assert.match(readme.slice(heroAt, readme.indexOf("## Try it")), /Mock of the chat summary, on a fictional channel/);
+  assert.equal(assets[0], ".github/assets/report-v050.png");
+  const heroAt = readme.indexOf("](.github/assets/report-v050.png)");
+  assert.match(readme.slice(heroAt, readme.indexOf("## What you get")), /fictional channel/);
 
   const withReads = snapshot([
     { ...video(1, "Alpha kettle switch"), transcript: script(1) },
