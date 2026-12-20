@@ -2,6 +2,7 @@
   "channel": {
     "id": "UCfictionalCopperline000",
     "title": "Copperline Bikes (fictional)",
+    "handle": "fictional-copperline",
     "url": "https://channel.example/copperline-bikes"
   },
   "source": "file",

@@ -2,6 +2,7 @@
   "channel": {
     "id": "UCfictionalLanternRow0000",
     "title": "Lantern Row Pottery (fictional)",
+    "handle": "fictional-lantern-row",
     "url": "https://channel.example/lantern-row-pottery"
   },
   "source": "file",

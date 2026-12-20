@@ -70,7 +70,7 @@ Binding. A change that breaks a principle is not merged.
 
 1. **Numbers are computed by code.** Pure functions: data in, numbers and evidence out. No network or model calls in the computation.
 2. **Measured or judgment, always labelled.** Every line carries `measured` or `judgment`. An agent's judgment never changes a number and is never presented as a measurement.
-3. **Correlation, not cause.** Fixed wording: "seen in N of M videos", "N of M top videos vs K of L others". Never "makes", "secret", "formula", "what works", "clone", "safe", "viral score".
+3. **Correlation, not cause.** Fixed wording: "seen in N of M videos", "N of M top videos vs K of L others". Never "makes", "secret", "formula", "clone", "safe", "viral score". Headings and UI copy may use plain creator phrasing such as "what works" in English and "Công thức kéo view" in Vietnamese. The analysis under those headings stays grounded in measured channel data and does not promise views, revenue, or a guaranteed result. Amended 2026-12-20.
 4. **Before calibration, labels are provisional.** Every score or estimate carries the label *"Unbox estimate · not YouTube data"* and the signals behind it. A label or level (the "outperformer" label, the recurrence level) may be shown before calibration only when it is marked "provisional" and printed next to the count it rests on. Calibration (section 10) is still required before the mark is removed.
 5. **Below the minimum, "Not measured".** With the count and the reason. No guessing.
 6. **When nothing stands out, say so.** If no pattern passes the threshold, report "No clear pattern" and stop.

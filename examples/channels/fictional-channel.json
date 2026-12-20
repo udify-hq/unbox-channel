@@ -2,6 +2,7 @@
   "channel": {
     "id": "UCfictionalTidepool000000",
     "title": "Tidepool Atlas (fictional)",
+    "handle": "fictional-tidepool",
     "url": "https://channel.example/tidepool-atlas"
   },
   "source": "file",

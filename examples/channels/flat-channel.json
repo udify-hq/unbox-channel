@@ -2,6 +2,7 @@
   "channel": {
     "id": "UCfictionalQuietOrchard00",
     "title": "Quiet Orchard Radio (fictional)",
+    "handle": "fictional-quiet-orchard",
     "url": "https://channel.example/quiet-orchard-radio"
   },
   "source": "file",

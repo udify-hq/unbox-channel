@@ -1,7 +1,7 @@
 import { CHANNEL_TIER, INFLECTION, LENGTH, OUTPERFORMER, REPORT, THUMBNAILS, TOP_VS_REST, TOPICS, USUAL_LEVEL } from "../config.ts";
 import { ratioShown } from "../stats.ts";
 import { catchphraseMoreNote, catchphraseMoreNoteVi, type BreakdownResult } from "../signals/breakdown.ts";
-import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
+import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type NextVideoIdea, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { allProductionPrompts, buildNextVideoBlueprint, type NextVideoBlueprint } from "../signals/next-video-blueprint.ts";
 import { buildChannelBlueprint, channelBlueprintHasContent, type ChannelBlueprint } from "../signals/channel-blueprint.ts";
 import { previewMissingLineVi } from "../signals/visual-style.ts";
@@ -597,34 +597,151 @@ function surfaceOf(opts: { surface?: Surface; orgLinks?: boolean }): Surface {
   return opts.orgLinks === false ? "extension" : "cli";
 }
 
-function ideasText(input: NextVideoIdeasRender, lang: "en" | "vi", surface: Surface): string {
-  const body = nextVideoIdeasBody(input);
-  if (lang === "vi") {
-    const cleaned = body
-      .replace("Ideas come from what this channel already does. They are directions, not titles.", "Gợi ý dựa trên những gì kênh đang làm: là hướng đi, không phải tiêu đề.")
-      .replace(/Unbox estimate · not YouTube data \(provisional\)/g, ESTIMATE_VI)
-      .replace(/\(provisional\)/g, "")
-      .replace(/More channels, or the same breakdown with --more \d+, would add evidence\./g, "Hãy so 2–4 kênh cùng chủ đề để thấy điểm chung.")
-      .replace(/No idea with enough evidence\.[\s\S]*$/, EXTENSION_NO_IDEA_VI)
-      .replace(/Not measured:\s*/g, "Chưa đo được: ")
-      .replace(/Titles talk to the viewer as "you" \((\d+) of (\d+)\)/g, 'Tiêu đề nói thẳng với người xem ("you"), $1 trên $2')
-      .replace(/seen in (\d+) of (\d+) top videos vs (\d+) of (\d+) others/g, "có ở $1 trên $2 video đứng đầu, so với $3 trên $4 video còn lại")
-      .replace(/seen in (\d+) of (\d+) (?:readable videos|titles)/g, "có ở $1 trên $2")
-      .replace(/, in (\d+) of the (\d+) videos we read/g, ", có ở $1 trên $2 video đã đọc")
-      .replace(/Direction: /g, "Hướng đi: ")
-      .replace(/Direction \(judgment\):/g, "Hướng đi (đánh giá):")
-      .replace(/No playbook line\./g, "Chưa thấy khuôn mẫu.")
-      .replace(/No signature element found\./g, "Không thấy yếu tố nhận dạng.")
-      .replace(/and 1 more repeated phrase\./g, "và 1 cụm lặp khác.")
-      .replace(/and (\d+) more repeated phrases\./g, "và $1 cụm lặp khác.")
-      .replace(/Repeated in (\d+) videos: "([^"]+)"\./g, 'Lặp lại trong $1 video: "$2".')
-      .replace(/\bNot measured\b/g, "Chưa đo được")
-      .replace(/\bprovisional\b/g, "")
-      .replace(/\bTitles\b/g, "Tiêu đề")
-      .replace(/\bUp to\b/g, "Tối đa")
-      .replace(/\bneeded\b/g, "cần");
-    return withCatchphraseNote(cleaned, input.breakdown, "vi");
+const KEEP_FLAG_VI: Record<string, string> = {
+  "Main question early": "Câu hỏi chính xuất hiện sớm",
+  "Late turn": "Bước ngoặt muộn",
+};
+
+function ideaLineVi(line: string, idea: NextVideoIdea, breakdown: BreakdownResult, teardown: ChannelTeardown): string {
+  const question = /^A next video can answer a viewer question about (.+) \((\d+) comments\)\.$/.exec(line);
+  if (question) return `Video tiếp theo có thể trả lời câu hỏi của người xem về ${question[1]} (${question[2]} bình luận).`;
+  if (line === "A next video can stay with the topic words already in these titles, and use a new example.") {
+    return "Video tiếp theo có thể giữ các từ chủ đề đã có trong các tiêu đề này, và dùng một ví dụ mới.";
   }
+  if (line === "A next title can keep a similar word count, and ask a question or add a number only when that fits the video.") {
+    return "Tiêu đề tiếp theo có thể giữ số từ tương tự, và chỉ hỏi hoặc thêm một số khi điều đó hợp với video.";
+  }
+  if (line === "A next opening can say the point in the first 30 seconds, in the channel's own words.") {
+    return "Mở đầu tiếp theo có thể nói ý chính trong 30 giây đầu, bằng lời của chính kênh.";
+  }
+  const group = /^Group '(.+)': (\d+) videos, median ([\d.]+×) the usual level(?: \((\d+) with a ratio\))?\. Unbox estimate · not YouTube data\.$/.exec(line);
+  if (group) {
+    const ratioNote = group[4] ? ` (${group[4]} có tỷ lệ)` : "";
+    return `Nhóm '${group[1]}': ${group[2]} video, trung vị ${group[3]} mức thường ngày${ratioNote}. ${ESTIMATE_VI}`;
+  }
+  const above = /^Videos on (.+) sit above this channel's usual level more often \((\d+) of (\d+)\)\. Unbox estimate · not YouTube data\.$/.exec(line);
+  if (above) return `Video về ${above[1]} thường nằm trên mức thường ngày của kênh này hơn (${above[2]} trên ${above[3]}). ${ESTIMATE_VI}`;
+  const shortCompare = /^(.+), seen in (\d+) of (\d+) top videos vs (\d+) of (\d+) others\. Unbox estimate · not YouTube data(?: \(provisional\))?\.?$/.exec(line);
+  if (shortCompare) {
+    return `${shortCompare[1]}: có ở ${shortCompare[2]} trên ${shortCompare[3]} video đứng đầu, so với ${shortCompare[4]} trên ${shortCompare[5]} video còn lại. ${ESTIMATE_VI}`;
+  }
+  const compared = /^(.+): (\d+) of (\d+) top videos vs (\d+) of (\d+) others · more common among top videos \(provisional\)( · judgment)?\.$/.exec(line);
+  if (compared) {
+    const traitId = idea.pointsTo.find((point) => point.type === "top-vs-rest")?.traitId;
+    let label = compared[1]!;
+    if (traitId) {
+      try {
+        label = lineLabel(traitId, traitContext(teardown, traitId));
+      } catch {
+        label = compared[1]!;
+      }
+    }
+    const judgment = compared[6] ? " · đánh giá" : "";
+    return `${label}: có ở ${compared[2]} trên ${compared[3]} video đứng đầu, so với ${compared[4]} trên ${compared[5]} video còn lại · phổ biến hơn ở video đứng đầu${judgment}.`;
+  }
+  const keep = idea.pointsTo.find((point) => point.type === "keep");
+  if (keep && keep.type === "keep") {
+    const stored = breakdown.keep.find((item) => item.id === keep.lineId);
+    if (stored) {
+      try {
+        const text = lineText(stored.id, stored.text, teardown);
+        if (stored.id === "title-you") return `${text}, ${stored.seen} trên ${stored.of}.`;
+        const flag = /^(.+), in (\d+) of the (\d+) videos we read\.?$/.exec(stored.text);
+        if (flag) return `${KEEP_FLAG_VI[flag[1]!] ?? flag[1]}, có ở ${flag[2]} trên ${flag[3]} video đã đọc.`;
+        return text;
+      } catch {
+        return `Có ở ${stored.seen} trên ${stored.of} video đã đọc.`;
+      }
+    }
+  }
+  const you = /^Titles talk to the viewer as "you" \((\d+) of (\d+)\)$/.exec(line);
+  if (you) return `Tiêu đề nói thẳng với người xem ("you"), ${you[1]} trên ${you[2]}.`;
+  const flagLine = /^(.+), in (\d+) of the (\d+) videos we read\.?$/.exec(line);
+  if (flagLine) return `${KEEP_FLAG_VI[flagLine[1]!] ?? flagLine[1]}, có ở ${flagLine[2]} trên ${flagLine[3]} video đã đọc.`;
+  const seenLine = /^(.+), seen in (\d+) of (\d+) (?:readable videos|titles|videos)(?: \(provisional\))?\.?$/.exec(line);
+  if (seenLine) return `${KEEP_FLAG_VI[seenLine[1]!] ?? seenLine[1]}, có ở ${seenLine[2]} trên ${seenLine[3]}.`;
+  return line
+    .replace(/Unbox estimate · not YouTube data(?: \(provisional\))?/g, ESTIMATE_VI)
+    .replace(/\(provisional\)/g, "")
+    .replace(/\bprovisional\b/g, "");
+}
+
+function ideaDirectionVi(idea: NextVideoIdea, breakdown: BreakdownResult, teardown: ChannelTeardown): string {
+  if (idea.sentence !== undefined) {
+    const text = idea.sentence.endsWith(".") ? idea.sentence : `${idea.sentence}.`;
+    return `Hướng đi (đánh giá): ${text}`;
+  }
+  const fact = ideaLineVi(idea.lines[0] ?? "a pattern already measured on this channel", idea, breakdown, teardown).replace(/\.$/, "");
+  switch (idea.kind) {
+    case "topic":
+      return `Hướng đi: một video về chủ đề đã gắn với các video đứng đầu. ${fact}.`;
+    case "title":
+      return `Hướng đi: một tiêu đề dùng góc đã gắn với các video đứng đầu. ${fact}.`;
+    case "hook":
+      return `Hướng đi: mở đầu bằng mẫu đã thấy ở các video đứng đầu. ${fact}.`;
+    case "keep":
+      return `Hướng đi: dùng mẫu đã thấy ở các video đứng đầu. ${fact}.`;
+    default: {
+      const never: never = idea.kind;
+      return never;
+    }
+  }
+}
+
+function emptyIdeaVi(empty: string, teardown: ChannelTeardown): string {
+  let text = empty
+    .replace(/^No idea with enough evidence\./, "Chưa có ý tưởng đủ bằng chứng.")
+    .replace(
+      "No topic or title trait is more common among top videos, and no keep line has recurrence medium or high.",
+      "Không có chủ đề hay dạng tiêu đề nào phổ biến hơn ở video đứng đầu, và không có dòng giữ nào đạt mức lặp trung bình hoặc cao.",
+    )
+    .replace(/More channels, or the same breakdown with --more \d+, would add evidence\./, "Thêm kênh, hoặc chạy lại phân tích với --more 10, sẽ có thêm bằng chứng.")
+    .replace(
+      /Not measured:\s*(\d+) top videos? and (\d+) others, (\d+) and (\d+) needed\./,
+      "Chưa đo được: $1 video đứng đầu và $2 video còn lại, cần $3 và $4.",
+    )
+    .replace(/Not measured:\s*(\d+) long-form videos?, (\d+) needed\./, "Chưa đo được: $1 video dài, cần $2.");
+  if (!teardown.usualLevel.measured && /Not measured:/.test(text)) {
+    try {
+      text = text.replace(/Not measured:\s*.+?(?=(?: Thêm kênh|$))/, `Chưa đo được: ${usualReasonVi(teardown)}. `);
+    } catch {
+      text = text.replace(/Not measured:\s*/g, "Chưa đo được: ");
+    }
+  }
+  return text.replace(/Not measured:\s*/g, "Chưa đo được: ").replace(/\s+/g, " ").trim();
+}
+
+function ideasTextVi(input: NextVideoIdeasRender, surface: Surface, teardown: ChannelTeardown): string {
+  const lines = ["Gợi ý dựa trên những gì kênh đang làm: là hướng đi, không phải tiêu đề."];
+  if (input.ideas.ideas.length === 0) {
+    if (surface === "extension") lines.push(EXTENSION_NO_IDEA_VI);
+    else {
+      lines.push(emptyIdeaVi(input.ideas.empty ?? "No idea with enough evidence.", teardown));
+    }
+    return withCatchphraseNote(lines.join("\n"), input.breakdown, "vi");
+  }
+  for (const idea of input.ideas.ideas) {
+    const room = idea.evidence.length > 0 ? 2 : 3;
+    for (const line of idea.lines.slice(0, room)) lines.push(`- ${ideaLineVi(line, idea, input.breakdown, teardown)}`);
+    if (idea.evidence.length > 0) {
+      const seen = new Set<string>();
+      const evidence = idea.evidence.filter((item) => {
+        if (item.videoId === "" || seen.has(item.videoId)) return false;
+        seen.add(item.videoId);
+        return true;
+      });
+      lines.push(`- Bằng chứng: ${evidence.map((item) => `"${item.title}" (${item.videoId})`).join("; ")}.`);
+    }
+    lines.push(ideaDirectionVi(idea, input.breakdown, teardown));
+  }
+  const found = input.breakdown.notToCopy.some((item) => item.id.startsWith("catchphrase-") || item.id.startsWith("signature-") || item.id.startsWith("layout-"));
+  if (input.breakdown.transcriptsNotMeasured === undefined && !found) lines.push("Không thấy yếu tố nhận dạng.");
+  return withCatchphraseNote(lines.join("\n"), input.breakdown, "vi");
+}
+
+function ideasText(input: NextVideoIdeasRender, lang: "en" | "vi", surface: Surface, teardown: ChannelTeardown): string {
+  if (lang === "vi") return ideasTextVi(input, surface, teardown);
+  const body = nextVideoIdeasBody(input);
   const english = surface === "extension" && (/No idea with enough evidence/.test(body) || /--more \d+/.test(body)) ? EXTENSION_NO_IDEA : body;
   return withCatchphraseNote(english, input.breakdown, "en");
 }
@@ -695,7 +812,7 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
     : undefined;
   const channelPlan = builtPlan && channelBlueprintHasContent(builtPlan) ? builtPlan : undefined;
   const nextBody = opts.nextVideoIdeas
-    ? `${prose(ideasText(opts.nextVideoIdeas, lang, surface))}${blueprint || channelPlan ? blueprintBlock(blueprint, channelPlan, lang) : ""}`
+    ? `${prose(ideasText(opts.nextVideoIdeas, lang, surface, r.teardown))}${blueprint || channelPlan ? blueprintBlock(blueprint, channelPlan, lang) : ""}`
     : `<p class="empty">${vi ? "Ý tưởng video tiếp theo hiện sau khi phân tích kênh." : "Next video ideas appear after a channel breakdown."}</p>`;
   const steps = r.next
     .map((n) => {

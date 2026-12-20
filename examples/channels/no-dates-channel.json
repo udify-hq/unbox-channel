@@ -2,6 +2,7 @@
   "channel": {
     "id": "UCfictionalFogbankMaps00",
     "title": "Fogbank Maps (fictional)",
+    "handle": "fictional-fogbank",
     "url": "https://channel.example/fogbank-maps"
   },
   "source": "file",

@@ -19,14 +19,14 @@ export function channelHandle(channel: Pick<ChannelIdentity, "handle" | "url">):
   return undefined;
 }
 
-/** YouTube page for the channel. A handle wins. A missing or non-YouTube id has no channel URL. */
+/** YouTube page for the channel. A handle wins. A raw channel id is not printed in the report link. */
 export function channelPageUrl(channel: ChannelIdentity): string | undefined {
   const handle = channelHandle(channel);
   if (handle) return `https://www.youtube.com/@${handle}`;
-  if (/^UC[\w-]+$/.test(channel.id)) return `https://www.youtube.com/channel/${channel.id}`;
   const url = channel.url?.trim();
-  if (url && /^https:\/\/(?:www\.)?youtube\.com\//i.test(url)) return url;
-  return undefined;
+  if (!url || !/^https:\/\/(?:www\.)?youtube\.com\//i.test(url)) return undefined;
+  if (/\/channel\/UC[\w-]+/i.test(url) || (channel.id !== "" && url.includes(channel.id))) return undefined;
+  return url;
 }
 
 /** What a report prints. A raw channel id is never the label. */

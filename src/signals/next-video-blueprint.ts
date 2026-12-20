@@ -106,14 +106,24 @@ function subjectOf(idea: NextVideoIdea, teardown: ChannelTeardown): string {
   return "this topic";
 }
 
-function fillFrame(pattern: string, subject: string): string {
-  const filled = pattern
-    .replaceAll("[number]", "3")
-    .replaceAll("[name]", subject)
-    .replaceAll("[-ing word]", subject)
-    .replaceAll("[…]", subject)
-    .replace(/\s+/g, " ")
-    .trim();
+function fillFrame(pattern: string, subject: string): string | undefined {
+  const words = subject.split(/\s+/).filter((word) => word !== "");
+  const used = new Set<string>();
+  const nextWord = (): string | undefined => {
+    const word = words.find((item) => !used.has(item.toLowerCase()));
+    if (!word) return undefined;
+    used.add(word.toLowerCase());
+    return word;
+  };
+  let filled = pattern.replaceAll("[number]", "3");
+  for (const slot of ["[name]", "[-ing word]", "[…]"] as const) {
+    while (filled.includes(slot)) {
+      const word = nextWord();
+      if (!word) return undefined;
+      filled = filled.replace(slot, word);
+    }
+  }
+  filled = filled.replace(/\s+/g, " ").trim();
   if (filled === "") return subject;
   return filled.charAt(0).toUpperCase() + filled.slice(1);
 }
@@ -157,7 +167,8 @@ function draftTitles(subject: string, teardown: ChannelTeardown, idea: NextVideo
   const traitId = idea.pointsTo.find((point) => point.type === "top-vs-rest" && point.traitId)?.type === "top-vs-rest"
     ? idea.pointsTo.find((point) => point.type === "top-vs-rest")?.traitId
     : teardown.titleForms.traits.slice().sort((a, b) => b.seen - a.seen || a.id.localeCompare(b.id))[0]?.id;
-  const first = frame ? fillFrame(frame.pattern, subject) : traitTitle(traitId, subject);
+  const framed = frame ? fillFrame(frame.pattern, subject) : undefined;
+  const first = framed ?? traitTitle(traitId, subject);
   const second = first.trim().endsWith("?") ? `${subject}: what to check first` : `Why ${subject}?`;
   let third = `${subject}: the first check`;
   if (norm(third) === norm(first) || norm(third) === norm(second)) third = `3 checks for ${subject}`;
