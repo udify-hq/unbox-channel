@@ -57,7 +57,8 @@ test("first upload is the oldest long-form video, and a missing date there is no
   assert.ok(t.limits.includes(t.cadence.firstUploadNotMeasured!));
   assert.ok(!t.limits.some((l) => /earliest of those/.test(l)));
   const md = renderMarkdown(t);
-  assert.match(md, /^# Channel teardown: \[Fictional\]\(https:\/\/www\.youtube\.com\/channel\/UCfictional0000000000000\)\n\nEarly signal \(3 videos\)\n\nRead from a saved file\. Long-form videos counted: 3 \(left out: 0 Shorts\)\.\nMedian length: /);
+  assert.match(md, /^# Channel teardown: Fictional\n\nEarly signal \(3 videos\)\n\nRead from a saved file\. Long-form videos counted: 3 \(left out: 0 Shorts\)\.\nMedian length: /);
+  assert.equal(md.includes("UCfictional0000000000000"), false);
   assert.doesNotMatch(md, /Earliest dated upload/);
   assert.doesNotMatch(md, /First upload: 2026-11-29/);
   assert.match(md, /First upload: Not measured: the oldest long-form video has no exact date \(2 of 3 long-form videos have one\)\./);
@@ -70,7 +71,8 @@ test("an empty channel is reported as not measured, and the reader's notes are k
   assert.equal(t.firstUpload, undefined);
   assert.deepEqual(t.limits, ["No long-form videos were found.", "The upload history could not be read."]);
   const md = renderMarkdown(t);
-  assert.match(md, /^# Channel teardown: \[Fictional\]\(https:\/\/www\.youtube\.com\/channel\/UCfictional0000000000000\)\n\nRead from a saved file\. Long-form videos counted: 0 \(left out: 0 Shorts\)\.\nMedian length: Not measured\.\n/);
+  assert.match(md, /^# Channel teardown: Fictional\n\nRead from a saved file\. Long-form videos counted: 0 \(left out: 0 Shorts\)\.\nMedian length: Not measured\.\n/);
+  assert.equal(md.includes("UCfictional0000000000000"), false);
   assert.doesNotMatch(md.slice(0, md.indexOf("## ")), /First upload|Earliest dated upload/);
   assert.match(md, /First upload: Not measured: no long-form videos\./);
   assert.match(md, /Channel age: not measured, for the same reason\./);
@@ -89,7 +91,8 @@ test("the example channel is fictional and gives the same teardown every run", (
 
 test("the CLI reads a snapshot file, prints Markdown or JSON, and exits 2 on bad usage", () => {
   const md = execFileSync(process.execPath, ["src/cli.ts", "channel", "--from", EXAMPLE], { encoding: "utf8", env: CLI_ENV });
-  assert.match(md, /^# Channel teardown: \[Tidepool Atlas \(fictional\)\]\(https:\/\/www\.youtube\.com\/channel\/UCfictionalTidepool000000\)/);
+  assert.match(md, /^# Channel teardown: \[Tidepool Atlas \(fictional\) \(@fictional-tidepool\)\]\(https:\/\/www\.youtube\.com\/@fictional-tidepool\)/);
+  assert.equal(md.includes("UCfictionalTidepool000000"), false);
   const json = JSON.parse(execFileSync(process.execPath, ["src/cli.ts", "channel", "--from", EXAMPLE, "--json", "--top", "2"], { encoding: "utf8", env: CLI_ENV }));
   assert.equal(json.mostViewed.length, 2);
   assert.throws(() => execFileSync(process.execPath, ["src/cli.ts", "not a channel"], { stdio: "pipe" }), (e: { status: number }) => e.status === 2);

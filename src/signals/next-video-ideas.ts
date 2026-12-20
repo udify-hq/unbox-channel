@@ -85,6 +85,17 @@ function norm(value: string): string {
   return value.trim().toLowerCase();
 }
 
+function uniqueEvidence(rows: readonly { videoId: string; title: string }[]): { videoId: string; title: string }[] {
+  const seen = new Set<string>();
+  const out: { videoId: string; title: string }[] = [];
+  for (const row of rows) {
+    if (row.videoId === "" || seen.has(row.videoId)) continue;
+    seen.add(row.videoId);
+    out.push(row);
+  }
+  return out;
+}
+
 function unique(ids: readonly string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -351,7 +362,7 @@ function questionIdea(teardown: ChannelTeardown): NextVideoIdea | undefined {
     evidenceKind: "measured",
     pointsTo: [{ type: "viewer-question", itemId: item.id }],
     lines: [`A next video can answer a viewer question about ${item.label} (${item.comments} comments).`],
-    evidence: item.excerpts.map((excerpt) => ({ videoId: excerpt.videoId, title: excerpt.title })),
+    evidence: uniqueEvidence(item.excerpts.map((excerpt) => ({ videoId: excerpt.videoId, title: excerpt.title }))),
     standApart: { change: [], notToCopy: [] },
   };
 }
@@ -512,7 +523,7 @@ export function ideaSupportBullets(idea: NextVideoIdea): string[] {
   const room = idea.evidence.length > 0 ? 2 : 3;
   const bullets = idea.lines.slice(0, room).map((line) => `- ${line}`);
   if (idea.evidence.length > 0) {
-    bullets.push(`- Evidence: ${idea.evidence.map((item) => `"${item.title}" (${item.videoId})`).join("; ")}.`);
+    bullets.push(`- Evidence: ${uniqueEvidence(idea.evidence).map((item) => `"${item.title}" (${item.videoId})`).join("; ")}.`);
   }
   return bullets.slice(0, 3);
 }

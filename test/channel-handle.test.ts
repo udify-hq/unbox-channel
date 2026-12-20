@@ -86,21 +86,23 @@ test("a channel with an @handle shows the handle and links to youtube.com/@handl
   assert.equal(chat.includes(WITH_ID), false);
 });
 
-test("a channel with no @handle falls back to the channel name and the channel URL", () => {
+test("a channel with no @handle falls back to the channel name and prints no channel id", () => {
   const teardown = teardownChannel(snap(NONE_ID, NONE_TITLE), { now: NOW });
   const markdown = renderMarkdown(teardown);
-  assert.match(markdown, new RegExp(`\\[Fictional Name Bench\\]\\(https://www\\.youtube\\.com/channel/${NONE_ID}\\)`));
+  assert.match(markdown, /^# Channel teardown: Fictional Name Bench\n/);
+  assert.equal(markdown.includes(NONE_ID), false);
   assert.equal(markdown.includes(`# Channel teardown: ${NONE_ID}`), false);
   assert.doesNotMatch(markdown, /@undefined|@\s/);
 
   const report = buildReport(teardown);
   const html = renderHtml(report, { markdown });
-  assert.match(html, new RegExp(`<a href="https://www\\.youtube\\.com/channel/${NONE_ID}" target="_blank" rel="noopener noreferrer">Fictional Name Bench</a>`));
-  assert.equal(visible(html).replaceAll(`https://www.youtube.com/channel/${NONE_ID}`, "").includes(NONE_ID), false);
+  assert.match(html, /Fictional Name Bench/);
+  assert.equal(html.includes(NONE_ID), false);
+  assert.equal(visible(html).includes(NONE_ID), false);
 
   const vi = renderHtml(report, { lang: "vi", markdown });
   assert.match(vi, /Fictional Name Bench/);
-  assert.equal(visible(vi).replaceAll(`https://www.youtube.com/channel/${NONE_ID}`, "").includes(NONE_ID), false);
+  assert.equal(vi.includes(NONE_ID), false);
 
   const chat = renderChatSummary({
     report,
@@ -122,8 +124,8 @@ test("a channel with no @handle falls back to the channel name and the channel U
     reportPath: "/tmp/unbox-fictional/report.html",
     cardPath: "/tmp/unbox-fictional/report-card.png",
   });
-  assert.match(chat, new RegExp(`\\[Fictional Name Bench\\]\\(https://www\\.youtube\\.com/channel/${NONE_ID}\\)`));
-  assert.equal(chat.split("\n")[0]!.includes(`· ${NONE_ID} ·`), false);
+  assert.match(chat, /Unbox channel breakdown · Fictional Name Bench · /);
+  assert.equal(chat.includes(NONE_ID), false);
 });
 
 test("side-by-side headers and the mine line do not print a raw channel id", () => {
@@ -138,9 +140,9 @@ test("side-by-side headers and the mine line do not print a raw channel id", () 
   const bareLeft = teardownChannel(snap("UCfictionalBareLeft00001", "Bare Pier"), { now: NOW });
   const bareRight = teardownChannel(snap("UCfictionalBareRight0001", "Bare Pier"), { now: NOW });
   const bare = renderChannelsMarkdown(compareChannels([bareLeft, bareRight]));
-  const bareLabels = bare.replace(/https:\/\/www\.youtube\.com\/channel\/UC[\w-]+/g, "");
-  assert.equal(bareLabels.includes("UCfictionalBareLeft00001"), false);
-  assert.equal(bareLabels.includes("UCfictionalBareRight0001"), false);
+  assert.equal(bare.includes("UCfictionalBareLeft00001"), false);
+  assert.equal(bare.includes("UCfictionalBareRight0001"), false);
+  assert.match(bare, /Bare Pier/);
 
   const reference = snap(WITH_ID, WITH_TITLE, HANDLE);
   const mine = snap(NONE_ID, NONE_TITLE);
@@ -159,8 +161,8 @@ test("side-by-side headers and the mine line do not print a raw channel id", () 
     longFormTitles: [],
   }, { videos: [] });
   const mineText = renderMine(compared);
-  assert.equal(mineText.replaceAll(`https://www.youtube.com/channel/${NONE_ID}`, "").includes(NONE_ID), false);
-  assert.match(mineText, /\[Fictional Name Bench\]\(https:\/\/www\.youtube\.com\/channel\/UCfictionalNoHandle00001\)/);
+  assert.equal(mineText.includes(NONE_ID), false);
+  assert.match(mineText, /Fictional Name Bench/);
 });
 
 test("a title check names the channel by handle or title, not by channel id", () => {
@@ -214,7 +216,7 @@ test("a title check names the channel by handle or title, not by channel id", ()
     ],
   );
   assert.match(unnamed, /Fictional Name Bench/);
-  assert.equal(unnamed.replaceAll(`https://www.youtube.com/channel/${NONE_ID}`, "").includes(NONE_ID), false);
+  assert.equal(unnamed.includes(NONE_ID), false);
 });
 
 test("a fetch by @handle stores the handle on the snapshot", async () => {
@@ -270,11 +272,13 @@ test("a snapshot with no YouTube channel id prints the name and does not link to
     fetchedAt: "2026-06-01T00:00:00.000Z",
     videos: [1, 2, 3, 4, 5, 6].map((n) => video(`fictlocalurl${n}`, n)),
   }, { now: NOW });
-  assert.match(renderMarkdown(linked), /\[Fictional Local Bench\]\(https:\/\/www\.youtube\.com\/channel\/UCfictionalLocalUrl00001\)/);
+  assert.match(renderMarkdown(linked), /^# Channel teardown: Fictional Local Bench\n/);
+  assert.equal(renderMarkdown(linked).includes("UCfictionalLocalUrl00001"), false);
 });
 
 test("a channel name with a bracket stays one Markdown link", () => {
   const teardown = teardownChannel(snap(NONE_ID, "Fictional [Bench]"), { now: NOW });
   const markdown = renderMarkdown(teardown);
-  assert.match(markdown, /\[Fictional \\\[Bench\\\]\]\(https:\/\/www\.youtube\.com\/channel\/UCfictionalNoHandle00001\)/);
+  assert.match(markdown, /^# Channel teardown: Fictional \\\[Bench\\\]\n/);
+  assert.equal(markdown.includes("UCfictionalNoHandle00001"), false);
 });

@@ -121,7 +121,7 @@ test("HTML uses the three reverse-engineering blocks and hides copy-policing lab
   assert.match(en, /What drives views/);
   assert.match(en, /Channel playbook/);
   assert.match(en, /Next Video Blueprint/);
-  assert.match(vi, /Công thức kéo view/);
+  assert.match(vi, /Điểm chung của video nhiều lượt xem/);
   assert.match(vi, /Khuôn mẫu &amp; dấu ấn kênh|Khuôn mẫu & dấu ấn kênh/);
   assert.match(vi, /Bản thiết kế video tiếp theo/);
   assert.match(en, new RegExp(FOOTER_EN.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));

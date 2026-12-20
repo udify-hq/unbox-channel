@@ -262,7 +262,12 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   const notMeasured: NotMeasuredLine[] = [];
   const nm = (part: string, code: NotMeasuredCode, reason: string) => notMeasured.push({ part, code, reason, unlock: unlock(code, t) });
   if (!u.measured) nm("Views relative to the usual level", /no video has a known date/.test(u.notMeasured ?? "") ? "no-dates" : /no reference time/.test(u.notMeasured ?? "") ? "no-reference-time" : "channel-small", (u.notMeasured ?? "").replace(/^Not measured: /, ""));
-  else if (u.excluded.tooRecentOrAgeUnknown) nm("Recent videos", "too-recent", `${u.excluded.tooRecentOrAgeUnknown} videos under ${USUAL_LEVEL.minAgeDays} days old or of unknown age are not compared yet`);
+  else if (u.excluded.tooRecentOrAgeUnknown) {
+    const n = u.excluded.tooRecentOrAgeUnknown;
+    const noun = n === 1 ? "video" : "videos";
+    const verb = n === 1 ? "is" : "are";
+    nm("Recent videos", "too-recent", `${n} ${noun} under ${USUAL_LEVEL.minAgeDays} days old or of unknown age ${verb} not compared yet`);
+  }
   if (u.measured && !t.topVsRest.measured) nm("Top videos vs the rest", "few-top", (t.topVsRest.notMeasured ?? "").replace(/^Not measured: /, ""));
   if (t.titleForms.measured && t.titleForms.notMeasured) nm("Title traits that depend on language", "not-english", "titles are not in English, so questions, \"you\" and capitalized words are not measured");
   if (!t.topics.measured) nm("Topic groups", "channel-small", (t.topics.notMeasured ?? "").replace(/^Not measured: /, "").replace(/\.$/, ""));

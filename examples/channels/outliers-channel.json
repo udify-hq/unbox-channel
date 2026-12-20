@@ -2,6 +2,7 @@
   "channel": {
     "id": "UCfictionalVoltBench00000",
     "title": "Volt Bench Repairs (fictional)",
+    "handle": "fictional-volt-bench",
     "url": "https://channel.example/volt-bench-repairs"
   },
   "source": "file",
