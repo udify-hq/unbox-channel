@@ -8,7 +8,7 @@
 
 ![HTML report for the fictional channel Volt Bench Repairs: Channel DNA card, 30-second opening comparison, and Next Video and Channel Blueprint tabs](.github/assets/report-v050.png)
 
-<sub>HTML report from this build, on a fictional channel. Current release: 0.5.0.</sub>
+<sub>HTML report from this build, on a fictional channel. Current release: 0.5.1.</sub>
 
 ## What you get
 
