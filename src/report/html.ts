@@ -1061,7 +1061,8 @@ table{max-width:none}
 @media print{
 body{background:#fff;color:#000;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif}
 details,details>*{display:block !important}
-.lang-switch,.dna-actions,.blueprint-actions,.report-actions,button{display:none !important}
+.lang-switch,.dna-actions,.blueprint-actions,.report-actions,button:not([role=tab]){display:none !important}
+[role=tab]{display:inline-block !important}
 .chart,.fig,.col,.dna,.hooks,.changed,.blueprint,.blueprint-idea,.hook-video{box-shadow:none;break-inside:avoid}
 .chart{background:#fff}
 .en,.vi{max-width:none;padding:0}

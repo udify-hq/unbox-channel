@@ -167,6 +167,18 @@ describe("copy summary", { concurrency: 1 }, () => {
     }
   });
 
+  it("says the copy failed when the clipboard API is missing and the fallback fails", { timeout: 60_000 }, async () => {
+    await withReport(async (page) => {
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+        document.execCommand = () => false;
+      });
+      await page.locator(".en [data-dna-copy]").click();
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator(".en [data-dna-copy]").textContent(), "Could not copy");
+    });
+  });
+
   it("says the copy failed when both the clipboard API and the fallback fail", { timeout: 60_000 }, async () => {
     await withReport(async (page) => {
       await page.evaluate(() => {
@@ -239,7 +251,8 @@ describe("PDF export", { concurrency: 1 }, () => {
     assert.match(print, /print-color-adjust:\s*exact/);
     assert.match(print, /break-inside:\s*avoid/);
     assert.match(print, /\.lang-switch/);
-    assert.match(print, /button/);
+    assert.match(print, /button:not\(\[role=tab\]\)/);
+    assert.match(print, /\[role=tab\]/);
     assert.match(print, /details,details>\*\{display:block !important\}/);
     assert.match(print, /#lang-en:checked ~ \.report \.vi\{display:none !important\}/);
     assert.match(print, /#lang-vi:checked ~ \.report \.en\{display:none !important\}/);

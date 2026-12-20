@@ -47,8 +47,7 @@ function copyHere(text){
     if(!fallbackCopy(text))throw new Error("copy failed");
   }
   if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(text).catch(function(){fallback();});
-  fallback();
-  return Promise.resolve();
+  try{fallback();return Promise.resolve();}catch(err){return Promise.reject(err);}
 }
 function copyText(text){
   if(window.parent&&window.parent!==window)return copyViaParent(text).catch(function(){return copyHere(text);});

@@ -144,7 +144,10 @@ export function reportWasPartial(html: string): boolean {
 export function printReport(html: string): void {
   const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
   const win = window.open(url);
-  if (!win) return;
+  if (!win) {
+    URL.revokeObjectURL(url);
+    return;
+  }
   let started = false;
   const start = (): void => {
     if (started) return;
@@ -155,6 +158,7 @@ export function printReport(html: string): void {
     } catch {
       // The tab still shows the printable report if the browser blocks print from the opener.
     }
+    URL.revokeObjectURL(url);
   };
   win.addEventListener("load", start);
   window.setTimeout(start, 400);
