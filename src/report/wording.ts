@@ -145,8 +145,8 @@ export function lineLabel(id: string, ctx: PhraseContext = {}): string {
   return missing(id);
 }
 
-/** Where a Keep or Change line repeats. */
-export function lineSurface(id: string, note?: string): LineSurface {
+/** Where a Keep or Change line repeats. An id with no mapping has no surface. */
+export function lineSurface(id: string, note?: string): LineSurface | undefined {
   const trait = id.startsWith("trait:") ? id.slice("trait:".length) : id;
   if (trait === "title-you" || trait === "frame" || trait === "title-frame" || TITLE_TRAIT.test(trait)) return "title";
   if (trait.startsWith("length-")) return "length";
@@ -155,11 +155,13 @@ export function lineSurface(id: string, note?: string): LineSurface {
   if (trait.startsWith("visual-") || trait.startsWith("signature-") || trait.startsWith("layout-")) return "visual";
   if (trait.includes("cadence")) return "cadence";
   if (trait.startsWith("series-")) return note === "titles" || note === "tiêu đề" ? "title" : "script";
-  return "script";
+  if (trait.startsWith("keep:") || trait.startsWith("catchphrase-") || trait.startsWith("script-skeleton-") || trait.startsWith("premise-") || trait === "reads-out" || trait.startsWith("r3:")) return "script";
+  return undefined;
 }
 
 export function surfaceBadge(id: string, lang: "en" | "vi", note?: string): string {
   const surface = lineSurface(id, note);
+  if (!surface) return "";
   return lang === "vi" ? BADGE_VI[surface] : BADGE_EN[surface];
 }
 
@@ -189,6 +191,7 @@ function englishTrait(id: string, text: string, t: ChannelTeardown | undefined):
 function withSurface(id: string, text: string, lang: "en" | "vi", note?: string): string {
   if ((lang === "en" ? EN_SURFACED : VI_SURFACED).test(text)) return text;
   const surface = lineSurface(id, note);
+  if (!surface) return text;
   const prefix = lang === "vi"
     ? surface === "script" ? "Script / Mở đầu" : BADGE_VI[surface]
     : surface === "script" ? "Transcript" : BADGE_EN[surface];

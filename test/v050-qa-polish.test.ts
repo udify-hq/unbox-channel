@@ -206,4 +206,5 @@ test("the reference page describes the current report headings", () => {
   assert.match(reference, /Channel playbook/);
   assert.match(reference, /Next Video Blueprint/);
   assert.match(reference, /Công thức kéo view/);
+  assert.doesNotMatch(reference, /third column/);
 });

@@ -5,6 +5,7 @@ import { htmlWithLang } from "../extension/panel.ts";
 import { buildReport } from "../src/report/build.ts";
 import { renderChatSummary } from "../src/report/chat.ts";
 import { renderHtml } from "../src/report/html.ts";
+import { lineSurface, printedLine, surfaceBadge } from "../src/report/wording.ts";
 import { buildBreakdown, renderBreakdownParts } from "../src/signals/breakdown.ts";
 import { selectBreakdown } from "../src/signals/breakdown-selection.ts";
 import { buildNextVideoIdeas } from "../src/signals/next-video-ideas.ts";
@@ -165,6 +166,22 @@ test("breakdown Markdown and the chat summary name the surface on every playbook
   const html = renderHtml(buildReport(teardown), { nextVideoIdeas: { ideas, breakdown } });
   assertSurfaced(cardTexts(section(enOf(html), "change-en")), EN_SURFACE, "breakdown English playbook");
   assertSurfaced(cardTexts(section(viOf(html), "change-vi")), VI_SURFACE, "breakdown Vietnamese playbook");
+});
+
+test("an unmapped line id is not labelled as a transcript pattern", () => {
+  assert.equal(lineSurface("keep:opens-with-a-question"), "script");
+  assert.equal(lineSurface("catchphrase-1"), "script");
+  assert.equal(lineSurface("script-skeleton-1"), "script");
+  assert.equal(lineSurface("premise-1"), "script");
+  assert.equal(lineSurface("reads-out"), "script");
+  assert.equal(lineSurface("series-1", "readable videos"), "script");
+  assert.equal(lineSurface("series-1", "titles"), "title");
+  assert.equal(lineSurface("mystery-line"), undefined);
+  assert.equal(printedLine("mystery-line", "A pattern with no known surface", "en"), "A pattern with no known surface");
+  assert.equal(printedLine("mystery-line", "A pattern with no known surface", "vi"), "A pattern with no known surface");
+  assert.equal(surfaceBadge("mystery-line", "en"), "");
+  assert.equal(printedLine("keep:opens-with-a-question", "Opens with a question", "en"), "Transcript: Opens with a question");
+  assert.doesNotMatch(printedLine("mystery-line", "A pattern with no known surface", "en"), /Transcript:/);
 });
 
 test("a channel with no repeated trait stays quiet", () => {

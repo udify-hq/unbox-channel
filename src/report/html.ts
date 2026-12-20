@@ -146,7 +146,8 @@ function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown,
       .map((e) => `<li>${link(e.url, esc(e.title))}${e.ratio !== undefined ? ` · ${e.ratio.toFixed(1)}×${e.outperformer ? ` · ${mark}` : ""}` : ""}</li>`)
       .join("") + quoted + (l.more ? `<li>${vi ? "và còn" : "and"} ${l.more} ${vi ? "nữa" : "more"}</li>` : "");
   const tag = l.kind === "judgment" ? ` <span class="tag">${vi ? "nhận định" : "judgment"}</span>` : "";
-  const badge = `<span class="surface">${esc(surfaceBadge(l.id, lang, l.note))}</span>`;
+  const surface = surfaceBadge(l.id, lang, l.note);
+  const badge = surface ? `<span class="surface">${esc(surface)}</span>` : "";
   return `<details class="line" open><summary><span class="sum-body">${badge}<span class="text">${esc(text)}</span>${tag}<br>${count}</span></summary><ul class="evidence">${evidence}</ul></details>`;
 }
 
