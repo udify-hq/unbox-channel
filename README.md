@@ -65,7 +65,7 @@ Node 22 or later. The HTML report opens when the run finishes, in English and Vi
 
 ## More
 
-- [Reference](docs/reference.md) — commands, flags, MCP tools, and how each number is computed
+- [Reference](docs/reference.md) — commands, flags, MCP tools, and how each number is computed. Visual style says why a storyboard was not read when YouTube asks for a bot check, an age check, or a sign-in.
 - [Roadmap](ROADMAP.md)
 - [Requirements](docs/PRD.md)
 - [Contributing](CONTRIBUTING.md)

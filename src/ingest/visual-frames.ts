@@ -14,10 +14,14 @@ import { fetchWatchPage } from "./watch.ts";
 
 const IMAGE_GAP_MS = 500;
 
+export type VisualBlock = "no-storyboard" | "spacing" | "refused" | "bot-check" | "age-gate" | "sign-in" | "unreadable-spec" | "sheet-unread";
+
 export interface VisualReadRequest {
   id: string;
   storyboardSpec?: string;
-  /** The watch page was already read. Do not fetch it again. No spec means this video has no storyboard. */
+  playability?: string;
+  playabilityReason?: string;
+  /** The watch page was already read. Do not fetch it again. */
   pageRead?: boolean;
 }
 
@@ -32,7 +36,7 @@ export interface VisualFrameRead {
 
 export interface VisualReadResult {
   id: string;
-  blocked?: "no-storyboard" | "spacing" | "refused";
+  blocked?: VisualBlock;
   intervalSeconds?: number;
   hashes?: string[];
   indexes?: number[];
@@ -54,6 +58,14 @@ export function pickFullLevel(levels: readonly StoryboardLevel[]): StoryboardLev
 
 function blockFor(levels: readonly StoryboardLevel[]): "no-storyboard" | "spacing" {
   return levels.some((level) => level.intervalSeconds > 0) ? "spacing" : "no-storyboard";
+}
+
+/** Why a watch page with no storyboard spec cannot be measured. */
+export function blockForMissingSpec(playability: string | undefined, reason: string | undefined): VisualBlock {
+  if (playability !== "LOGIN_REQUIRED") return "no-storyboard";
+  if (reason !== undefined && /not a bot/i.test(reason)) return "bot-check";
+  if (reason !== undefined && /confirm your age/i.test(reason)) return "age-gate";
+  return "sign-in";
 }
 
 function paceImages(images: ImageFetcher): ImageFetcher {
@@ -91,18 +103,23 @@ async function sheetBytes(videoId: string, level: StoryboardLevel, sheet: number
 
 async function readOne(video: VisualReadRequest, pages: PageFetcher | undefined, images: ImageFetcher, now: number, cache: boolean): Promise<VisualReadResult> {
   let spec = video.storyboardSpec;
+  let playability = video.playability;
+  let playabilityReason = video.playabilityReason;
   if (!spec && !video.pageRead && pages) {
     try {
       const watch = await fetchWatchPage(pages, video.id);
       spec = watch?.storyboardSpec;
+      playability = watch?.playability;
+      playabilityReason = watch?.playabilityReason;
     } catch (error) {
       if (error instanceof Refused) throw error;
       // The page was not read. There is no spec to measure, and the request is not retried.
       return { id: video.id, blocked: "no-storyboard" };
     }
   }
-  if (!spec) return { id: video.id, blocked: "no-storyboard" };
+  if (!spec) return { id: video.id, blocked: blockForMissingSpec(playability, playabilityReason) };
   const levels = parseStoryboardSpec(spec);
+  if (levels.length === 0) return { id: video.id, blocked: "unreadable-spec" };
   const level = pickFullLevel(levels);
   if (!level) return { id: video.id, blocked: blockFor(levels) };
   const hashes: string[] = [];
@@ -128,7 +145,7 @@ async function readOne(video: VisualReadRequest, pages: PageFetcher | undefined,
       });
     }
   }
-  if (hashes.length === 0) return { id: video.id, blocked: "no-storyboard" };
+  if (hashes.length === 0) return { id: video.id, blocked: "sheet-unread" };
   return { id: video.id, intervalSeconds: level.intervalSeconds, hashes, indexes, frames };
 }
 

@@ -1,0 +1,8 @@
+# Plan: Storyboard and preview image reads
+
+Spec: `design/specs/2026-12-20-storyboard-preview-reads.md`
+
+1. Read playability and a moved storyboard spec from a fictional watch page. Fixture: a page whose player status is `OK` and whose spec sits only under a nested `playerStoryboardSpecRenderer`, a page whose status is `LOGIN_REQUIRED` with a bot-check reason and no spec, and a page whose status is `LOGIN_REQUIRED` with an age reason. Test: `test/storyboard-preview-reads.test.ts`. File: `src/ingest/watch.ts`.
+2. Turn those pages into visual-read reasons, and keep a readable spec measured. Fixture: the same fictional pages, plus a spec whose sheet fetch returns no bytes, plus a spec the parser cannot read. A playability `OK` page with no spec stays `no-storyboard`. Test: the same file. Files: `src/ingest/visual-frames.ts`, `src/breakdown-run.ts`, `src/video-run.ts`.
+3. Print the new sentences on the video teardown and the breakdown, in English, and the Vietnamese HTML forms. The HTML report reads those sentences from the breakdown, not only from the teardown markdown. Fixture: ten fictional videos whose visual status is the bot-check sentence, and one measured video beside a sheet-unread video. Quiet: a measured set of six does not print those sentences. Test: the same file, plus the existing preview-sentence checks in `test/report-noise.test.ts` if the HTML extractor changes. Files: `src/signals/visual-style.ts`, `src/report/html.ts`, `src/explain.ts`.
+4. Update README, ROADMAP, PRD, and `docs/reference.md`. Run typecheck, tests, build, the example CLI, and the extension build. Confirm `dist-extension/chromium/` has no `udify` or `clone`.

@@ -382,7 +382,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   let refused = false;
   const byId = new Map(snapshot.videos.map((video) => [video.id, video]));
   const order = adjusted.selection.order;
-  const seenPages = new Map<string, { storyboardSpec?: string }>();
+  const seenPages = new Map<string, { storyboardSpec?: string; playability?: string; playabilityReason?: string }>();
   const transcriptFetcher = paced(async (url, init) => {
     const res = await (input.fetcher ?? livePages())(url, init);
     if (!url.includes("/watch?")) return res;
@@ -391,7 +391,11 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
     if (id) {
       const videoId = decodeURIComponent(id);
       const page = parseWatchPage(videoId, html);
-      seenPages.set(videoId, page?.storyboardSpec ? { storyboardSpec: page.storyboardSpec } : {});
+      seenPages.set(videoId, {
+        ...(page?.storyboardSpec ? { storyboardSpec: page.storyboardSpec } : {}),
+        ...(page?.playability ? { playability: page.playability } : {}),
+        ...(page?.playabilityReason ? { playabilityReason: page.playabilityReason } : {}),
+      });
     }
     return { ok: res.ok, status: res.status, text: async () => html };
   });
@@ -625,7 +629,7 @@ async function visualForBreakdown(args: {
   byId: ReadonlyMap<string, Video>;
   refused: boolean;
   emitErr: (text: string) => void;
-  seenPages: ReadonlyMap<string, { storyboardSpec?: string }>;
+  seenPages: ReadonlyMap<string, { storyboardSpec?: string; playability?: string; playabilityReason?: string }>;
 }): Promise<Map<string, VisualStyle>> {
   const { input, snapshot, order, byId, refused, emitErr, seenPages } = args;
   const styles = new Map<string, VisualStyle>();
@@ -655,7 +659,13 @@ async function visualForBreakdown(args: {
     videos: order.map((id) => {
       const seen = seenPages.get(id);
       if (!seen) return { id };
-      return { id, pageRead: true, ...(seen.storyboardSpec ? { storyboardSpec: seen.storyboardSpec } : {}) };
+      return {
+        id,
+        pageRead: true,
+        ...(seen.storyboardSpec ? { storyboardSpec: seen.storyboardSpec } : {}),
+        ...(seen.playability ? { playability: seen.playability } : {}),
+        ...(seen.playabilityReason ? { playabilityReason: seen.playabilityReason } : {}),
+      };
     }),
     pages: paced(input.fetcher ?? livePages()),
     images,

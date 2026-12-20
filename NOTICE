@@ -41,6 +41,8 @@ Changes made for Unbox:
 - types.ts adds Video.transcriptSegments.
 - storyboard.ts also measures each preview frame with the thumbnail measures (brightness, contrast,
   hue buckets, text share). The hash of a flat frame stays "". The picture is not kept.
+- watch.ts keeps the player playability status and reason, and reads a storyboard spec from the first
+  playerStoryboardSpecRenderer when the usual storyboards path is empty.
 - uploads.ts also reads a view count from a metadata part's short text ("1.4M views"), which is
   all that continuation pages of the uploads list give, and its cache version is 2 so lists kept
   without those counts are read again.

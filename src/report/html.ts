@@ -4,7 +4,7 @@ import { catchphraseMoreNote, catchphraseMoreNoteVi, type BreakdownResult } from
 import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type NextVideoIdea, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { allProductionPrompts, buildNextVideoBlueprint, type NextVideoBlueprint } from "../signals/next-video-blueprint.ts";
 import { buildChannelBlueprint, channelBlueprintHasContent, type ChannelBlueprint } from "../signals/channel-blueprint.ts";
-import { previewMissingLineVi } from "../signals/visual-style.ts";
+import { visualNoteVi } from "../signals/visual-style.ts";
 import { channelLabel, channelPageUrl } from "../channel-link.ts";
 import { channelDnaLines, shareIntents, shareSummary } from "../signals/channel-dna.ts";
 import { renderWhatChangedHtml } from "../signals/snapshot-diff.ts";
@@ -271,10 +271,22 @@ function videoRows(rows: VideoLine[]): string {
 
 const videoHead = "<tr><th>Tiêu đề</th><th>Lượt xem</th><th>Thời lượng</th><th>Ngày</th></tr>";
 
-function previewNotesVi(markdown: string | undefined): string {
-  if (markdown === undefined) return "";
-  return [...markdown.matchAll(/Preview images were not available for (\d+) of (\d+) videos\./g)]
-    .map((match) => `<p>${esc(previewMissingLineVi(Number(match[1]), Number(match[2])))}</p>`)
+function visualSentences(markdown: string | undefined, breakdown: BreakdownResult | undefined): string[] {
+  const seen = new Set<string>();
+  const lines: string[] = [];
+  for (const line of [...(breakdown?.notMeasured ?? []), ...(markdown ?? "").split("\n")]) {
+    if (seen.has(line)) continue;
+    if (!line.startsWith("Not measured: visual style.") && !line.startsWith("Preview images were not available")) continue;
+    seen.add(line);
+    lines.push(line);
+  }
+  return lines;
+}
+
+function visualNotes(lang: "en" | "vi", markdown: string | undefined, breakdown: BreakdownResult | undefined): string {
+  return visualSentences(markdown, breakdown)
+    .filter((line) => lang === "vi" || !(markdown ?? "").includes(line))
+    .map((line) => `<p>${esc(lang === "vi" ? visualNoteVi(line) : line)}</p>`)
     .join("");
 }
 
@@ -298,7 +310,7 @@ function videoNoteVi(text: string): string {
   return text;
 }
 
-function evidenceVi(t: ChannelTeardown, markdown?: string): string {
+function evidenceVi(t: ChannelTeardown, markdown?: string, breakdown?: BreakdownResult): string {
   const titleOf = new Map(t.longVideos.map((v) => [v.id, v.title] as const));
   const med = t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "chưa đo được";
   const drop = viewsDropNote(t);
@@ -323,7 +335,7 @@ function evidenceVi(t: ChannelTeardown, markdown?: string): string {
     topVsRestVi(t, titleOf),
   ];
   if (t.limits.length) out.push(`<h3>Giới hạn</h3><ul>${limitsVi(t).map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`);
-  const preview = previewNotesVi(markdown);
+  const preview = visualNotes("vi", markdown, breakdown);
   if (preview) out.push(preview);
   out.push(`<p>Số đếm lấy từ dữ liệu công khai. ${ESTIMATE_VI}</p>`);
   return out.join("");
@@ -905,7 +917,7 @@ ${column(cols.channel.title, cols.channel.sub, "channel", channelBody, `channel-
 ${r.oneChannel ? `<p class="small">${vi ? ONE_CHANNEL_VI : "These are this channel's patterns, which may be its own style. Add 2–4 channels of the same niche to see what they share."}</p>` : ""}
 ${hookBlock(r.teardown.hookComparison, lang, dnaLabelsRatio)}
 ${viewerInsightsBlock(r.teardown, lang)}
-${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown, opts.markdown)) : opts.markdown ? evidenceBlock("Evidence", `<pre>${esc(evidenceMarkdown(opts.markdown))}</pre>`) : ""}
+${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown, opts.markdown, opts.nextVideoIdeas?.breakdown)) : `${opts.markdown ? evidenceBlock("Evidence", `<pre>${esc(evidenceMarkdown(opts.markdown))}</pre>`) : ""}${visualNotes("en", opts.markdown, opts.nextVideoIdeas?.breakdown)}`}
 <details class="section" open><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${transcriptNote}${steps}</ul></details>
 <footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Dùng để tham khảo cấu trúc kênh và tối ưu nội dung gốc của bạn." : "For studying channel structure and optimizing your own original videos."}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${brand} ${esc(VERSION)}.</p></footer>`;
   // Headlines no longer add the word. Strip a leftover mark that ends a text node, so a title that uses the word in the middle stays.
