@@ -22,13 +22,37 @@ function fallbackCopy(text){
   area.remove();
   return ok;
 }
-function copyText(text){
+function copyViaParent(text){
+  return new Promise(function(resolve,reject){
+    var id=String(Date.now())+"-"+String(Math.random());
+    var timer=0;
+    function done(ok){
+      window.removeEventListener("message",onMsg);
+      clearTimeout(timer);
+      if(ok)resolve();
+      else reject(new Error("copy failed"));
+    }
+    function onMsg(event){
+      var data=event.data;
+      if(!data||data.type!=="unbox-report-copy-result"||data.id!==id)return;
+      done(!!data.ok);
+    }
+    window.addEventListener("message",onMsg);
+    timer=setTimeout(function(){done(false);},1500);
+    window.parent.postMessage({type:"unbox-report-copy",id:id,text:text},"*");
+  });
+}
+function copyHere(text){
   function fallback(){
     if(!fallbackCopy(text))throw new Error("copy failed");
   }
   if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(text).catch(function(){fallback();});
   fallback();
   return Promise.resolve();
+}
+function copyText(text){
+  if(window.parent&&window.parent!==window)return copyViaParent(text).catch(function(){return copyHere(text);});
+  return copyHere(text);
 }
 function markCopy(button,ok){
   if(!button)return;

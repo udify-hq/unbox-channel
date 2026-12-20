@@ -178,6 +178,45 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   const runButton = doc.querySelector<HTMLButtonElement>("#run");
   if (!input || !progress || !status || !actions || !frame || !runButton) return;
 
+  // The report runs in a sandboxed frame, which cannot always write the clipboard.
+  // The panel copies the text and answers the frame.
+  doc.defaultView?.addEventListener("message", (event: MessageEvent) => {
+    const data = event.data as { type?: unknown; id?: unknown; text?: unknown } | null;
+    if (!data || data.type !== "unbox-report-copy" || typeof data.id !== "string" || typeof data.text !== "string") return;
+    if (event.source !== frame.contentWindow) return;
+    const reply = (ok: boolean): void => {
+      frame.contentWindow?.postMessage({ type: "unbox-report-copy-result", id: data.id, ok }, "*");
+    };
+    const text = data.text;
+    const fallback = (): boolean => {
+      const area = doc.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.left = "-9999px";
+      doc.body.appendChild(area);
+      area.focus();
+      area.select();
+      let ok = false;
+      try {
+        ok = doc.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      area.remove();
+      return ok;
+    };
+    const clipboard = doc.defaultView?.navigator.clipboard;
+    if (clipboard?.writeText) {
+      void clipboard.writeText(text).then(
+        () => reply(true),
+        () => reply(fallback()),
+      );
+      return;
+    }
+    reply(fallback());
+  });
+
   const guard = runGuard();
   const store = new Map<string, string>();
   const writer = cacheWriter(() => api);
