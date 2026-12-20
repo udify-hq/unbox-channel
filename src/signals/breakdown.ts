@@ -21,6 +21,7 @@ import type { NextVideoBlueprint } from "./next-video-blueprint.ts";
 import type { ChannelBlueprint } from "./channel-blueprint.ts";
 import { thumbnailPart } from "./thumbnails.ts";
 import { splitMainPart } from "./title-text.ts";
+import { printedLine } from "../report/wording.ts";
 import { titleAddressesViewer, titleForms, titleTraitLabel, titleTraits, type TitleFormsResult } from "./title-forms.ts";
 import { topVsRest } from "./top-vs-rest.ts";
 import { usualLevel } from "./usual-level.ts";
@@ -842,7 +843,7 @@ function renderLine(item: BreakdownLine): string {
   const kind = `Kind: ${item.kind}.`;
   const policyText = item.policy ? ` Policy: ${item.policy.sections.join("; ")} (${item.policy.evidenceLevel}).` : "";
   const evidence = item.evidence.length > 0 ? `\n  Evidence: ${evidenceText(item.evidence)}.` : "";
-  return `- ${item.text}\n  ${kind}${policyText}${evidence}${quoteText(item)}`;
+  return `- ${printedLine(item.id, item.text, "en", undefined, item.ofWhat)}\n  ${kind}${policyText}${evidence}${quoteText(item)}`;
 }
 
 /** Markdown for the three parts. The selection list is printed by the command before this. */

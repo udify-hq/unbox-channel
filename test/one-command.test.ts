@@ -160,7 +160,7 @@ test("the breakdown prints R1, then the list, then the requests-left line", asyn
     assert.match(run.stderr, /Read transcript 1 of 2\. About 0 transcript reads left\./);
     assert.match(run.stderr, /Read transcript 2 of 2\. About 0 transcript reads left\./);
     assert.match(run.stdout, /## What drives views/);
-    assert.match(run.stdout, /Titles talk to the viewer as "you" \(2 of 2\)/);
+    assert.match(run.stdout, /Title: Direct "you" \(2 of 2\)/);
   });
 });
 
@@ -247,12 +247,12 @@ test("the HTML file keeps English breakdown lines and shows the count once", asy
     assert.ok(reportLine);
     const html = readFileSync(reportLine.slice("Report: ".length), "utf8");
     const phrases = [...html.matchAll(/<span class="text">([^<]*)<\/span>/g)].map((match) => match[1] ?? "");
-    assert.ok(phrases.some((phrase) => phrase.includes("Titles talk to the viewer as")));
+    assert.ok(phrases.some((phrase) => phrase.includes("Title: Direct")));
     assert.ok(phrases.every((phrase) => !phrase.includes("seen in 2 of 2")));
     assert.match(html, /<b>2 of 2<\/b>/);
     assert.match(html, /<b>2 trên 2<\/b>/);
     const vi = html.slice(html.indexOf('<div class="vi"'));
-    assert.match(vi, /Tiêu đề nói thẳng với người xem/);
+    assert.match(vi, /Tiêu đề: Gọi thẳng người xem/);
     assert.doesNotMatch(vi, /Titles address the viewer|Titles talk to the viewer/);
     assert.doesNotMatch(html, /channel breakdown from transcripts/);
     assert.doesNotMatch(html, /phân tích kênh từ transcript/);
@@ -279,12 +279,12 @@ test("the English lead and the Vietnamese fallback both keep the count beside th
     const viAt = html.indexOf('<div class="vi" lang="vi">');
     const enLead = html.slice(enAt, viAt).match(/<p class="lead">([^<]*)<\/p>/)?.[1] ?? "";
     const viLead = html.slice(viAt).match(/<p class="lead">([^<]*)<\/p>/)?.[1] ?? "";
-    assert.match(enLead, /Titles talk to the viewer as &quot;you&quot; \(2 of 2\)/);
+    assert.match(enLead, /Title: Direct &quot;you&quot; \(2 of 2\)/);
     assert.doesNotMatch(enLead, /seen in 2 of 2|provisional/);
-    assert.match(viLead, /Tiêu đề nói thẳng với người xem \(&quot;you&quot;\), 2 trên 2/);
+    assert.match(viLead, /Tiêu đề: Gọi thẳng người xem \(&quot;you&quot;\), 2 trên 2/);
     assert.doesNotMatch(viLead, /Titles|provisional|Hay gặp hơn/);
     const phrases = [...html.matchAll(/<span class="text">([^<]*)<\/span>/g)].map((match) => match[1] ?? "");
-    assert.ok(phrases.some((phrase) => phrase.includes("Titles talk to the viewer as")));
+    assert.ok(phrases.some((phrase) => phrase.includes("Title: Direct")));
     assert.ok(phrases.every((phrase) => !phrase.includes("seen in 2 of 2")));
   });
 });
@@ -332,7 +332,9 @@ test("a finished breakdown with no keep line and no change line does not fall ba
     const enAt = html.indexOf('<div class="en" lang="en">');
     const viAt = html.indexOf('<div class="vi" lang="vi">');
     const en = html.slice(enAt, viAt);
-    const keepColumn = en.match(/<section class="col keep">[\s\S]*?<\/section>/)?.[0] ?? "";
+    const keepAt = en.indexOf('<details class="col keep"');
+    const changeAt = en.indexOf('<details class="col change"');
+    const keepColumn = keepAt >= 0 && changeAt > keepAt ? en.slice(keepAt, changeAt) : "";
     assert.match(keepColumn, /No clear pattern among top videos yet\./);
     assert.doesNotMatch(keepColumn, /class="text"/);
     assert.doesNotMatch(keepColumn, /Contains a number/);
@@ -503,8 +505,8 @@ test("break_down_channel returns the chat summary and the card and does not open
       const block = result.content[0];
       assert.ok(block && block.type === "text" && "text" in block);
       assert.ok(block.text.startsWith("Unbox channel breakdown · "));
-      assert.match(block.text, /Titles talk to the viewer as "you"/);
-      assert.match(block.text, /Titles talk to the viewer as "you" \(2 of 2\)/);
+      assert.match(block.text, /Title: Direct "you"/);
+      assert.match(block.text, /Title: Direct "you" \(2 of 2\)/);
       assert.match(block.text, /^Report: /m);
       assert.match(block.text, /^Card: /m);
       assert.doesNotMatch(block.text, /"keep":/);

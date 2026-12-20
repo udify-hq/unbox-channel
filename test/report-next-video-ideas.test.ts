@@ -110,17 +110,17 @@ const blocks = (html: string) => {
 };
 
 const ideasBlock = (langBlock: string): string => {
-  const start = langBlock.indexOf('<section class="col next">');
+  const start = langBlock.indexOf('<details class="col next"');
   assert.ok(start >= 0, "next video ideas section");
-  const end = langBlock.indexOf("</section>", start);
+  const end = langBlock.indexOf('<details class="col channel"', start);
   assert.ok(end > start);
   return langBlock.slice(start, end);
 };
 
 const playbookBlock = (langBlock: string): string => {
-  const start = langBlock.indexOf('<section class="col change">');
+  const start = langBlock.indexOf('<details class="col change"');
   assert.ok(start >= 0, "channel playbook column");
-  const end = langBlock.indexOf("</section>", start);
+  const end = langBlock.indexOf('<details class="col next"', start);
   assert.ok(end > start);
   return langBlock.slice(start, end);
 };
@@ -165,7 +165,7 @@ test("one idea copies the measured lines, and a withheld idea stays empty", () =
   assert.equal(section.includes("Stand apart:"), false);
   assert.equal(section.includes("title-frame"), false);
   const playbook = playbookBlock(en);
-  assert.match(playbook, /Title frame &quot;how to \[verb\]&quot;/);
+  assert.match(playbook, /Title: Uses frame &quot;how to \[verb\]&quot;/);
   assert.match(playbook, /Whistle/);
   assert.equal(section.includes("Kind:"), false);
   assert.equal(section.includes("### "), false);

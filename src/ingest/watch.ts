@@ -38,16 +38,29 @@ function commentsTurnedOff(data: unknown): boolean {
   return findAll(data, "messageRenderer").some((m) => /comments are (turned off|disabled)/i.test(runs(obj(m).text)));
 }
 
+/** The first comment page token. The item section is preferred; the comments panel is the fallback when that section has no token. */
+function commentsTokenOf(data: unknown): string | undefined {
+  const section = findAll(data, "itemSectionRenderer").find((s) => obj(s).sectionIdentifier === "comment-item-section");
+  const fromSection = section ? tokensIn(section)[0] : undefined;
+  if (fromSection) return fromSection;
+  const panel = findAll(data, "engagementPanelSectionListRenderer").find((item) => {
+    const row = obj(item);
+    return row.panelIdentifier === "engagement-panel-comments-section" || row.targetId === "engagement-panel-comments-section";
+  });
+  return panel ? tokensIn(panel)[0] : undefined;
+}
+
 export function parseWatchPage(id: string, html: string): WatchPage | undefined {
   const player = obj(jsonAfter(html, "var ytInitialPlayerResponse = "));
   const details = obj(player.videoDetails);
-  if (!details.videoId) return undefined;
+  const data = jsonAfter(html, "var ytInitialData = ");
+  // A public watch page can omit video details and still carry the comment section and the page settings.
+  // Dropping that page skips the comment read, and the report then says no comments were read.
+  if (!details.videoId && data === undefined) return undefined;
   const micro = obj(obj(player.microformat).playerMicroformatRenderer);
   const published = text(micro.publishDate) ?? text(micro.uploadDate);
   const tracks = obj(obj(player.captions).playerCaptionsTracklistRenderer).captionTracks;
-  const data = jsonAfter(html, "var ytInitialData = ");
-  const section = findAll(data, "itemSectionRenderer").find((s) => obj(s).sectionIdentifier === "comment-item-section");
-  const commentsToken = section ? tokensIn(section)[0] : undefined;
+  const commentsToken = commentsTokenOf(data);
   return {
     id,
     title: text(details.title),

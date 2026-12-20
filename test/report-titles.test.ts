@@ -57,7 +57,7 @@ test("the channel's own title frame is a Change line without extras, and reaches
   assert.equal(frame.text, 'Title frame "[-ing word] the […]"');
   assert.deepEqual(frame.count, [54, 60]);
   const card = cardText(buildCard(r));
-  assert.match(card, /Title frame "\[-ing word\] the \[…\]" · 54 of 60/);
+  assert.match(card, /Title: Uses frame "\[-ing word\] the \[…\]" · 54 of 60/);
 });
 
 test("Markdown and HTML evidence carry a Title forms section", () => {

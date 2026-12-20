@@ -140,6 +140,30 @@ export function reportWasPartial(html: string): boolean {
   return html.includes(UPLOAD_HISTORY_UNREAD);
 }
 
+/** Open the full report in a tab and print it. The side panel is too narrow for a PDF page. */
+export function printReport(html: string): void {
+  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  const win = window.open(url);
+  if (!win) {
+    URL.revokeObjectURL(url);
+    return;
+  }
+  let started = false;
+  const start = (): void => {
+    if (started) return;
+    started = true;
+    try {
+      win.focus();
+      win.print();
+    } catch {
+      // The tab still shows the printable report if the browser blocks print from the opener.
+    }
+    URL.revokeObjectURL(url);
+  };
+  win.addEventListener("load", start);
+  window.setTimeout(start, 400);
+}
+
 function download(filename: string, body: string, type: string): void {
   const url = URL.createObjectURL(new Blob([body], { type }));
   const link = document.createElement("a");
@@ -158,6 +182,45 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   const runButton = doc.querySelector<HTMLButtonElement>("#run");
   if (!input || !progress || !status || !actions || !frame || !runButton) return;
 
+  // The report runs in a sandboxed frame, which cannot always write the clipboard.
+  // The panel copies the text and answers the frame.
+  doc.defaultView?.addEventListener("message", (event: MessageEvent) => {
+    const data = event.data as { type?: unknown; id?: unknown; text?: unknown } | null;
+    if (!data || data.type !== "unbox-report-copy" || typeof data.id !== "string" || typeof data.text !== "string") return;
+    if (event.source !== frame.contentWindow) return;
+    const reply = (ok: boolean): void => {
+      frame.contentWindow?.postMessage({ type: "unbox-report-copy-result", id: data.id, ok }, "*");
+    };
+    const text = data.text;
+    const fallback = (): boolean => {
+      const area = doc.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.left = "-9999px";
+      doc.body.appendChild(area);
+      area.focus();
+      area.select();
+      let ok = false;
+      try {
+        ok = doc.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      area.remove();
+      return ok;
+    };
+    const clipboard = doc.defaultView?.navigator.clipboard;
+    if (clipboard?.writeText) {
+      void clipboard.writeText(text).then(
+        () => reply(true),
+        () => reply(fallback()),
+      );
+      return;
+    }
+    reply(fallback());
+  });
+
   const guard = runGuard();
   const store = new Map<string, string>();
   const writer = cacheWriter(() => api);
@@ -168,6 +231,8 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   const pressLang = (next: "en" | "vi"): void => {
     doc.querySelector("#lang-en-btn")?.setAttribute("aria-pressed", next === "en" ? "true" : "false");
     doc.querySelector("#lang-vi-btn")?.setAttribute("aria-pressed", next === "vi" ? "true" : "false");
+    const pdf = doc.querySelector("#pdf");
+    if (pdf) pdf.textContent = next === "vi" ? "Tải PDF" : "Download PDF";
   };
   const show = (report: SavedReport, next: "en" | "vi" = lang): void => {
     saved = report;
@@ -283,6 +348,10 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   });
   doc.querySelector("#json")?.addEventListener("click", () => {
     if (saved) download("unbox-breakdown.json", saved.json, "application/json");
+  });
+  doc.querySelector("#pdf")?.addEventListener("click", () => {
+    if (!saved) return;
+    printReport(htmlWithLang(saved.html, lang));
   });
   const doClear = (): void => {
     cancelReportPaint();

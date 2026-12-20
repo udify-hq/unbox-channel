@@ -5,6 +5,7 @@
  * This script rewrites that call in the bundle copy only, and aliases playwright-core to a stub,
  * so panel.js does not contain chromium.launch and cannot start that reader.
  */
+import { createHash } from "node:crypto";
 import { readFile, readdir, mkdir, writeFile, cp } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,6 +41,22 @@ const stripCliLaunch = {
   },
 };
 
+async function reportPageScript() {
+  const built = await esbuild.build({
+    entryPoints: [join(root, "src", "report", "page-script.ts")],
+    bundle: true,
+    write: false,
+    format: "esm",
+    platform: "neutral",
+    logLevel: "warning",
+  });
+  const code = built.outputFiles[0]?.text;
+  if (!code) throw new Error("the report page script did not bundle");
+  const mod = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+  if (typeof mod.PAGE_SCRIPT !== "string" || !mod.PAGE_SCRIPT) throw new Error("the report page script is empty");
+  return mod.PAGE_SCRIPT;
+}
+
 async function bundle(entry, outfile) {
   await esbuild.build({
     entryPoints: [entry],
@@ -58,6 +75,12 @@ async function bundle(entry, outfile) {
 const manifest = JSON.parse(await readFile(join(root, "extension", "manifest.json"), "utf8"));
 // The store version is the manifest's own version. The npm package stays on its own number.
 await mkdir(out, { recursive: true });
+const pageScript = await reportPageScript();
+const pageHash = createHash("sha256").update(pageScript, "utf8").digest("base64");
+// Srcdoc and blob reports inherit the extension page CSP, which otherwise blocks the report's inline script.
+manifest.content_security_policy = {
+  extension_pages: `script-src 'self' 'sha256-${pageHash}'; object-src 'self'`,
+};
 await writeFile(join(out, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 await cp(join(root, "extension", "panel.html"), join(out, "panel.html"));
 await cp(join(root, "extension", "options.html"), join(out, "options.html"));

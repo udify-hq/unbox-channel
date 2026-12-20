@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { channelLabel } from "../channel-link.ts";
 import { REPORT } from "../config.ts";
 import type { Report } from "./build.ts";
+import { printedLine } from "./wording.ts";
 
 /**
  * The share card (PRD R8, spec: design/specs/2026-12-07-html-report.md, section 6): what the user learned and their
@@ -27,8 +28,8 @@ const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` 
 export function buildCard(r: Report, opts: { angle?: string; showName?: boolean } = {}): Card {
   // Keep lines on the card come only from the transcript breakdown (counts over videos read). Lines that rest on the
   // outperformer grouping ("more common among top videos") never go on the card.
-  const keep = r.keep.filter((l) => !l.id.startsWith("trait:") && l.count).map((l) => `${l.text} · ${l.count![0]} of ${l.count![1]}`);
-  const change = r.change.filter((l) => l.count).map((l) => `${l.text} · ${l.count![0]} of ${l.count![1]}`);
+  const keep = r.keep.filter((l) => !l.id.startsWith("trait:") && l.count).map((l) => `${printedLine(l.id, l.text, "en", r.teardown, l.note)} · ${l.count![0]} of ${l.count![1]}`);
+  const change = r.change.filter((l) => l.count).map((l) => `${printedLine(l.id, l.text, "en", r.teardown, l.note)} · ${l.count![0]} of ${l.count![1]}`);
   const angle = opts.angle?.replace(/\s+/g, " ").trim();
   return {
     title: opts.showName ? `What I learned from ${channelLabel(r.channel)}` : "What I learned from a channel in my niche",

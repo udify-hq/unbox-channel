@@ -7,6 +7,10 @@ const panel = "dist-extension/chromium/panel.js";
 const sources = [
   "scripts/build-extension.js",
   "src/report/html.ts",
+  "src/report/page-script.ts",
+  "extension/manifest.json",
+  "extension/panel.html",
+  "extension/panel.ts",
   "src/report/unlock.ts",
   "extension/run.ts",
   "src/breakdown-run.ts",

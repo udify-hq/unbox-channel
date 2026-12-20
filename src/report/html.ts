@@ -12,6 +12,7 @@ import type { HookComparison, HookVideo } from "../signals/hook-comparison.ts";
 import { viewerInsightView } from "../signals/viewer-insights.ts";
 import { longFormCountLine, longFormCountLineVi, sourceReadLineVi, viewsDropNote, type ChannelTeardown, type VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
+import { PAGE_SCRIPT } from "./page-script.ts";
 import { watchUrl, type Figure, type Report, type ReportLine } from "./build.ts";
 import { limitsVi } from "./limits-vi.ts";
 import { fewVideoMode, reportedTrait, rhythmVi, TEMPLATES_VI, topVersusVi } from "./headline.ts";
@@ -27,6 +28,8 @@ import {
   esc,
   FOOTER_VI,
   lineText,
+  printedLine,
+  surfaceBadge,
   NEXT_VI,
   NOT_IN_THIS_VERSION_VI,
   ONE_CHANNEL_VI,
@@ -134,6 +137,7 @@ function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown,
       .replace(new RegExp(`, seen in ${n} of ${m}\\b[\\s\\S]*`), "")
       .trim();
   }
+  text = printedLine(l.id, text, lang, t, l.note);
   const count = l.count ? `${dots(l.count, cls)} <b>${l.count[0]} ${vi ? "trên" : "of"} ${l.count[1]}</b>${note ? ` <span class="note">${esc(note)}</span>` : ""}` : "";
   const mark = vi ? "video bứt phá" : "breakout (3× normal views)";
   const quoted = quotes.map((quote) => `<li>${esc(quote.text)} ${link(watchUrl(quote.videoId, quote.startSeconds), esc(`at ${clock(quote.startSeconds)}`))}</li>`).join("");
@@ -142,7 +146,9 @@ function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown,
       .map((e) => `<li>${link(e.url, esc(e.title))}${e.ratio !== undefined ? ` · ${e.ratio.toFixed(1)}×${e.outperformer ? ` · ${mark}` : ""}` : ""}</li>`)
       .join("") + quoted + (l.more ? `<li>${vi ? "và còn" : "and"} ${l.more} ${vi ? "nữa" : "more"}</li>` : "");
   const tag = l.kind === "judgment" ? ` <span class="tag">${vi ? "nhận định" : "judgment"}</span>` : "";
-  return `<details class="line" open><summary><span class="text">${esc(text)}</span>${tag}<br>${count}</summary><ul class="evidence">${evidence}</ul></details>`;
+  const surface = surfaceBadge(l.id, lang, l.note);
+  const badge = surface ? `<span class="surface">${esc(surface)}</span>` : "";
+  return `<details class="line" open><summary><span class="sum-body">${badge}<span class="text">${esc(text)}</span>${tag}<br>${count}</span></summary><ul class="evidence">${evidence}</ul></details>`;
 }
 
 function figure(f: Report["figures"][number], lang: "en" | "vi", r: Report): string {
@@ -178,9 +184,18 @@ function figure(f: Report["figures"][number], lang: "en" | "vi", r: Report): str
   return `<div class="fig${x.id === "highest-ratio" && !x.standIn ? " hot" : ""}"><div class="big">${esc(big)}</div><div class="small">${esc(small)}</div></div>`;
 }
 
-function column(title: string, sub: string, cls: string, body: string): string {
-  const aside = sub ? `<span>${sub}</span>` : "";
-  return `<section class="col ${cls}"><header><h2>${title}</h2>${aside}</header>${body}</section>`;
+function column(title: string, sub: string, cls: string, body: string, id: string): string {
+  const aside = sub ? `<p class="col-sub">${esc(sub)}</p>` : "";
+  return `<details class="col ${cls}" id="${id}" open><summary><h2>${title}</h2></summary>${aside}${body}</details>`;
+}
+
+function jumpBar(lang: "en" | "vi", cols: { keep: { title: string }; change: { title: string }; next: { title: string }; channel: { title: string } }): string {
+  const label = lang === "vi" ? "Chuyển tới phần" : "Jump to section";
+  return `<nav class="jump" aria-label="${label}"><a href="#keep-${lang}">${esc(cols.keep.title)}</a><a href="#change-${lang}">${esc(cols.change.title)}</a><a href="#next-${lang}">${esc(cols.next.title)}</a><a href="#channel-${lang}">${esc(cols.channel.title)}</a></nav>`;
+}
+
+function cardGrid(body: string): string {
+  return `<div class="col-cards">${body}</div>`;
 }
 
 function headlineVi(r: Report): string {
@@ -801,9 +816,9 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
     ? `Unbox · mổ xẻ kênh · ${channelAnchor(r.channel)} · ${esc(count)}${r.readDate ? ` · đọc ${esc(r.readDate)}` : ""}`
     : `Unbox channel breakdown · ${channelAnchor(r.channel)} · ${esc(count)}${r.readDate ? ` · read ${esc(r.readDate)}` : ""}`;
   const quoteById = new Map((opts.nextVideoIdeas?.breakdown.keep ?? []).map((item) => [item.id, item.quotes]));
-  const keepBody = r.keep.length ? r.keep.map((l) => line(l, "keep", lang, r.teardown, quoteById.get(l.id) ?? [])).join("") : `<p class="empty">${vi ? EMPTY_VI.keep : "No clear pattern among top videos yet."}</p>`;
+  const keepBody = r.keep.length ? cardGrid(r.keep.map((l) => line(l, "keep", lang, r.teardown, quoteById.get(l.id) ?? [])).join("")) : `<p class="empty">${vi ? EMPTY_VI.keep : "No clear pattern among top videos yet."}</p>`;
   const playbook = playbookLines(r, opts.nextVideoIdeas?.breakdown);
-  const changeBody = playbook.length ? playbook.map((l) => line(l, "change", lang, r.teardown)).join("") : `<p class="empty">${vi ? EMPTY_VI.change : "No playbook pattern yet."}</p>`;
+  const changeBody = playbook.length ? cardGrid(playbook.map((l) => line(l, "change", lang, r.teardown)).join("")) : `<p class="empty">${vi ? EMPTY_VI.change : "No playbook pattern yet."}</p>`;
   const blueprint = opts.nextVideoIdeas
     ? (opts.nextVideoIdeas.breakdown.nextVideoBlueprint ?? buildNextVideoBlueprint({ teardown: r.teardown, ideas: opts.nextVideoIdeas.ideas, breakdown: opts.nextVideoIdeas.breakdown }))
     : undefined;
@@ -812,15 +827,15 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
     : undefined;
   const channelPlan = builtPlan && channelBlueprintHasContent(builtPlan) ? builtPlan : undefined;
   const nextBody = opts.nextVideoIdeas
-    ? `${prose(ideasText(opts.nextVideoIdeas, lang, surface, r.teardown))}${blueprint || channelPlan ? blueprintBlock(blueprint, channelPlan, lang) : ""}`
+    ? `${prose(ideasText(opts.nextVideoIdeas, lang, surface, r.teardown))}${blueprint ? nextBlueprintBody(blueprint, lang) : ""}`
     : `<p class="empty">${vi ? "Ý tưởng video tiếp theo hiện sau khi phân tích kênh." : "Next video ideas appear after a channel breakdown."}</p>`;
-  const steps = r.next
-    .map((n) => {
-      const command = surface === "cli" && n.command ? ` <code>${esc(n.command)}</code>` : "";
-      return `<li>${esc(vi ? nextVi(n.text, r) : n.text)}${command}</li>`;
-    })
-    .join("");
+  const channelBody = opts.nextVideoIdeas
+    ? channelPlan
+      ? channelBlueprintPanel(channelPlan, lang)
+      : `<p class="empty">${vi ? "Chưa có bản thiết kế xây kênh." : "No channel blueprint yet."}</p>`
+    : `<p class="empty">${vi ? "Bản thiết kế xây kênh hiện sau khi phân tích kênh." : "The channel blueprint appears after a channel breakdown."}</p>`;
   const tidy = (text: string) => text.replace(/^(?:Not measured:\s*)+/i, "").replace(/\.+$/, "");
+  const printedActions = new Set<string>();
   const notMeasured = r.notMeasured
     .filter((n) => !(surface === "extension" && (n.code === "needs-agent" || n.part === "What thumbnails show")))
     .map((n) => {
@@ -830,7 +845,19 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
       const drop = n.code === "calibration" || unlockText.startsWith("Nothing for you to do") || unlockText.startsWith("Không có việc") || (surface === "extension" && /agent|Claude Code|unbox /i.test(unlockText));
       const dated = n.part === "Cadence" || /date/.test(n.reason);
       const action = drop ? (dated && n.code !== "few-dated" && n.code !== "no-dates" ? (vi ? "Cần khoảng 20 video có ngày đăng." : "Needs about 20 videos with a date.") : "") : unlockText;
+      if (action) {
+        printedActions.add(action);
+        printedActions.add(n.unlock);
+      }
+      if (why.includes("YOUTUBE_API_KEY")) printedActions.add(n.unlock);
       return `<li><b>${esc(part)}</b>: ${esc(why)}.${action ? ` ${esc(action)}` : ""}</li>`;
+    })
+    .join("");
+  const steps = r.next
+    .filter((n) => !printedActions.has(n.text))
+    .map((n) => {
+      const command = surface === "cli" && n.command ? ` <code>${esc(n.command)}</code>` : "";
+      return `<li>${esc(vi ? nextVi(n.text, r) : n.text)}${command}</li>`;
     })
     .join("");
   const transcriptGap = r.figures.find((f) => f.id === "transcripts-read" && "notMeasured" in f);
@@ -842,14 +869,22 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const later = vi ? shownLater.map((item) => NOT_IN_THIS_VERSION_VI[item] ?? "phần này chưa có câu tiếng Việt") : shownLater;
   const lead = vi ? leadVi(r) : r.lead;
   const headlineText = vi ? headlineVi(r) : h.text;
-  const cols = vi ? COL_VI : { keep: { title: "What drives views", sub: "" }, change: { title: "Channel playbook", sub: "" }, next: { title: "Next Video Blueprint", sub: "" } };
+  const cols = vi
+    ? COL_VI
+    : {
+        keep: { title: "What drives views", sub: "" },
+        change: { title: "Channel playbook", sub: "Patterns this channel repeats across its titles, thumbnails, length, and topics." },
+        next: { title: "Next Video Blueprint", sub: "" },
+        channel: { title: "Build Your Channel Blueprint", sub: "" },
+      };
   const summary = vi ? "Số liệu" : "Data";
   const brand = opts.orgLinks === false ? "Unbox" : link("https://github.com/udify-hq/unbox-channel", "Unbox");
   const dnaLabelsRatio = !vi && r.teardown.channelDna?.breakout?.ratio !== undefined;
   const hooksLabelRatio = !vi && r.teardown.hookComparison?.estimate !== undefined;
   const showEstimate = !dnaLabelsRatio && !hooksLabelRatio && (h.estimate || r.figures.some((f) => !("notMeasured" in f) && f.estimate) || (r.fewVideo ?? []).some((row) => row.en.includes("the median views of")));
   const badge = r.teardown.confidence ? `<p class="confidence">${esc(vi ? r.teardown.confidence.vi : r.teardown.confidence.en)}</p>` : "";
-  const html = `${dnaCard(r, lang)}<p class="meta">${meta}</p>
+  const html = `<p class="report-actions"><button type="button" data-print-pdf>${vi ? "Tải PDF" : "Download PDF"}</button></p>
+${dnaCard(r, lang)}<p class="meta">${meta}</p>
 ${badge}
 <h1>${esc(headlineText)}</h1>
 ${renderWhatChangedHtml(r.teardown.whatChanged, lang)}
@@ -860,10 +895,12 @@ ${showEstimate ? `<p class="est">${vi ? ESTIMATE_VI : ESTIMATE}</p>` : ""}
 <div class="chart">${timelineSvg(r.timeline, lang)}
 <details open><summary class="small">${summary}</summary>${dataTable(r, lang)}</details>
 </div>
+${jumpBar(lang, cols)}
 <div class="cols">
-${column(cols.keep.title, cols.keep.sub, "keep", keepBody)}
-${column(cols.change.title, cols.change.sub, "change", changeBody)}
-${column(cols.next.title, cols.next.sub, "next", nextBody)}
+${column(cols.keep.title, cols.keep.sub, "keep", keepBody, `keep-${lang}`)}
+${column(cols.change.title, cols.change.sub, "change", changeBody, `change-${lang}`)}
+${column(cols.next.title, cols.next.sub, "next", nextBody, `next-${lang}`)}
+${column(cols.channel.title, cols.channel.sub, "channel", channelBody, `channel-${lang}`)}
 </div>
 ${r.oneChannel ? `<p class="small">${vi ? ONE_CHANNEL_VI : "These are this channel's patterns, which may be its own style. Add 2–4 channels of the same niche to see what they share."}</p>` : ""}
 ${hookBlock(r.teardown.hookComparison, lang, dnaLabelsRatio)}
@@ -874,87 +911,6 @@ ${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown, opts.markdown)) : 
   // Headlines no longer add the word. Strip a leftover mark that ends a text node, so a title that uses the word in the middle stays.
   return vi ? html.replace(/ \(provisional\)(?=<\/)/g, "") : html;
 }
-
-const DNA_SCRIPT = `(function(){
-function lang(){var vi=document.getElementById("lang-vi");return vi&&vi.checked?"vi":"en";}
-function card(){return document.querySelector((lang()==="vi"?".vi":".en")+" details.dna");}
-function summaryText(){var node=card();var pre=node&&node.querySelector(".dna-summary");return pre?pre.textContent||"":"";}
-function fallbackCopy(text){
-  var area=document.createElement("textarea");area.value=text;document.body.appendChild(area);area.select();document.execCommand("copy");area.remove();
-}
-function copyText(text){
-  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(text).catch(function(){fallbackCopy(text);});
-  fallbackCopy(text);return Promise.resolve();
-}
-function markCopied(button){
-  if(!button)return;
-  var was=button.textContent;
-  button.textContent=lang()==="vi"?"Đã sao chép":"Copied";
-  setTimeout(function(){button.textContent=was;},1500);
-}
-function wrap(ctx,line){
-  var words=line.split(" "),rows=[],row="";
-  words.forEach(function(word){
-    var next=row?row+" "+word:word;
-    if(row&&ctx.measureText(next).width>1070){rows.push(row);row=word;}
-    else row=next;
-  });
-  if(row)rows.push(row);
-  return rows;
-}
-function download(){
-  var node=card();if(!node)return;
-  var lines=[].map.call(node.querySelectorAll("li"),function(li){return li.textContent||"";});
-  var canvas=document.createElement("canvas");
-  var ctx=canvas.getContext("2d");if(!ctx)return;
-  ctx.font="28px system-ui, sans-serif";
-  var rows=[];
-  lines.forEach(function(line){rows=rows.concat(wrap(ctx,line));});
-  var height=Math.max(630,160+rows.length*40+48);
-  canvas.width=1200;canvas.height=height;
-  ctx.fillStyle="#f6f4ef";ctx.fillRect(0,0,1200,height);
-  ctx.fillStyle="#1c2433";ctx.font="700 42px system-ui, sans-serif";
-  ctx.fillText(lang()==="vi"?"DNA kênh":"Channel DNA",64,90);
-  ctx.font="28px system-ui, sans-serif";
-  var y=160;
-  rows.forEach(function(row){ctx.fillText(row,64,y);y+=40;});
-  canvas.toBlob(function(blob){
-    if(!blob)return;
-    var a=document.createElement("a");
-    a.href=URL.createObjectURL(blob);
-    a.download="channel-dna.png";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
-  });
-}
-document.addEventListener("click",function(event){
-  var target=event.target;
-  if(!target||!target.closest)return;
-  var copy=target.closest("[data-dna-copy]");
-  if(copy)copyText(summaryText()).then(function(){markCopied(copy);});
-  var blueprintCopy=target.closest("[data-blueprint-copy]");
-  if(blueprintCopy){
-    var id=blueprintCopy.getAttribute("data-copy-target");
-    var node=id?document.getElementById(id):null;
-    copyText(node&&node.textContent?node.textContent:"").then(function(){markCopied(blueprintCopy);});
-  }
-  var blueprintTab=target.closest("[data-blueprint-tab]");
-  if(blueprintTab){
-    var root=blueprintTab.closest(".blueprint-tabs");
-    if(root){
-      var name=blueprintTab.getAttribute("data-blueprint-tab");
-      root.querySelectorAll("[data-blueprint-tab]").forEach(function(other){other.setAttribute("aria-selected",other===blueprintTab?"true":"false");});
-      root.querySelectorAll("[data-blueprint-panel]").forEach(function(panel){
-        if(panel.getAttribute("data-blueprint-panel")===name)panel.removeAttribute("hidden");
-        else panel.setAttribute("hidden","");
-      });
-    }
-  }
-  if(target.closest("[data-dna-download]"))download();
-});
-})();`;
 
 function hookVideo(video: HookVideo, lang: "en" | "vi"): string {
   const views = video.views.toLocaleString("en-US");
@@ -989,20 +945,19 @@ function channelBlueprintPanel(plan: ChannelBlueprint, lang: "en" | "vi"): strin
     : `<p>${vi ? "Chưa có ô mở kênh đủ bằng chứng đã đo." : "No launch slot had enough measured evidence."}</p>`;
   const copy = vi ? "Sao chép prompt bản thiết kế kênh A→Z" : "Copy A-to-Z Channel Blueprint Prompt";
   const prompt = vi ? plan.prompt.vi : plan.prompt.en;
-  return `<h3>${vi ? "Định vị" : "Positioning"}</h3><ul>${position}</ul>
-<h3>${vi ? "Hệ sản xuất" : "Production system"}</h3><ul>${system}</ul>
-<h3>${vi ? "Chuỗi video mở kênh" : "Launch sequence"}</h3>${roadmap}
-<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="channel-${lang}">${copy}</button></p>
-<pre class="blueprint-copy" hidden id="channel-${lang}">${esc(prompt)}</pre>`;
+  return `${cardGrid(`<article class="blueprint-card"><h3>${vi ? "Định vị" : "Positioning"}</h3><ul>${position}</ul></article>
+<article class="blueprint-card"><h3>${vi ? "Hệ sản xuất" : "Production system"}</h3><ul>${system}</ul></article>
+<article class="blueprint-card"><h3>${vi ? "Chuỗi video mở kênh" : "Launch sequence"}</h3>${roadmap}</article>`)}
+<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="channel-prompt-${lang}">${copy}</button></p>
+<pre class="blueprint-copy" hidden id="channel-prompt-${lang}">${esc(prompt)}</pre>`;
 }
 
-function blueprintBlock(blueprint: NextVideoBlueprint | undefined, plan: ChannelBlueprint | undefined, lang: "en" | "vi"): string {
-  const ideasReady = (blueprint?.ideas.length ?? 0) > 0;
-  if (!ideasReady && !plan) return "";
+function nextBlueprintBody(blueprint: NextVideoBlueprint, lang: "en" | "vi"): string {
+  if (blueprint.ideas.length === 0) return "";
   const vi = lang === "vi";
   const copyAll = vi ? "Sao chép prompt sản xuất video" : "Copy Video Production Prompt";
   const copy = vi ? "Sao chép" : "Copy";
-  const ideas = (blueprint?.ideas ?? [])
+  const ideas = blueprint.ideas
     .map((idea, index) => {
       const titles = idea.titles
         .map(
@@ -1021,28 +976,9 @@ function blueprintBlock(blueprint: NextVideoBlueprint | undefined, plan: Channel
       return `<section class="blueprint-idea"><h3>${vi ? `Ý ${index + 1}` : `Idea ${index + 1}`}</h3><p class="small">${esc(vi ? idea.patternNote.vi : idea.patternNote.en)}</p><ul class="blueprint-titles">${titles}</ul>${opening}${length}${prompts}</section>`;
     })
     .join("");
-  const nextPanel = ideasReady && blueprint
-    ? `<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="all-${lang}">${copyAll}</button></p>
+  return `<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="all-${lang}">${copyAll}</button></p>
 <pre class="blueprint-copy" hidden id="all-${lang}">${esc(allProductionPrompts(blueprint, lang))}</pre>
-${ideas}`
-    : "";
-  const channelTab = plan
-    ? `<button type="button" role="tab" aria-selected="${ideasReady ? "false" : "true"}" data-blueprint-tab="channel">${vi ? "Dựng bản thiết kế kênh A→Z" : "Build Your Channel Blueprint"}</button>`
-    : "";
-  const channelPanel = plan
-    ? `<div role="tabpanel" data-blueprint-panel="channel"${ideasReady ? " hidden" : ""}>${channelBlueprintPanel(plan, lang)}</div>`
-    : "";
-  const nextTab = ideasReady
-    ? `<button type="button" role="tab" aria-selected="true" data-blueprint-tab="next">${vi ? "Bản thiết kế video tiếp theo" : "Next Video Blueprint"}</button>`
-    : "";
-  const nextPanelHtml = ideasReady ? `<div role="tabpanel" data-blueprint-panel="next">${nextPanel}</div>` : "";
-  return `<details class="blueprint" open><summary><h2>${vi ? "Bản thiết kế video tiếp theo" : "Next Video Blueprint"}</h2></summary>
-<div class="blueprint-tabs">
-<div role="tablist">${nextTab}${channelTab}</div>
-${nextPanelHtml}
-${channelPanel}
-</div>
-</details>`;
+${cardGrid(ideas)}`;
 }
 
 function dnaCard(r: Report, lang: "en" | "vi"): string {
@@ -1070,32 +1006,37 @@ const CSS = `
 :root{--bg:#f6f4ef;--ink:#1c2433;--muted:#5c6578;--hot:#e8175d;--keep:#1b7a45;--card:#fff;--cardink:#1c2433;--line:#e6dfd6;--link:#1d4fa8;--shadow:0 1px 2px rgba(28,36,51,.04),0 12px 32px rgba(28,36,51,.06)}
 html{color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;user-select:none}
+summary::-webkit-details-marker{display:none}
+summary::marker{content:""}
+summary h2,summary h3{margin:0;flex:1;min-width:0}
+summary .sum-body{flex:1;min-width:0}
+summary::after{content:"";flex:none;width:8px;height:8px;margin-top:-3px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform 0.16s ease}
+details[open]>summary::after{transform:rotate(-135deg);margin-top:3px}
+summary:hover{color:var(--ink)}
+summary:hover::after{border-color:var(--ink)}
+summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
 .en,.vi{max-width:1080px;margin:0 auto;padding:8px 32px 72px}
 .few{margin:4px 0 20px}.few h2{font-size:18px;margin:0 0 8px}.few ul{margin:0;padding-left:1.2em}
 .dna{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:18px 0 8px;box-shadow:var(--shadow)}
-.dna>summary{cursor:pointer;list-style:none}.dna>summary::-webkit-details-marker{display:none}
 .dna h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
 .dna ul{margin:12px 0 0;padding-left:1.2em}.dna li{margin:0 0 6px}
 .dna-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
-.dna-actions button,.dna-actions a{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer}
+.dna-actions button,.dna-actions a,.report-actions button{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer}
+.report-actions{margin:12px 0 0}
 .dna-summary{display:none}
-.blueprint{margin:12px 0 0}.blueprint>summary{cursor:pointer;list-style:none}.blueprint>summary::-webkit-details-marker{display:none}
-.blueprint h2{display:inline;margin:0;font-size:18px}
-.blueprint-tabs [role="tablist"]{display:flex;gap:8px;margin:10px 0}
-.blueprint-tabs [role="tab"]{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink);cursor:pointer}
-.blueprint-tabs [role="tab"][aria-selected="true"]{background:var(--ink);color:#fff}
-.blueprint-tabs [role="tabpanel"][hidden]{display:none}
-.blueprint-idea{margin:12px 0;padding-top:8px;border-top:1px solid var(--line)}
+.blueprint-idea{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.blueprint-card{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.blueprint-card h3{margin:0 0 8px;font-size:16px}
+.blueprint-card ul,.blueprint-card ol{margin:0;padding-left:1.2em}
 .blueprint-titles{margin:8px 0;padding-left:1.2em}.blueprint-titles li{margin:0 0 6px}
 .blueprint-prompt{margin:10px 0}.blueprint-prompt h4{margin:0 0 4px;font-size:15px}
-.blueprint button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff;color:var(--ink);cursor:pointer}
+.col button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff;color:var(--ink);cursor:pointer}
 .blueprint-copy{display:none}
 .changed{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:12px 0 18px;box-shadow:var(--shadow)}
-.changed>summary{cursor:pointer;list-style:none}.changed>summary::-webkit-details-marker{display:none}
 .changed h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
 .changed ul{margin:12px 0 0;padding-left:1.2em}.changed li{margin:0 0 6px}
 .hooks{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:18px 0;box-shadow:var(--shadow)}
-.hooks>summary{cursor:pointer;list-style:none}.hooks>summary::-webkit-details-marker{display:none}
 .hooks h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
 .hook-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}
 .hook-video{margin:0 0 12px}.hook-video h4{margin:0 0 4px;font-size:16px}
@@ -1113,17 +1054,24 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.025em;font-weight:700;margin
 .fig.hot{border:2px solid var(--hot);padding:17px 19px 15px}.fig.hot .big{color:var(--hot)}
 .big{font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1.1}.big.muted{color:var(--muted);font-size:22px;letter-spacing:0}.small{color:var(--muted);font-size:14px;line-height:1.45}
 .chart{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 18px 14px;margin:8px 0 22px;box-shadow:var(--shadow)}.chart svg{width:100%;height:auto;display:block}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:8px 0 18px}
-.col{background:var(--card);color:var(--cardink);border-radius:16px;padding:20px 22px 18px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.jump{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0 14px}
+.jump a{color:var(--link);font-size:14px;text-decoration:none}
+.jump a:hover,.jump a:focus-visible{text-decoration:underline;text-underline-offset:3px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:8px 0 18px}
+.col{background:var(--card);color:var(--cardink);border-radius:16px;padding:20px 22px 18px;border:1px solid var(--line);box-shadow:var(--shadow);scroll-margin-top:12px}
+.col-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px 16px;align-items:start}
+.col-cards>details.line{margin:0}
 .col.keep{border:2px solid var(--keep)}.col.change{border:2px solid var(--hot)}
-.col header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.col h2{margin:0 0 10px;font-size:22px;letter-spacing:-.02em}.col header span{color:var(--muted);font-size:13.5px}
+.col>summary{margin:0 0 10px}.col h2{margin:0;font-size:22px;letter-spacing:-.02em}.col-sub{color:var(--muted);font-size:13.5px;margin:0 0 12px}.surface{display:inline-block;margin-right:6px;padding:0 7px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted);vertical-align:1px}
 .dots{letter-spacing:2px;overflow-wrap:anywhere}.dots.keep{color:var(--keep)}.dots.change{color:var(--hot)}.dots .off{color:#ddd8e4}.note{color:var(--muted);font-size:13px}.tag{font-size:12px;border:1px solid #c5cad6;border-radius:4px;padding:0 4px;color:var(--muted)}
-details.line{margin:12px 0}details.line summary{cursor:pointer;list-style:none}details.line summary::-webkit-details-marker{display:none}
+details.line{margin:12px 0}details.line .sum-body{flex:1;min-width:0}
 ul.evidence{font-size:14px;margin:8px 0 0;padding-left:18px}
-details.evidence-block{margin:32px 0 8px}details.evidence-block>summary{cursor:pointer;width:max-content}details.evidence-block>summary h2{display:inline;margin:0;font-size:26px;letter-spacing:-.02em}
-details.evidence-block>summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}details.evidence-block[open]>summary{margin-bottom:12px}
+details.evidence-block{margin:32px 0 8px}details.evidence-block>summary h2{display:inline;margin:0;font-size:26px;letter-spacing:-.02em}
+details.evidence-block[open]>summary{margin-bottom:12px}
 .col a,a{color:var(--link)}code{background:#f6f4ef;color:var(--ink);border-radius:8px;padding:8px 10px;display:block;margin:8px 0 12px;font-size:13.5px;line-height:1.45}
-.empty{color:var(--muted)}.section{margin:36px 0 8px}.section h2{font-size:26px;letter-spacing:-.02em;margin:0 0 12px}.section pre,details.evidence-block pre{white-space:pre-wrap;font:13.5px/1.55 ui-monospace,Menlo,monospace;color:#3d4658;margin:12px 0 0}
+.empty{color:var(--muted)}.section{margin:36px 0 8px}.section>summary{margin:0 0 12px}.section h2{font-size:26px;letter-spacing:-.02em;margin:0}.section pre,details.evidence-block pre{white-space:pre-wrap;font:13.5px/1.55 ui-monospace,Menlo,monospace;color:#3d4658;margin:12px 0 0}
+.gaps{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:18px 0;box-shadow:var(--shadow)}
+.gaps h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 table{border-collapse:collapse;font-size:14px;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
 footer{color:var(--muted);font-size:13px;line-height:1.5;margin-top:48px;padding-top:18px;border-top:1px solid var(--line)}
@@ -1131,13 +1079,24 @@ footer{color:var(--muted);font-size:13px;line-height:1.5;margin-top:48px;padding
 .en,.vi{padding:8px 16px 56px}
 .lang-switch{padding:20px 16px 0}
 h1{font-size:28px;line-height:1.2}
-.figs,.cols,.hook-cols{grid-template-columns:minmax(0,1fr)}
+.figs,.hook-cols,.col-cards{grid-template-columns:minmax(0,1fr)}
 .chart,.fig,.col,.dna,.hooks,.changed,.table-wrap,pre{max-width:100%;min-width:0}
 pre{overflow-x:auto}
 table{max-width:none}
 }
 @media print{
-body{background:#fff;color:#000}details,details>*{display:block !important}.chart,.fig,.col{box-shadow:none}.chart{background:#fff}#lang-en:checked ~ .report .vi{display:none !important}#lang-vi:checked ~ .report .en{display:none !important}
+body{background:#fff;color:#000;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif}
+details,details>*{display:block !important}
+summary::after{display:none !important}
+.lang-switch,.jump,.dna-actions,.blueprint-actions,.report-actions,button{display:none !important}
+.cols{grid-template-columns:minmax(0,1fr)}
+.col-cards{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.chart,.fig,.dna,.hooks,.changed,.blueprint-idea,.blueprint-card,.blueprint-prompt,.hook-video,details.line{box-shadow:none;break-inside:avoid}
+.col{box-shadow:none}
+.chart{background:#fff}
+.en,.vi{max-width:none;padding:0}
+#lang-en:checked ~ .report .vi{display:none !important}
+#lang-vi:checked ~ .report .en{display:none !important}
 }
 `;
 
@@ -1161,7 +1120,7 @@ export function renderHtml(r: Report, opts: { markdown?: string; lang?: "en" | "
 <div class="en" lang="en">${sheet(r, "en", opts)}</div>
 <div class="vi" lang="vi">${sheet(r, "vi", opts)}</div>
 </div>
-<script>${DNA_SCRIPT}</script>
+<script>${PAGE_SCRIPT}</script>
 </body>
 </html>
 `;

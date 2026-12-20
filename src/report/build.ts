@@ -2,6 +2,7 @@ import { OUTPERFORMER, REPORT, THUMBNAILS, TITLE_FRAMES, USUAL_LEVEL } from "../
 import { median, ratioShown, uploadGapsDays } from "../stats.ts";
 import type { ChannelTeardown } from "../teardown.ts";
 import { fewVideoBullets, headline, type Headline } from "./headline.ts";
+import { printedLine } from "./wording.ts";
 import { unlock, type NotMeasuredCode } from "./unlock.ts";
 
 /**
@@ -323,11 +324,11 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   const lead: string[] = [];
   if (!("notMeasured" in cad) && t.firstUpload) lead.push(cadenceLead(cad.big, t.firstUpload));
   if (fromBreakdown) {
-    if (keep[0]) lead.push(leadWithCount(keep[0].text, keep[0].count));
-    if (change[0]) lead.push(leadWithCount(change[0].text, change[0].count));
+    if (keep[0]) lead.push(leadWithCount(printedLine(keep[0].id, keep[0].text, "en", t, keep[0].note), keep[0].count));
+    if (change[0]) lead.push(leadWithCount(printedLine(change[0].id, change[0].text, "en", t, change[0].note), change[0].count));
   } else {
-    if (keep[0]) lead.push(`More common among top videos: ${keep[0].text.toLowerCase()}, ${keep[0].count![0]} of ${keep[0].count![1]}.`);
-    if (change[0]) lead.push(`A repeated pattern on this channel: ${change[0].text}, ${change[0].count![0]} of ${change[0].count![1]}.`);
+    if (keep[0]) lead.push(`More common among top videos: ${printedLine(keep[0].id, keep[0].text, "en", t, keep[0].note)}, ${keep[0].count![0]} of ${keep[0].count![1]}.`);
+    if (change[0]) lead.push(`A repeated pattern on this channel: ${printedLine(change[0].id, change[0].text, "en", t, change[0].note)}, ${change[0].count![0]} of ${change[0].count![1]}.`);
   }
 
   return {

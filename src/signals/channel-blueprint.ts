@@ -404,7 +404,7 @@ export function channelBlueprintHasContent(blueprint: ChannelBlueprint): boolean
 export function channelBlueprintMarkdown(blueprint: ChannelBlueprint, lang: "en" | "vi" = "en"): string[] {
   if (!channelBlueprintHasContent(blueprint)) return [];
   const vi = lang === "vi";
-  const lines = [vi ? "## Dựng bản thiết kế kênh A→Z" : "## Build Your Channel Blueprint", ""];
+  const lines = [vi ? "## Bản thiết kế xây kênh" : "## Build Your Channel Blueprint", ""];
   lines.push(vi ? "### Định vị" : "### Positioning", "");
   for (const line of blueprint.positioning) lines.push(`- ${vi ? line.vi : line.en}`);
   lines.push("");

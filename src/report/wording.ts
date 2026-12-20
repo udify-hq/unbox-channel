@@ -41,26 +41,70 @@ export const H3_PHRASE = {
   frame: 'dùng khung tiêu đề "{pattern}"',
 } as const;
 
-/** Keep and Change labels. A label may start with a capital. The H3 phrase for the same id does not. */
+/** Keep and Change labels. Each one names the surface the pattern repeats on. */
 export const LINE_LABEL = {
-  "words-short": "6 từ trở xuống",
-  "words-long": "11 từ trở lên",
-  number: "Có chứa một số",
-  question: "Câu hỏi",
-  you: 'Nói với người xem ("you")',
-  "caps-word": "Có chữ viết hoa",
-  brackets: "Có ngoặc",
-  "colon-or-dash": "Có dấu hai chấm hoặc gạch ngang",
-  "length-above-median": "Dài hơn thời lượng đứng giữa của kênh",
-  "length-below-q25": "Nằm trong một phần tư video ngắn nhất của kênh",
-  "thumb-bright": "Thumbnail sáng hơn mức thường của kênh",
-  "thumb-dark": "Thumbnail tối hơn mức thường của kênh",
-  "thumb-contrast": "Thumbnail tương phản cao so với kênh này",
-  "thumb-text": "Chữ lớn trên thumbnail (ước tính)",
-  "thumb-big-shape": "Một mảng lớn trên thumbnail",
-  "thumb-family-line": "Nhóm thumbnail cùng bố cục (perceptual hash)",
-  frame: 'Khung tiêu đề "{pattern}"',
+  "words-short": "Tiêu đề: 6 từ trở xuống",
+  "words-long": "Tiêu đề: 11 từ trở lên",
+  number: "Tiêu đề: Có chứa con số",
+  question: "Tiêu đề: Dạng câu hỏi",
+  you: 'Tiêu đề: Gọi thẳng người xem ("you")',
+  "caps-word": "Tiêu đề: Có từ viết hoa",
+  brackets: "Tiêu đề: Có ngoặc",
+  "colon-or-dash": "Tiêu đề: Dấu hai chấm hoặc gạch ngang",
+  "length-above-median": "Thời lượng: Dài hơn mức giữa của kênh",
+  "length-below-q25": "Thời lượng: Thuộc nhóm 25% video ngắn nhất",
+  "thumb-bright": "Thumbnail: Sáng hơn mức thường",
+  "thumb-dark": "Thumbnail: Tối hơn mức thường",
+  "thumb-contrast": "Thumbnail: Tương phản cao hơn mức thường",
+  "thumb-text": "Thumbnail: Chữ lớn (ước tính)",
+  "thumb-big-shape": "Thumbnail: Một mảng lớn",
+  "thumb-family-line": "Thumbnail: Cùng bố cục (perceptual hash)",
+  frame: 'Tiêu đề: Dùng khung "{pattern}"',
 } as const;
+
+export type LineSurface = "title" | "thumbnail" | "length" | "topic" | "script" | "cadence" | "visual";
+
+const TITLE_TRAIT = /^(words-short|words-long|number|question|you|caps-word|brackets|colon-or-dash|frame:)/;
+const EN_SURFACED = /^(Title|Thumbnail|Length|Topic|Transcript|Script|Cadence|Visual): /;
+const VI_SURFACED = /^(Tiêu đề|Thumbnail|Thời lượng|Chủ đề|Script \/ Mở đầu|Lịch đăng|Hình ảnh): /;
+
+const EN_TRAIT: Record<string, string> = {
+  "words-short": "Title: 6 words or fewer",
+  "words-long": "Title: 11 words or more",
+  number: "Title: Contains a number",
+  question: "Title: Question",
+  you: 'Title: Direct "you"',
+  "caps-word": "Title: All-caps word",
+  brackets: "Title: Brackets",
+  "colon-or-dash": "Title: Colon or dash",
+  "length-above-median": "Length: Longer than channel median",
+  "length-below-q25": "Length: Shortest 25% of channel",
+  "thumb-bright": "Thumbnail: Brighter than usual",
+  "thumb-dark": "Thumbnail: Darker than usual",
+  "thumb-contrast": "Thumbnail: Higher contrast than usual",
+  "thumb-text": "Thumbnail: Large text (estimated)",
+  "thumb-big-shape": "Thumbnail: One big shape",
+};
+
+const BADGE_EN: Record<LineSurface, string> = {
+  title: "Title",
+  thumbnail: "Thumbnail",
+  length: "Length",
+  topic: "Topic",
+  script: "Script",
+  cadence: "Cadence",
+  visual: "Visual",
+};
+
+const BADGE_VI: Record<LineSurface, string> = {
+  title: "Tiêu đề",
+  thumbnail: "Thumbnail",
+  length: "Thời lượng",
+  topic: "Chủ đề",
+  script: "Script",
+  cadence: "Lịch đăng",
+  visual: "Hình ảnh",
+};
 
 export interface PhraseContext {
   pattern?: string;
@@ -92,13 +136,101 @@ export function h3Phrase(id: string, ctx: PhraseContext = {}): string {
 
 /** The Keep or Change label for a trait id. */
 export function lineLabel(id: string, ctx: PhraseContext = {}): string {
-  if (id.startsWith("thumb-hue:")) return `Thumbnail chủ yếu ${hueVi(id.slice("thumb-hue:".length))}`;
-  if (id.startsWith("thumb-family:")) return `Thumbnail trong nhóm ${id.slice("thumb-family:".length)} (cùng bố cục, perceptual hash)`;
-  if (id.startsWith("thumb-label:")) return `Thumbnail cho thấy: ${id.slice("thumb-label:".length)}`;
-  if (id.startsWith("topic:")) return fill("Nhóm '{name}'", { name: ctx.topicName }, id);
+  if (id.startsWith("thumb-hue:")) return `Thumbnail: Chủ yếu ${hueVi(id.slice("thumb-hue:".length))}`;
+  if (id.startsWith("thumb-family:")) return `Thumbnail: Trong nhóm ${id.slice("thumb-family:".length)} (cùng bố cục, perceptual hash)`;
+  if (id.startsWith("thumb-label:")) return `Thumbnail: Cho thấy ${id.slice("thumb-label:".length)}`;
+  if (id.startsWith("topic:")) return fill("Chủ đề: {name}", { name: ctx.topicName }, id);
   if (id.startsWith("frame:") || id === "frame") return fill(LINE_LABEL.frame, { pattern: ctx.pattern }, id);
   if (Object.prototype.hasOwnProperty.call(LINE_LABEL, id)) return LINE_LABEL[id as keyof typeof LINE_LABEL];
   return missing(id);
+}
+
+/** Where a Keep or Change line repeats. An id with no mapping has no surface. */
+export function lineSurface(id: string, note?: string): LineSurface | undefined {
+  const trait = id.startsWith("trait:") ? id.slice("trait:".length) : id;
+  if (trait === "title-you" || trait === "frame" || trait === "title-frame" || TITLE_TRAIT.test(trait)) return "title";
+  if (trait.startsWith("length-")) return "length";
+  if (trait.startsWith("thumb-") || trait === "thumb-family" || trait === "thumbnail-family") return "thumbnail";
+  if (trait.startsWith("topic:")) return "topic";
+  if (trait.startsWith("visual-") || trait.startsWith("signature-") || trait.startsWith("layout-")) return "visual";
+  if (trait.includes("cadence")) return "cadence";
+  if (trait.startsWith("series-")) return note === "titles" || note === "tiêu đề" ? "title" : "script";
+  if (trait.startsWith("keep:") || trait.startsWith("catchphrase-") || trait.startsWith("script-skeleton-") || trait.startsWith("premise-") || trait === "reads-out" || trait.startsWith("r3:")) return "script";
+  return undefined;
+}
+
+export function surfaceBadge(id: string, lang: "en" | "vi", note?: string): string {
+  const surface = lineSurface(id, note);
+  if (!surface) return "";
+  return lang === "vi" ? BADGE_VI[surface] : BADGE_EN[surface];
+}
+
+function quoted(text: string, pattern: RegExp): string | undefined {
+  return pattern.exec(text)?.[1];
+}
+
+function englishTrait(id: string, text: string, t: ChannelTeardown | undefined): string | undefined {
+  const trait = id.startsWith("trait:") ? id.slice("trait:".length) : id;
+  if (EN_TRAIT[trait]) return EN_TRAIT[trait];
+  if (trait.startsWith("thumb-hue:")) return `Thumbnail: Mostly ${trait.slice("thumb-hue:".length)}`;
+  if (trait.startsWith("thumb-family:")) return `Thumbnail: In family ${trait.slice("thumb-family:".length)}`;
+  if (trait.startsWith("thumb-label:")) return `Thumbnail: Shows ${trait.slice("thumb-label:".length)}`;
+  if (trait.startsWith("topic:")) {
+    const name = t ? traitContext(t, trait).topicName : undefined;
+    const fromText = quoted(text, /^Group '(.+)'$/);
+    return `Topic: ${name ?? fromText ?? trait.slice("topic:".length)}`;
+  }
+  if (trait.startsWith("frame:") || trait === "frame" || id === "title-frame" || id === "frame") {
+    const pattern = quoted(text, /"([^"]*)"/) ?? (t && trait.startsWith("frame:") ? traitContext(t, trait).pattern : undefined);
+    const rest = text.includes(", seen in") ? text.slice(text.indexOf(", seen in")) : "";
+    return pattern ? `Title: Uses frame "${pattern}"${rest}` : `Title: ${text}`;
+  }
+  return undefined;
+}
+
+function withSurface(id: string, text: string, lang: "en" | "vi", note?: string): string {
+  if ((lang === "en" ? EN_SURFACED : VI_SURFACED).test(text)) return text;
+  const surface = lineSurface(id, note);
+  if (!surface) return text;
+  const prefix = lang === "vi"
+    ? surface === "script" ? "Script / Mở đầu" : BADGE_VI[surface]
+    : surface === "script" ? "Transcript" : BADGE_EN[surface];
+  return `${prefix}: ${text}`;
+}
+
+/**
+ * The printed Keep or Change line. Stored report text stays unchanged; this is the sentence a creator reads.
+ * English names the surface. Vietnamese uses the glossary, which already names it.
+ */
+export function printedLine(id: string, text: string, lang: "en" | "vi", t?: ChannelTeardown, note?: string): string {
+  if (lang === "vi") {
+    if (VI_SURFACED.test(text)) return text;
+    if (t) {
+      try {
+        return lineText(id, text, t);
+      } catch {
+        return withSurface(id, text, "vi", note);
+      }
+    }
+    return withSurface(id, text, "vi", note);
+  }
+  if (EN_SURFACED.test(text)) return text;
+  const trait = englishTrait(id, text, t);
+  if (trait) return trait;
+  if (id === "title-you") {
+    const rest = text.includes("(") ? ` ${text.slice(text.indexOf("("))}` : "";
+    return `Title: Direct "you"${rest}`;
+  }
+  if (id === "thumb-family" || id === "thumbnail-family") {
+    const rest = text.includes(", seen in") ? text.slice(text.indexOf(", seen in")) : "";
+    return `Thumbnail: Same layout family${rest}`;
+  }
+  if (id.startsWith("visual-")) return `Visual: ${text}`;
+  if (id.startsWith("series-")) return withSurface(id, text, "en", note);
+  if (id.startsWith("catchphrase-") || id.startsWith("keep:") || id.startsWith("script-skeleton-") || id.startsWith("premise-") || id === "reads-out" || id.startsWith("signature-") || id.startsWith("layout-") || id.startsWith("r3:")) {
+    return withSurface(id, text, "en", note);
+  }
+  return withSurface(id, text, "en", note);
 }
 
 /** Topic keywords and the title-frame pattern already stored on the teardown. */
@@ -172,24 +304,51 @@ function visualLineText(id: string): string | undefined {
 
 /** Vietnamese text of one Keep or Change line, from its id. */
 export function lineText(id: string, english: string, t: ChannelTeardown): string {
-  if (id === "title-you") return 'Tiêu đề nói thẳng với người xem ("you")';
+  if (id === "title-you") return 'Tiêu đề: Gọi thẳng người xem ("you")';
   if (id.startsWith("catchphrase-")) {
-    const match = /^Repeated in (\d+) videos: "([^"]+)"\.$/.exec(english);
+    const match = /^Repeated in (\d+) videos: "([^"]+)"\.?$/.exec(english.replace(/, seen in [\s\S]*$/, ""));
     if (!match) return missing(id);
-    return `Lặp lại trong ${match[1]} video: "${match[2]}".`;
+    return `Script / Mở đầu: Lặp lại trong ${match[1]} video: "${match[2]}".`;
   }
-  if (id === "thumb-family") return LINE_LABEL["thumb-family-line"];
-  if (id === "frame") {
-    const prefix = 'Title frame "';
-    if (!english.startsWith(prefix) || !english.endsWith('"')) return missing(id);
-    return lineLabel("frame", { pattern: english.slice(prefix.length, -1) });
+  if (id === "thumb-family" || id === "thumbnail-family") return LINE_LABEL["thumb-family-line"];
+  if (id === "frame" || id === "title-frame") {
+    const pattern = quoted(english, /"([^"]*)"/);
+    if (!pattern) return missing(id);
+    return lineLabel("frame", { pattern });
   }
   if (id.startsWith("trait:")) {
     const traitId = id.slice("trait:".length);
     return lineLabel(traitId, traitContext(t, traitId));
   }
   const visual = visualLineText(id);
-  if (visual) return visual;
+  if (visual) return `Hình ảnh: ${visual}`;
+  if (id.startsWith("series-")) {
+    const name = quoted(english, /^Series name "([^"]+)"/);
+    if (!name) return missing(id);
+    const title = / titles\b/.test(english) || english.endsWith("titles.");
+    return title ? `Tiêu đề: Tên series "${name}"` : `Script / Mở đầu: Tên series "${name}"`;
+  }
+  if (id.startsWith("script-skeleton-")) {
+    const name = quoted(english, /^Script skeleton "([^"]+)"/);
+    if (!name) return missing(id);
+    return `Script / Mở đầu: Khung "${name}"`;
+  }
+  if (id.startsWith("premise-")) {
+    const name = quoted(english, /^Emotional premise "([^"]+)"/);
+    if (!name) return missing(id);
+    return `Script / Mở đầu: Tiền đề cảm xúc "${name}"`;
+  }
+  if (id === "reads-out") return "Script / Mở đầu: Đọc tài liệu kênh không tự viết";
+  if (id.startsWith("layout-")) {
+    const name = quoted(english, /^Layout "([^"]+)"/);
+    if (!name) return missing(id);
+    return `Hình ảnh: Bố cục "${name}"`;
+  }
+  if (id.startsWith("signature-")) {
+    const name = english.replace(/, seen in [\s\S]*$/, "").replace(/\.$/, "");
+    if (!name) return missing(id);
+    return `Hình ảnh: ${name}`;
+  }
   return missing(id);
 }
 
@@ -310,8 +469,9 @@ export const NOT_IN_THIS_VERSION_VI: Record<string, string> = {
 
 export const COL_VI = {
   keep: { title: "Công thức kéo view", sub: "" },
-  change: { title: "Khuôn mẫu & dấu ấn kênh", sub: "" },
+  change: { title: "Khuôn mẫu & dấu ấn kênh", sub: "Các đặc điểm lặp lại đều đặn ở tiêu đề, thumbnail, thời lượng và chủ đề của kênh này." },
   next: { title: "Bản thiết kế video tiếp theo", sub: "" },
+  channel: { title: "Bản thiết kế xây kênh", sub: "" },
 };
 
 /** Timeline captions. The same points are drawn once per language. */

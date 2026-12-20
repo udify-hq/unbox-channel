@@ -191,7 +191,7 @@ test("the channel prompt covers the launch plan and does not repeat a Tab 1 draf
   assert.match(blueprint.prompt.vi, /Không dự đoán lượt xem/);
 });
 
-test("Markdown, HTML, the chat summary, and the extension show Tab 2 in English and Vietnamese", () => {
+test("Markdown, HTML, the chat summary, and the extension show the channel blueprint as its own section", () => {
   const snapshot = channel({ transcripts: true, thumbs: true, comments: true, lengths: true });
   const { teardown, breakdown, ideas, nextVideo, blueprint } = built(snapshot);
   breakdown.nextVideoIdeas = ideas;
@@ -201,19 +201,20 @@ test("Markdown, HTML, the chat summary, and the extension show Tab 2 in English 
   assert.match(markdown, /## Build Your Channel Blueprint/);
   assert.match(markdown, /Copy A-to-Z Channel Blueprint Prompt|Positioning/);
   assert.doesNotMatch(markdown, BANNED);
-  assert.match(channelBlueprintMarkdown(blueprint, "vi").join("\n"), /## Dựng bản thiết kế kênh A→Z/);
+  assert.match(channelBlueprintMarkdown(blueprint, "vi").join("\n"), /## Bản thiết kế xây kênh/);
 
   const report = buildReport(teardown);
   const html = renderHtml(report, { markdown: renderMarkdown(teardown), nextVideoIdeas: { ideas, breakdown } });
   const english = html.split('<div class="vi"')[0] ?? "";
   const vietnamese = html.split('<div class="vi"')[1] ?? "";
-  assert.match(english, /<details class="blueprint" open>/);
-  assert.match(english, /data-blueprint-tab="channel"/);
+  assert.match(english, /<details class="col channel" id="channel-en" open>/);
+  assert.doesNotMatch(english, /data-blueprint-tab/);
   assert.match(english, /Build Your Channel Blueprint/);
   assert.match(english, /Copy A-to-Z Channel Blueprint Prompt/);
   assert.match(english, /Next Video Blueprint/);
+  assert.ok(english.indexOf('id="channel-en"') > english.indexOf('id="next-en"'));
   assert.match(html, /execCommand\("copy"\)/);
-  assert.match(vietnamese, /Dựng bản thiết kế kênh A→Z/);
+  assert.match(vietnamese, /Bản thiết kế xây kênh/);
   assert.match(vietnamese, /Sao chép prompt bản thiết kế kênh A→Z/);
   assert.doesNotMatch(english, BANNED);
   assert.doesNotMatch(html, /Udify/);
