@@ -12,6 +12,7 @@ import type { HookComparison, HookVideo } from "../signals/hook-comparison.ts";
 import { viewerInsightView } from "../signals/viewer-insights.ts";
 import { longFormCountLine, longFormCountLineVi, sourceReadLineVi, viewsDropNote, type ChannelTeardown, type VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
+import { PAGE_SCRIPT } from "./page-script.ts";
 import { watchUrl, type Figure, type Report, type ReportLine } from "./build.ts";
 import { limitsVi } from "./limits-vi.ts";
 import { fewVideoMode, reportedTrait, rhythmVi, TEMPLATES_VI, topVersusVi } from "./headline.ts";
@@ -849,7 +850,8 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const hooksLabelRatio = !vi && r.teardown.hookComparison?.estimate !== undefined;
   const showEstimate = !dnaLabelsRatio && !hooksLabelRatio && (h.estimate || r.figures.some((f) => !("notMeasured" in f) && f.estimate) || (r.fewVideo ?? []).some((row) => row.en.includes("the median views of")));
   const badge = r.teardown.confidence ? `<p class="confidence">${esc(vi ? r.teardown.confidence.vi : r.teardown.confidence.en)}</p>` : "";
-  const html = `${dnaCard(r, lang)}<p class="meta">${meta}</p>
+  const html = `<p class="report-actions"><button type="button" data-print-pdf>${vi ? "Tải PDF" : "Download PDF"}</button></p>
+${dnaCard(r, lang)}<p class="meta">${meta}</p>
 ${badge}
 <h1>${esc(headlineText)}</h1>
 ${renderWhatChangedHtml(r.teardown.whatChanged, lang)}
@@ -874,87 +876,6 @@ ${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown, opts.markdown)) : 
   // Headlines no longer add the word. Strip a leftover mark that ends a text node, so a title that uses the word in the middle stays.
   return vi ? html.replace(/ \(provisional\)(?=<\/)/g, "") : html;
 }
-
-const DNA_SCRIPT = `(function(){
-function lang(){var vi=document.getElementById("lang-vi");return vi&&vi.checked?"vi":"en";}
-function card(){return document.querySelector((lang()==="vi"?".vi":".en")+" details.dna");}
-function summaryText(){var node=card();var pre=node&&node.querySelector(".dna-summary");return pre?pre.textContent||"":"";}
-function fallbackCopy(text){
-  var area=document.createElement("textarea");area.value=text;document.body.appendChild(area);area.select();document.execCommand("copy");area.remove();
-}
-function copyText(text){
-  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(text).catch(function(){fallbackCopy(text);});
-  fallbackCopy(text);return Promise.resolve();
-}
-function markCopied(button){
-  if(!button)return;
-  var was=button.textContent;
-  button.textContent=lang()==="vi"?"Đã sao chép":"Copied";
-  setTimeout(function(){button.textContent=was;},1500);
-}
-function wrap(ctx,line){
-  var words=line.split(" "),rows=[],row="";
-  words.forEach(function(word){
-    var next=row?row+" "+word:word;
-    if(row&&ctx.measureText(next).width>1070){rows.push(row);row=word;}
-    else row=next;
-  });
-  if(row)rows.push(row);
-  return rows;
-}
-function download(){
-  var node=card();if(!node)return;
-  var lines=[].map.call(node.querySelectorAll("li"),function(li){return li.textContent||"";});
-  var canvas=document.createElement("canvas");
-  var ctx=canvas.getContext("2d");if(!ctx)return;
-  ctx.font="28px system-ui, sans-serif";
-  var rows=[];
-  lines.forEach(function(line){rows=rows.concat(wrap(ctx,line));});
-  var height=Math.max(630,160+rows.length*40+48);
-  canvas.width=1200;canvas.height=height;
-  ctx.fillStyle="#f6f4ef";ctx.fillRect(0,0,1200,height);
-  ctx.fillStyle="#1c2433";ctx.font="700 42px system-ui, sans-serif";
-  ctx.fillText(lang()==="vi"?"DNA kênh":"Channel DNA",64,90);
-  ctx.font="28px system-ui, sans-serif";
-  var y=160;
-  rows.forEach(function(row){ctx.fillText(row,64,y);y+=40;});
-  canvas.toBlob(function(blob){
-    if(!blob)return;
-    var a=document.createElement("a");
-    a.href=URL.createObjectURL(blob);
-    a.download="channel-dna.png";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
-  });
-}
-document.addEventListener("click",function(event){
-  var target=event.target;
-  if(!target||!target.closest)return;
-  var copy=target.closest("[data-dna-copy]");
-  if(copy)copyText(summaryText()).then(function(){markCopied(copy);});
-  var blueprintCopy=target.closest("[data-blueprint-copy]");
-  if(blueprintCopy){
-    var id=blueprintCopy.getAttribute("data-copy-target");
-    var node=id?document.getElementById(id):null;
-    copyText(node&&node.textContent?node.textContent:"").then(function(){markCopied(blueprintCopy);});
-  }
-  var blueprintTab=target.closest("[data-blueprint-tab]");
-  if(blueprintTab){
-    var root=blueprintTab.closest(".blueprint-tabs");
-    if(root){
-      var name=blueprintTab.getAttribute("data-blueprint-tab");
-      root.querySelectorAll("[data-blueprint-tab]").forEach(function(other){other.setAttribute("aria-selected",other===blueprintTab?"true":"false");});
-      root.querySelectorAll("[data-blueprint-panel]").forEach(function(panel){
-        if(panel.getAttribute("data-blueprint-panel")===name)panel.removeAttribute("hidden");
-        else panel.setAttribute("hidden","");
-      });
-    }
-  }
-  if(target.closest("[data-dna-download]"))download();
-});
-})();`;
 
 function hookVideo(video: HookVideo, lang: "en" | "vi"): string {
   const views = video.views.toLocaleString("en-US");
@@ -1077,7 +998,8 @@ html{color-scheme:light}
 .dna h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
 .dna ul{margin:12px 0 0;padding-left:1.2em}.dna li{margin:0 0 6px}
 .dna-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
-.dna-actions button,.dna-actions a{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer}
+.dna-actions button,.dna-actions a,.report-actions button{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer}
+.report-actions{margin:12px 0 0}
 .dna-summary{display:none}
 .blueprint{margin:12px 0 0}.blueprint>summary{cursor:pointer;list-style:none}.blueprint>summary::-webkit-details-marker{display:none}
 .blueprint h2{display:inline;margin:0;font-size:18px}
@@ -1137,7 +1059,14 @@ pre{overflow-x:auto}
 table{max-width:none}
 }
 @media print{
-body{background:#fff;color:#000}details,details>*{display:block !important}.chart,.fig,.col{box-shadow:none}.chart{background:#fff}#lang-en:checked ~ .report .vi{display:none !important}#lang-vi:checked ~ .report .en{display:none !important}
+body{background:#fff;color:#000;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif}
+details,details>*{display:block !important}
+.lang-switch,.dna-actions,.blueprint-actions,.report-actions,button{display:none !important}
+.chart,.fig,.col,.dna,.hooks,.changed,.blueprint,.blueprint-idea,.hook-video{box-shadow:none;break-inside:avoid}
+.chart{background:#fff}
+.en,.vi{max-width:none;padding:0}
+#lang-en:checked ~ .report .vi{display:none !important}
+#lang-vi:checked ~ .report .en{display:none !important}
 }
 `;
 
@@ -1161,7 +1090,7 @@ export function renderHtml(r: Report, opts: { markdown?: string; lang?: "en" | "
 <div class="en" lang="en">${sheet(r, "en", opts)}</div>
 <div class="vi" lang="vi">${sheet(r, "vi", opts)}</div>
 </div>
-<script>${DNA_SCRIPT}</script>
+<script>${PAGE_SCRIPT}</script>
 </body>
 </html>
 `;

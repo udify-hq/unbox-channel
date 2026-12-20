@@ -140,6 +140,26 @@ export function reportWasPartial(html: string): boolean {
   return html.includes(UPLOAD_HISTORY_UNREAD);
 }
 
+/** Open the full report in a tab and print it. The side panel is too narrow for a PDF page. */
+export function printReport(html: string): void {
+  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  const win = window.open(url);
+  if (!win) return;
+  let started = false;
+  const start = (): void => {
+    if (started) return;
+    started = true;
+    try {
+      win.focus();
+      win.print();
+    } catch {
+      // The tab still shows the printable report if the browser blocks print from the opener.
+    }
+  };
+  win.addEventListener("load", start);
+  window.setTimeout(start, 400);
+}
+
 function download(filename: string, body: string, type: string): void {
   const url = URL.createObjectURL(new Blob([body], { type }));
   const link = document.createElement("a");
@@ -168,6 +188,8 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   const pressLang = (next: "en" | "vi"): void => {
     doc.querySelector("#lang-en-btn")?.setAttribute("aria-pressed", next === "en" ? "true" : "false");
     doc.querySelector("#lang-vi-btn")?.setAttribute("aria-pressed", next === "vi" ? "true" : "false");
+    const pdf = doc.querySelector("#pdf");
+    if (pdf) pdf.textContent = next === "vi" ? "Tải PDF" : "Download PDF";
   };
   const show = (report: SavedReport, next: "en" | "vi" = lang): void => {
     saved = report;
@@ -283,6 +305,10 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   });
   doc.querySelector("#json")?.addEventListener("click", () => {
     if (saved) download("unbox-breakdown.json", saved.json, "application/json");
+  });
+  doc.querySelector("#pdf")?.addEventListener("click", () => {
+    if (!saved) return;
+    printReport(htmlWithLang(saved.html, lang));
   });
   const doClear = (): void => {
     cancelReportPaint();

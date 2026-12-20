@@ -21,7 +21,7 @@ describe("extension ui markup", () => {
   it("keeps the panel and options controls", () => {
     const panel = readFileSync("extension/panel.html", "utf8");
     const options = readFileSync("extension/options.html", "utf8");
-    for (const id of ["channel", "run", "progress", "status", "lang-en-btn", "lang-vi-btn", "open", "md", "json", "report", "clear"]) {
+    for (const id of ["channel", "run", "progress", "status", "lang-en-btn", "lang-vi-btn", "open", "md", "json", "pdf", "report", "clear"]) {
       has(panel, `id="${id}"`);
     }
     has(panel, "Break down");
