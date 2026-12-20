@@ -7,6 +7,7 @@ import { buildChannelBlueprint, channelBlueprintHasContent, type ChannelBlueprin
 import { previewMissingLineVi } from "../signals/visual-style.ts";
 import { channelLabel, channelPageUrl } from "../channel-link.ts";
 import { channelDnaLines, shareIntents, shareSummary } from "../signals/channel-dna.ts";
+import { renderWhatChangedHtml } from "../signals/snapshot-diff.ts";
 import type { HookComparison, HookVideo } from "../signals/hook-comparison.ts";
 import { viewerInsightView } from "../signals/viewer-insights.ts";
 import { longFormCountLine, longFormCountLineVi, sourceReadLineVi, viewsDropNote, type ChannelTeardown, type VideoLine } from "../teardown.ts";
@@ -734,6 +735,7 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const html = `${dnaCard(r, lang)}<p class="meta">${meta}</p>
 ${badge}
 <h1>${esc(headlineText)}</h1>
+${renderWhatChangedHtml(r.teardown.whatChanged, lang)}
 ${lead.length ? `<p class="lead">${lead.map(esc).join(" ")}</p>` : ""}
 ${fewSection(r, lang)}
 <div class="figs">${r.figures.map((f) => figure(f, lang, r)).join("")}</div>
@@ -971,6 +973,10 @@ html{color-scheme:light}
 .blueprint-prompt{margin:10px 0}.blueprint-prompt h4{margin:0 0 4px;font-size:15px}
 .blueprint button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff;color:var(--ink);cursor:pointer}
 .blueprint-copy{display:none}
+.changed{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:12px 0 18px;box-shadow:var(--shadow)}
+.changed>summary{cursor:pointer;list-style:none}.changed>summary::-webkit-details-marker{display:none}
+.changed h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
+.changed ul{margin:12px 0 0;padding-left:1.2em}.changed li{margin:0 0 6px}
 .hooks{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:18px 0;box-shadow:var(--shadow)}
 .hooks>summary{cursor:pointer;list-style:none}.hooks>summary::-webkit-details-marker{display:none}
 .hooks h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
@@ -1009,7 +1015,7 @@ footer{color:var(--muted);font-size:13px;line-height:1.5;margin-top:48px;padding
 .lang-switch{padding:20px 16px 0}
 h1{font-size:28px;line-height:1.2}
 .figs,.cols,.hook-cols{grid-template-columns:minmax(0,1fr)}
-.chart,.fig,.col,.dna,.hooks,.table-wrap,pre{max-width:100%;min-width:0}
+.chart,.fig,.col,.dna,.hooks,.changed,.table-wrap,pre{max-width:100%;min-width:0}
 pre{overflow-x:auto}
 table{max-width:none}
 }

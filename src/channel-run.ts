@@ -7,6 +7,7 @@ import type { PageFetcher } from "./ingest/pages.ts";
 import { defaultPages, fetchChannel } from "./ingest/youtube.ts";
 import { insightCommentVideoIds } from "./signals/viewer-insights.ts";
 import { THUMBNAIL_LABELS, type ThumbnailLabels } from "./signals/thumbnails.ts";
+import { rememberChannelRun } from "./signals/snapshot-diff.ts";
 import { renderMarkdown, teardownChannel, type ChannelTeardown } from "./teardown.ts";
 import type { ChannelSnapshot } from "./types.ts";
 
@@ -195,7 +196,7 @@ export async function runChannelCommand(input: ChannelRunInput): Promise<Channel
     return { status: 2, stderr: `The same channel was given more than once (${duplicate}). Give each channel once.\n` };
   }
   const read = input.refs.length > 0 ? await withMeasuredComments(snapshots, input.fetcher) : snapshots;
-  const teardowns = read.map((snapshot) => teardownOf(snapshot, top, thumbnailLabels, commentThemeNames));
+  const teardowns = read.map((snapshot) => rememberChannelRun(teardownOf(snapshot, top, thumbnailLabels, commentThemeNames)));
   const items = teardowns.map((teardown) => ({ teardown, markdown: renderMarkdown(teardown) }));
   const first = items[0];
   if (items.length === 1 && first) {

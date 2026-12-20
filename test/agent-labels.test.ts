@@ -2,7 +2,7 @@
 // Spec: design/specs/2026-12-16-agent-labels.md. Issue #142.
 // Decisions: 1A, 2B, 3A, 4A, 5A, 6A, 7A. No edit to src/breakdown-run.ts or src/report/*.
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -147,6 +147,7 @@ test("the payload reaches the breakdown result", async () => {
     const run = await runCli(["breakdown", "--from", file, "--json", "--no-open", "--agent-labels", labelsFile], deps(calls));
     assert.equal(run.status, 0, run.stderr);
     assert.deepEqual(calls, []);
+    rmSync(join(dir, "snapshots"), { recursive: true, force: true });
     const direct = await runBreakdownCommand({
       files: [file],
       refs: [],

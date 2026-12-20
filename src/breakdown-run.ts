@@ -32,6 +32,7 @@ import { renderChatSummary } from "./report/chat.ts";
 import { renderHtml } from "./report/html.ts";
 import { saveReport } from "./report/save.ts";
 import { summaryBullets } from "./report/headline.ts";
+import { rememberChannelRun } from "./signals/snapshot-diff.ts";
 import { renderMarkdown, teardownChannel } from "./teardown.ts";
 import { adjustBreakdown, applyPageFacts, breakdownCandidates, rejectionForAdd, renderBreakdown, selectBreakdown } from "./signals/breakdown-selection.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
@@ -358,7 +359,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
     const rejection = rejectionForAdd(snapshot, raw);
     if (rejection !== undefined) return fail(rejection);
   }
-  const opening = teardownChannel(snapshot, { now: referenceNow(snapshot) });
+  const opening = rememberChannelRun(teardownChannel(snapshot, { now: referenceNow(snapshot) }));
   emit(`## Summary\n\n${summaryBullets(opening).map((bullet) => `- ${bullet}`).join("\n")}\n\n`);
   emit(renderMarkdown(opening));
   snapshot = await readDates(snapshot, input.fetcher ?? livePages(), input.now, emit);
@@ -455,6 +456,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   const hookFlags = [...new Set((input.keepFlags ?? []).filter((flag) => flag.hook === true).map((flag) => flag.name))];
   const reportSnapshot = attachBreakdownTranscripts(snapshot, videos);
   const teardown = teardownChannel(reportSnapshot, { now: referenceNow(snapshot) });
+  if (opening.whatChanged) teardown.whatChanged = opening.whatChanged;
   result.hookComparison = teardown.hookComparison;
   const nextVideoIdeas = buildNextVideoIdeas(teardown, result, { hookFlags });
   result.nextVideoIdeas = nextVideoIdeas;
@@ -468,7 +470,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   result.channelBlueprint = channelBlueprint;
   if (mineSnapshot) result.notMeasured = result.notMeasured.filter((sentence) => sentence !== OLD_NAME);
   const mine = mineSnapshot ? compareMine(snapshot, mineSnapshot, result, { videos: mineVideos(mineSnapshot) }) : undefined;
-  const body = mine ? { ...result, mine } : result;
+  const body = { ...(mine ? { ...result, mine } : result), ...(opening.whatChanged ? { whatChanged: opening.whatChanged } : {}) };
   const json = `${JSON.stringify(body, null, 2)}\n`;
   const path = writeBreakdown(snapshot.channel.id, json);
   emitErr(`Breakdown: ${path}\n`);

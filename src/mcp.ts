@@ -112,7 +112,7 @@ export function createMcpServer(): McpServer {
     "teardown_channel",
     {
       title: "Tear down a channel",
-      description: `Same JSON as \`unbox-channel channel ... --json\`. One channel, or up to ${CHANNELS.maxPerRun} side by side. Give channel references in channels, or snapshot files in from, not both. Read-only. Does not write the HTML report.`,
+      description: `Same JSON as \`unbox-channel channel ... --json\`. One channel, or up to ${CHANNELS.maxPerRun} side by side. Give channel references in channels, or snapshot files in from, not both. Does not write the HTML report. Saves a compact local snapshot of each channel and, when a previous snapshot exists, returns whatChanged.`,
       inputSchema: {
         channels: z.array(z.string()).optional().describe("@handle, channel id or channel URL"),
         from: z.array(z.string()).optional().describe("Paths to channel snapshot JSON files, instead of fetching"),
@@ -126,7 +126,7 @@ export function createMcpServer(): McpServer {
           .optional()
           .describe('A name for a comment keyword: {"<keyword>": "<name>"}. The name is marked "judgment". The tool does not write a name.'),
       },
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
     async (args) => {
       try {

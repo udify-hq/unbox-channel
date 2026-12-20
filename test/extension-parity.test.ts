@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { chromium } from "playwright-core";
 import { runBreakdownCommand } from "../src/breakdown-run.ts";
@@ -12,7 +14,7 @@ const snapshot = JSON.parse(readFileSync("examples/channels/outliers-channel.jso
 
 async function cliReport(): Promise<{ html: string; markdown: string; json: string }> {
   const previous = process.env.UNBOX_CACHE_DIR;
-  process.env.UNBOX_CACHE_DIR = "/tmp/unbox-extension-cli-parity";
+  process.env.UNBOX_CACHE_DIR = mkdtempSync(join(tmpdir(), "unbox-extension-cli-parity-"));
   try {
     const run = await runBreakdownCommand(snapshotBreakdownInput(snapshot));
     assert.ok(run.reportPath);

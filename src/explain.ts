@@ -1,7 +1,7 @@
-import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, CHANNEL_TIER, COMMENT_THEMES, FEW_VIDEO, INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_CHECK, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U, VIDEO_TEARDOWN, VIEWER_INSIGHTS, VIEWS_DROP, VISUAL_STYLE } from "./config.ts";
+import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, CHANNEL_TIER, COMMENT_THEMES, FEW_VIDEO, INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, SNAPSHOT_DIFF, THUMBNAILS as TH, TITLE_CHECK, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U, VIDEO_TEARDOWN, VIEWER_INSIGHTS, VIEWS_DROP, VISUAL_STYLE } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "channel-dna", "hook-comparison", "topic-groups", "title-forms", "thumbnails", "several-channels", "opportunity-gaps", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "next-video-blueprint", "channel-blueprint", "mine"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "channel-dna", "hook-comparison", "topic-groups", "title-forms", "thumbnails", "several-channels", "opportunity-gaps", "snapshot-diff", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "next-video-blueprint", "channel-blueprint", "mine"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -130,6 +130,13 @@ export const EXPLAIN: Record<SignalId, string> = {
     "A cadence row needs both channels measured, a peer with at least one outperformer, and two different cadence wordings. It prints each median gap in days.",
     `A title-angle row is a title trait or title frame the peer's top-versus-rest comparison reported. The target is absent or rare when a title trait is seen in fewer than ${TF.minSeen} titles, or the target does not list that frame. The row says seen in N of M of the peer's top videos.`,
     "When no row is measured, the report says: No opportunity gap was measured between these channels. One channel adds no section. No placeholder row is invented.",
+  ].join("\n"),
+  "snapshot-diff": [
+    "What changed since the last local run of the same channel. The first run saves a compact snapshot and prints no change section. Correlation, not cause.",
+    "The snapshot stays on this machine: the CLI cache folder, or the extension's local storage. It holds the save time, the median views of long-form videos with a view count, each long-form video's id, title, views and date, the outperformer ids, and the title traits, title frames and topic groups the teardown listed.",
+    `A later run lists new long-form videos, at most ${SNAPSHOT_DIFF.maxNewVideos}, with current views when known. It lists the largest view gains for videos seen both times, at most ${SNAPSHOT_DIFF.maxRising}. A video that is now an outperformer and was not last time is marked as a new breakout.`,
+    "When both medians exist, the previous median is above 0, and the two differ, the line prints both medians and the percent change. A title trait, title frame or topic group listed now and not last time is newly listed. One listed last time and not now is no longer listed.",
+    "When a previous snapshot exists and nothing in those groups changed, the report says only: No changes since [date]. A missing measure adds no line.",
   ].join("\n"),
   "breakdown-selection": [
     `Choosing the videos for a channel breakdown. Up to ${BREAKDOWN.mostViewed} most viewed long-form videos in the last 12 months, then up to ${BREAKDOWN.newest} newest, with no repeated video id. On a duplicate, the most-viewed group keeps the video and the newest group takes the next one. The function does not read pages, the cache, the clock or a model.`,

@@ -258,3 +258,12 @@ export const REPORT = {
   /** Log scale when the highest views exceed this multiple of the median usual level. */
   logScaleRatio: 10,
 } as const;
+
+/**
+ * What changed since the last local run (issue #218).
+ * Display caps, not calibrated thresholds. The comparison itself adds no view threshold.
+ */
+export const SNAPSHOT_DIFF = {
+  maxNewVideos: 10,
+  maxRising: 5,
+} as const;
