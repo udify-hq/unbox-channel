@@ -67,7 +67,7 @@ test("test 2: one layout on a flat channel gives a Change line and no top-vs-res
   assert.deepEqual(line.count, [40, 40]);
   assert.equal(line.evidence.length, 10);
   assert.equal(line.more, 30);
-  assert.match(cardText(buildCard(r)), /Thumbnail family \(same layout by perceptual hash\) · 40 of 40/);
+  assert.match(cardText(buildCard(r)), /Thumbnail: Same layout family · 40 of 40/);
 });
 
 test("a family under half of the thumbnails is not a Change line", () => {

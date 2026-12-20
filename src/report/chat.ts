@@ -9,6 +9,7 @@ import { hookComparisonMarkdown } from "../signals/hook-comparison.ts";
 import { longFormCountLine } from "../teardown.ts";
 import type { NotMeasuredLine, Report } from "./build.ts";
 import { fewVideoMode } from "./headline.ts";
+import { printedLine } from "./wording.ts";
 
 /**
  * The fixed chat summary (spec: design/specs/2026-12-09-chat-summary.md, decisions 1A–16A).
@@ -75,14 +76,14 @@ export function renderChatSummary(input: ChatSummaryInput): string {
   lines.push("## What drives views", "");
   const keep = breakdown.keep.slice(0, 3);
   if (keep.length === 0) lines.push("No clear pattern.", "");
-  else for (const item of keep) lines.push(`- ${item.text}`, "");
+  else for (const item of keep) lines.push(`- ${printedLine(item.id, item.text, "en", report.teardown, item.ofWhat)}`, "");
 
   lines.push("## Channel playbook", "");
   const change = breakdown.change[0];
-  lines.push(change ? `- ${change.text}${policyClause(change)}` : "No playbook line.", "");
+  lines.push(change ? `- ${printedLine(change.id, change.text, "en", report.teardown, change.ofWhat)}${policyClause(change)}` : "No playbook line.", "");
   const leave = breakdown.notToCopy.slice(0, 3);
   if (leave.length === 0 && !change) lines.push("No signature element found.", "");
-  else for (const item of leave) lines.push(`- ${item.text}${policyClause(item)}`, "");
+  else for (const item of leave) lines.push(`- ${printedLine(item.id, item.text, "en", report.teardown, item.ofWhat)}${policyClause(item)}`, "");
   const catchphrases = breakdown.notToCopy.filter((item) => item.id.startsWith("catchphrase-")).length;
   const shownCatchphrases = leave.filter((item) => item.id.startsWith("catchphrase-")).length;
   const hiddenCatchphrases = catchphrases - shownCatchphrases + (breakdown.catchphrasesLeftOut ?? 0);

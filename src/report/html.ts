@@ -28,6 +28,8 @@ import {
   esc,
   FOOTER_VI,
   lineText,
+  printedLine,
+  surfaceBadge,
   NEXT_VI,
   NOT_IN_THIS_VERSION_VI,
   ONE_CHANNEL_VI,
@@ -135,6 +137,7 @@ function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown,
       .replace(new RegExp(`, seen in ${n} of ${m}\\b[\\s\\S]*`), "")
       .trim();
   }
+  text = printedLine(l.id, text, lang, t, l.note);
   const count = l.count ? `${dots(l.count, cls)} <b>${l.count[0]} ${vi ? "trên" : "of"} ${l.count[1]}</b>${note ? ` <span class="note">${esc(note)}</span>` : ""}` : "";
   const mark = vi ? "video bứt phá" : "breakout (3× normal views)";
   const quoted = quotes.map((quote) => `<li>${esc(quote.text)} ${link(watchUrl(quote.videoId, quote.startSeconds), esc(`at ${clock(quote.startSeconds)}`))}</li>`).join("");
@@ -143,7 +146,8 @@ function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown,
       .map((e) => `<li>${link(e.url, esc(e.title))}${e.ratio !== undefined ? ` · ${e.ratio.toFixed(1)}×${e.outperformer ? ` · ${mark}` : ""}` : ""}</li>`)
       .join("") + quoted + (l.more ? `<li>${vi ? "và còn" : "and"} ${l.more} ${vi ? "nữa" : "more"}</li>` : "");
   const tag = l.kind === "judgment" ? ` <span class="tag">${vi ? "nhận định" : "judgment"}</span>` : "";
-  return `<details class="line" open><summary><span class="text">${esc(text)}</span>${tag}<br>${count}</summary><ul class="evidence">${evidence}</ul></details>`;
+  const badge = `<span class="surface">${esc(surfaceBadge(l.id, lang, l.note))}</span>`;
+  return `<details class="line" open><summary>${badge}<span class="text">${esc(text)}</span>${tag}<br>${count}</summary><ul class="evidence">${evidence}</ul></details>`;
 }
 
 function figure(f: Report["figures"][number], lang: "en" | "vi", r: Report): string {
@@ -180,7 +184,7 @@ function figure(f: Report["figures"][number], lang: "en" | "vi", r: Report): str
 }
 
 function column(title: string, sub: string, cls: string, body: string, id: string): string {
-  const aside = sub ? `<span>${sub}</span>` : "";
+  const aside = sub ? `<p class="col-sub">${esc(sub)}</p>` : "";
   return `<section class="col ${cls}" id="${id}"><header><h2>${title}</h2>${aside}</header>${body}</section>`;
 }
 
@@ -852,7 +856,13 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const later = vi ? shownLater.map((item) => NOT_IN_THIS_VERSION_VI[item] ?? "phần này chưa có câu tiếng Việt") : shownLater;
   const lead = vi ? leadVi(r) : r.lead;
   const headlineText = vi ? headlineVi(r) : h.text;
-  const cols = vi ? COL_VI : { keep: { title: "What drives views", sub: "" }, change: { title: "Channel playbook", sub: "" }, next: { title: "Next Video Blueprint", sub: "" } };
+  const cols = vi
+    ? COL_VI
+    : {
+        keep: { title: "What drives views", sub: "" },
+        change: { title: "Channel playbook", sub: "Patterns this channel repeats across its titles, thumbnails, length, and topics." },
+        next: { title: "Next Video Blueprint", sub: "" },
+      };
   const summary = vi ? "Số liệu" : "Data";
   const brand = opts.orgLinks === false ? "Unbox" : link("https://github.com/udify-hq/unbox-channel", "Unbox");
   const dnaLabelsRatio = !vi && r.teardown.channelDna?.breakout?.ratio !== undefined;
@@ -1053,7 +1063,7 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.025em;font-weight:700;margin
 .col-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px 16px;align-items:start}
 .col-cards>details.line{margin:0}
 .col.keep{border:2px solid var(--keep)}.col.change{border:2px solid var(--hot)}
-.col header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.col h2{margin:0 0 10px;font-size:22px;letter-spacing:-.02em}.col header span{color:var(--muted);font-size:13.5px}
+.col header{display:block}.col h2{margin:0 0 10px;font-size:22px;letter-spacing:-.02em}.col-sub{color:var(--muted);font-size:13.5px;margin:-4px 0 12px}.surface{display:inline-block;margin-right:6px;padding:0 7px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted);vertical-align:1px}
 .dots{letter-spacing:2px;overflow-wrap:anywhere}.dots.keep{color:var(--keep)}.dots.change{color:var(--hot)}.dots .off{color:#ddd8e4}.note{color:var(--muted);font-size:13px}.tag{font-size:12px;border:1px solid #c5cad6;border-radius:4px;padding:0 4px;color:var(--muted)}
 details.line{margin:12px 0}details.line summary{cursor:pointer;list-style:none}details.line summary::-webkit-details-marker{display:none}
 ul.evidence{font-size:14px;margin:8px 0 0;padding-left:18px}

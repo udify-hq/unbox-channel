@@ -336,8 +336,8 @@ test("test 5: Vietnamese keeps the English commands and drops the banned claims"
 });
 
 test("test 6: a known trait id uses the glossary; a missing id fails", () => {
-  assert.equal(lineLabel("length-below-q25"), "Nằm trong một phần tư video ngắn nhất của kênh");
-  assert.equal(lineLabel("length-above-median"), "Dài hơn thời lượng đứng giữa của kênh");
+  assert.equal(lineLabel("length-below-q25"), "Thời lượng: Thuộc nhóm 25% video ngắn nhất");
+  assert.equal(lineLabel("length-above-median"), "Thời lượng: Dài hơn mức giữa của kênh");
   assert.equal(
     TEMPLATES_VI.H3(3, 5, h3Phrase("words-short"), 1, 8),
     "Trong 5 video đứng xa nhất so với mức thường ngày của kênh, 3 video có tiêu đề từ 6 từ trở xuống, so với 1 trên 8 video còn lại",
@@ -347,7 +347,7 @@ test("test 6: a known trait id uses the glossary; a missing id fails", () => {
     "Trong 5 video đứng xa nhất so với mức thường ngày của kênh, 3 video nằm trong một phần tư video ngắn nhất của kênh, so với 1 trên 8 video còn lại",
   );
   const report = buildReport(teardownChannel(withTop, { now: NOW }));
-  assert.match(blocks(renderHtml(report)).vi, /Dài hơn thời lượng đứng giữa của kênh/);
+  assert.match(blocks(renderHtml(report)).vi, /Thời lượng: Dài hơn mức giữa của kênh/);
   report.keep.push({ id: "trait:missing-trait", text: "Missing", count: [1, 2], kind: "measured", evidence: [] });
   assert.throws(() => renderHtml(report), /missing-trait/);
   assert.throws(() => h3Phrase("missing-trait"), /missing-trait/);

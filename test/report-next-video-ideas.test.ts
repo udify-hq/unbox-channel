@@ -165,7 +165,7 @@ test("one idea copies the measured lines, and a withheld idea stays empty", () =
   assert.equal(section.includes("Stand apart:"), false);
   assert.equal(section.includes("title-frame"), false);
   const playbook = playbookBlock(en);
-  assert.match(playbook, /Title frame &quot;how to \[verb\]&quot;/);
+  assert.match(playbook, /Title: Uses frame &quot;how to \[verb\]&quot;/);
   assert.match(playbook, /Whistle/);
   assert.equal(section.includes("Kind:"), false);
   assert.equal(section.includes("### "), false);

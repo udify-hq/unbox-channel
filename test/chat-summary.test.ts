@@ -581,7 +581,7 @@ test("--format chat prints the summary, writes the card, and a plain run does no
     assert.match(chat.stderr, /# Channel teardown:/);
     assert.doesNotMatch(chat.stdout, /# Channel teardown:|Read transcript|Read preview frames|Selected for a breakdown|Transcript patterns count|## Your channel/);
     assert.ok(chat.stdout.startsWith(`Unbox channel breakdown · ${TITLE} · `));
-    assert.match(chat.stdout, /Titles talk to the viewer as "you" \(2 of 2\)/);
+    assert.match(chat.stdout, /Title: Direct "you" \(2 of 2\)/);
     assert.doesNotMatch(chat.stdout, /recurrence high \(provisional\)/);
     assert.ok(chat.stdout.includes("No playbook line."));
     assert.ok(chat.stdout.includes("No signature element found."));
@@ -622,7 +622,8 @@ test("--format chat prints the summary, writes the card, and a plain run does no
     assert.ok(breakdownPath);
     const breakdown = JSON.parse(readFileSync(breakdownPath, "utf8")) as { keep: { text: string; seen: number; of: number }[] };
     assert.ok(breakdown.keep[0]);
-    assert.ok(chat.stdout.includes(breakdown.keep[0].text));
+    assert.ok(chat.stdout.includes('Title: Direct "you" (2 of 2)'));
+    assert.equal(chat.stdout.includes(breakdown.keep[0].text), false);
     assert.match(breakdown.keep[0].text, new RegExp(`(?:seen in ${breakdown.keep[0].seen} of ${breakdown.keep[0].of}|in ${breakdown.keep[0].seen} of the ${breakdown.keep[0].of}|\\(${breakdown.keep[0].seen} of ${breakdown.keep[0].of}\\))`));
     for (const command of commandsIn(chat.stdout)) assert.ok(COMMANDS.some((pattern) => pattern.test(command)), command);
     assert.ok(commandsIn(chat.stdout).length <= 4);
