@@ -9,6 +9,25 @@ import { median } from "../stats.ts";
  */
 
 export const NO_STORYBOARD = "Not measured: visual style. This video has no storyboard.";
+export const BOT_CHECK = "Not measured: visual style. YouTube asked to confirm the reader is not a bot.";
+export const AGE_GATE = "Not measured: visual style. YouTube asked to confirm the viewer's age.";
+export const SIGN_IN = "Not measured: visual style. YouTube asked for a sign-in before it served the storyboard.";
+export const UNREADABLE_SPEC = "Not measured: visual style. The storyboard listing could not be read.";
+export const SHEET_UNREAD = "Not measured: visual style. The preview images could not be read.";
+
+const VISUAL_REASON_VI: Record<string, string> = {
+  [BOT_CHECK]: "YouTube yêu cầu xác nhận người đọc không phải bot",
+  [AGE_GATE]: "YouTube yêu cầu xác nhận tuổi người xem",
+  [SIGN_IN]: "YouTube yêu cầu đăng nhập trước khi đưa storyboard",
+  [UNREADABLE_SPEC]: "Không đọc được danh sách storyboard",
+  [SHEET_UNREAD]: "Không đọc được ảnh xem trước",
+};
+
+/** Vietnamese for a counted visual-style reason, or undefined when the English line is not one of these. */
+export function visualReasonCountVi(reason: string, missing: number, of: number): string | undefined {
+  const vi = VISUAL_REASON_VI[reason];
+  return vi === undefined ? undefined : `${vi} cho ${missing} trên ${of} video.`;
+}
 
 /** One plain sentence when preview images are missing. No video id. */
 export function previewMissingLine(missing: number, of: number): string {
@@ -21,6 +40,34 @@ export function previewMissingLineVi(missing: number, of: number): string {
 }
 export const SPACING = `Not measured: visual style. The preview frames are more than ${VISUAL_STYLE.maxIntervalSeconds} seconds apart.`;
 export const STOPPED = "Not measured: visual style. YouTube stopped answering.";
+
+const VISUAL_SENTENCE_VI: Record<string, string> = {
+  [NO_STORYBOARD]: "Chưa đo được: phong cách hình. Video này không có storyboard.",
+  [BOT_CHECK]: "Chưa đo được: phong cách hình. YouTube yêu cầu xác nhận người đọc không phải bot.",
+  [AGE_GATE]: "Chưa đo được: phong cách hình. YouTube yêu cầu xác nhận tuổi người xem.",
+  [SIGN_IN]: "Chưa đo được: phong cách hình. YouTube yêu cầu đăng nhập trước khi đưa storyboard.",
+  [UNREADABLE_SPEC]: "Chưa đo được: phong cách hình. Không đọc được danh sách storyboard.",
+  [SHEET_UNREAD]: "Chưa đo được: phong cách hình. Không đọc được ảnh xem trước.",
+  [SPACING]: `Chưa đo được: phong cách hình. Các khung xem trước cách nhau hơn ${VISUAL_STYLE.maxIntervalSeconds} giây.`,
+  [STOPPED]: "Chưa đo được: phong cách hình. YouTube đã ngừng trả lời.",
+};
+
+/** Vietnamese for one visual-style sentence, counted or not. Unknown lines stay in English. */
+export function visualNoteVi(line: string): string {
+  const missing = /^Preview images were not available for (\d+) of (\d+) videos\.$/.exec(line);
+  if (missing) return previewMissingLineVi(Number(missing[1]), Number(missing[2]));
+  const floor = /^Not measured: visual style\. Storyboards for (\d+) of (\d+) selected videos\. (\d+) needed\.$/.exec(line);
+  if (floor) return `Chưa đo được: phong cách hình. Storyboard cho ${floor[1]} trên ${floor[2]} video đã chọn. Cần ${floor[3]}.`;
+  const counted = /^(Not measured: visual style\. .+?\.) (\d+) of (\d+) videos\.$/.exec(line);
+  if (counted) {
+    const known = visualReasonCountVi(counted[1]!, Number(counted[2]), Number(counted[3]));
+    if (known) return known;
+    if (counted[1] === SPACING) return `Các khung xem trước cách nhau hơn ${VISUAL_STYLE.maxIntervalSeconds} giây cho ${counted[2]} trên ${counted[3]} video.`;
+    if (counted[1] === STOPPED) return `YouTube đã ngừng trả lời cho ${counted[2]} trên ${counted[3]} video.`;
+    if (counted[1] === NO_STORYBOARD) return previewMissingLineVi(Number(counted[2]), Number(counted[3]));
+  }
+  return VISUAL_SENTENCE_VI[line] ?? line;
+}
 export const NO_LABELS_FOOTAGE = "Not measured: footage type. No frames were labelled.";
 export const NO_LABELS_FRAMING = "Not measured: framing. No frames were labelled.";
 export const NO_LABELS_TEXT = "Not measured: what the text does. No frames were labelled.";
@@ -530,17 +577,42 @@ export function unmeasuredVisual(reason: string, input: Pick<VisualStyleInput, "
   return blank(input, false, [reason]);
 }
 
+function sentenceForBlock(blocked: "bot-check" | "age-gate" | "sign-in" | "unreadable-spec" | "sheet-unread" | "no-storyboard" | "spacing" | "refused"): string {
+  switch (blocked) {
+    case "refused":
+      return STOPPED;
+    case "spacing":
+      return SPACING;
+    case "bot-check":
+      return BOT_CHECK;
+    case "age-gate":
+      return AGE_GATE;
+    case "sign-in":
+      return SIGN_IN;
+    case "unreadable-spec":
+      return UNREADABLE_SPEC;
+    case "sheet-unread":
+      return SHEET_UNREAD;
+    case "no-storyboard":
+      return NO_STORYBOARD;
+    default: {
+      const exhaustive: never = blocked;
+      return exhaustive;
+    }
+  }
+}
+
 /** Turn one storyboard read into the pure function's input. A refusal is the stopped sentence. A spacing block is the spacing sentence. */
 export function visualStyleFromRead(
-  row: { blocked?: "no-storyboard" | "spacing" | "refused"; intervalSeconds?: number; hashes?: string[]; indexes?: number[]; frames?: VisualFrameInput[] } | undefined,
+  row: { blocked?: "no-storyboard" | "spacing" | "refused" | "bot-check" | "age-gate" | "sign-in" | "unreadable-spec" | "sheet-unread"; intervalSeconds?: number; hashes?: string[]; indexes?: number[]; frames?: VisualFrameInput[] } | undefined,
   base: VisualStyleInput,
 ): VisualStyle {
-  if (row?.blocked === "refused") return unmeasuredVisual(STOPPED, base);
   if (row?.blocked === "spacing") {
     const interval = finite(row.intervalSeconds) && row.intervalSeconds > VISUAL_STYLE.maxIntervalSeconds ? row.intervalSeconds : VISUAL_STYLE.maxIntervalSeconds + 1;
     return buildVisualStyle({ ...base, intervalSeconds: interval });
   }
-  if (!row || row.blocked === "no-storyboard") return buildVisualStyle(base);
+  if (row?.blocked !== undefined) return unmeasuredVisual(sentenceForBlock(row.blocked), base);
+  if (!row) return buildVisualStyle(base);
   return buildVisualStyle({
     ...base,
     ...(row.intervalSeconds !== undefined ? { intervalSeconds: row.intervalSeconds } : {}),

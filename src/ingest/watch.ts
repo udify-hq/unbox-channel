@@ -14,6 +14,10 @@ export interface WatchPage {
   /** Caption tracks the page lists. needsToken: YouTube only serves this track to a verified browser. */
   captionTracks: { language: string; auto: boolean; needsToken: boolean; url?: string }[];
   storyboardSpec?: string;
+  /** `playabilityStatus.status` from the player response, when the page carries one. */
+  playability?: string;
+  /** `playabilityStatus.reason` from the player response, when it is a string. */
+  playabilityReason?: string;
   /** Token for the first page of comments, when comments are open. */
   commentsToken?: string;
   /** The page shows YouTube's notice that comments are turned off for this video. */
@@ -36,6 +40,25 @@ const runs = (x: unknown): string => {
  */
 function commentsTurnedOff(data: unknown): boolean {
   return findAll(data, "messageRenderer").some((m) => /comments are (turned off|disabled)/i.test(runs(obj(m).text)));
+}
+
+/** The storyboard spec on the usual player path, or the first spec renderer if that path moved. */
+function storyboardSpecOf(player: Obj): string | undefined {
+  const direct = text(obj(obj(player.storyboards).playerStoryboardSpecRenderer).spec);
+  if (direct) return direct;
+  for (const renderer of findAll(player, "playerStoryboardSpecRenderer")) {
+    const spec = text(obj(renderer).spec);
+    if (spec) return spec;
+  }
+  return undefined;
+}
+
+/** Playability reason as a string, or as the simple text YouTube sometimes wraps it in. */
+function playabilityReasonOf(status: Obj): string | undefined {
+  const direct = text(status.reason);
+  if (direct) return direct;
+  const wrapped = runs(status.reason);
+  return wrapped === "" ? undefined : wrapped;
 }
 
 /** The first comment page token. The item section is preferred; the comments panel is the fallback when that section has no token. */
@@ -61,6 +84,8 @@ export function parseWatchPage(id: string, html: string): WatchPage | undefined 
   const published = text(micro.publishDate) ?? text(micro.uploadDate);
   const tracks = obj(obj(player.captions).playerCaptionsTracklistRenderer).captionTracks;
   const commentsToken = commentsTokenOf(data);
+  const playability = text(obj(player.playabilityStatus).status);
+  const playabilityReason = playabilityReasonOf(obj(player.playabilityStatus));
   return {
     id,
     title: text(details.title),
@@ -73,7 +98,9 @@ export function parseWatchPage(id: string, html: string): WatchPage | undefined 
       const track = obj(t);
       return { language: text(track.languageCode) ?? "", auto: track.kind === "asr", needsToken: /[?&]exp=xpe/.test(text(track.baseUrl) ?? ""), url: /^https:\/\/www\.youtube\.com\/api\/timedtext\?/.test(text(track.baseUrl) ?? "") ? text(track.baseUrl) : undefined };
     }),
-    storyboardSpec: text(obj(obj(player.storyboards).playerStoryboardSpecRenderer).spec),
+    storyboardSpec: storyboardSpecOf(player),
+    ...(playability !== undefined ? { playability } : {}),
+    ...(playabilityReason !== undefined ? { playabilityReason } : {}),
     commentsToken,
     ...(!commentsToken && commentsTurnedOff(data) ? { commentsOff: true as const } : {}),
     config: pageConfig(html),

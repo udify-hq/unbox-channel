@@ -465,7 +465,13 @@ async function visualForVideo(args: {
   const images = videoImages(input, videoId);
   if (!images) return buildVisualStyle(base);
   const known = pageRead
-    ? { id: videoId, pageRead: true as const, ...(watched?.storyboardSpec ? { storyboardSpec: watched.storyboardSpec } : {}) }
+    ? {
+        id: videoId,
+        pageRead: true as const,
+        ...(watched?.storyboardSpec ? { storyboardSpec: watched.storyboardSpec } : {}),
+        ...(watched?.playability ? { playability: watched.playability } : {}),
+        ...(watched?.playabilityReason ? { playabilityReason: watched.playabilityReason } : {}),
+      }
     : { id: videoId };
   try {
     const read = await readVisualStoryboards({

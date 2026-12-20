@@ -65,7 +65,7 @@ Cần Node 22 trở lên. Báo cáo HTML tự mở khi chạy xong, gồm tiến
 
 ## Xem thêm
 
-- [Tài liệu tham chiếu](../reference.md) — lệnh, cờ, công cụ MCP, và cách tính mỗi con số (tiếng Anh)
+- [Tài liệu tham chiếu](../reference.md) — lệnh, cờ, công cụ MCP, và cách tính mỗi con số (tiếng Anh). Phong cách hình nói vì sao chưa đọc storyboard khi YouTube yêu cầu kiểm tra bot, xác nhận tuổi, hoặc đăng nhập.
 - [Lộ trình](../../ROADMAP.md)
 - [Yêu cầu sản phẩm](../PRD.md)
 - [Đóng góp](../../CONTRIBUTING.md)
