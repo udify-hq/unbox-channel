@@ -8,7 +8,7 @@
 
 ![Báo cáo HTML của kênh hư cấu Volt Bench Repairs: thẻ DNA kênh, so sánh mở đầu 30 giây, và hai tab Bản thiết kế video tiếp theo cùng Dựng bản thiết kế kênh](../../.github/assets/report-v050.png)
 
-<sub>Báo cáo HTML từ bản dựng này, trên một kênh hư cấu.</sub>
+<sub>Báo cáo HTML từ bản dựng này, trên một kênh hư cấu. Bản hiện tại: 0.5.0.</sub>
 
 ## Bạn nhận được gì
 
