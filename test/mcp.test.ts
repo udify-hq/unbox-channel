@@ -4,7 +4,7 @@
 // check_differentiation matches `diff --json`. No live YouTube calls.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -27,6 +27,11 @@ const cliEnv = { ...env, UNBOX_CACHE_DIR: cliCache };
 
 const cli = (args: string[]) =>
   spawnSync(process.execPath, [join(root, "src", "cli.ts"), ...args], { encoding: "utf8", env: cliEnv, cwd: root });
+
+/** A later run of the same channel adds whatChanged. Equality checks start from no previous snapshot. */
+const forgetSnapshots = (...dirs: string[]) => {
+  for (const dir of dirs) rmSync(join(dir, "snapshots"), { recursive: true, force: true });
+};
 
 type ToolResult = Awaited<ReturnType<Client["callTool"]>>;
 
@@ -80,6 +85,7 @@ test("unbox-channel mcp returns the same channel JSON and explain text as the CL
     second.channel.title = "Volt Bench Spares (fictional)";
     writeFileSync(secondPath, JSON.stringify(second));
     const twoFrom = [onePath, secondPath];
+    forgetSnapshots(cache, cliCache);
     const two = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: twoFrom } }));
     const twoCli = cli(["channel", "--from", twoFrom[0]!, "--from", twoFrom[1]!, "--json"]);
     assert.equal(twoCli.status, 0, twoCli.stderr);
@@ -87,6 +93,7 @@ test("unbox-channel mcp returns the same channel JSON and explain text as the CL
     assert.equal(two.text, twoCli.stdout);
     assert.equal(JSON.parse(two.text).channels.length, 2);
 
+    forgetSnapshots(cache, cliCache);
     const topped = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: [onePath], top: 1 } }));
     const topCli = cli(["channel", "--from", onePath, "--top", "1", "--json"]);
     assert.equal(topCli.status, 0, topCli.stderr);
@@ -95,6 +102,7 @@ test("unbox-channel mcp returns the same channel JSON and explain text as the CL
     const labels = { volt0000000: ["face", "text-only"] };
     const labelsFile = join(cache, "labels.json");
     writeFileSync(labelsFile, JSON.stringify(labels));
+    forgetSnapshots(cache, cliCache);
     const labelled = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: [onePath], thumbnailLabels: labels } }));
     const labelsCli = cli(["channel", "--from", onePath, "--thumbnail-labels", labelsFile, "--json"]);
     assert.equal(labelsCli.status, 0, labelsCli.stderr);
@@ -408,6 +416,7 @@ test("an in-process client gets the same text as the CLI, and break_down_channel
     assert.ok(progress.some((message) => /Read transcript \d+ of \d+\. About \d+ transcript reads left\./.test(message)));
     assert.ok(progress.some((message) => /Read preview frames \d+ of \d+/.test(message)));
 
+    forgetSnapshots(serverCache, cliCacheDir);
     const channel = toolText(
       await client.callTool({ name: "teardown_channel", arguments: { from: [file], commentThemeNames: { lantern: "Lamp note" } } }),
     );

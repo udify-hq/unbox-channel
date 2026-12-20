@@ -2,7 +2,7 @@
 // Issue #211: Opportunity Gaps on a multi-channel compare.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -204,6 +204,7 @@ test("Markdown, JSON, HTML and MCP carry the same Opportunity Gaps", async () =>
   assert.doesNotMatch(md.stdout.split("# Channel teardown:")[0] ?? "", /UCfictionalTargetLamp0001|UCfictionalPeerKettle0001/);
   assert.doesNotMatch(md.stdout, /viral|clone|guaranteed|formula|secret/i);
 
+  rmSync(join(cache, "snapshots"), { recursive: true, force: true });
   const json = run(["channel", "--from", targetPath, "--from", peerPath, "--json"]);
   assert.equal(json.status, 0, json.stderr);
   const parsed = JSON.parse(json.stdout) as {
@@ -245,6 +246,7 @@ test("Markdown, JSON, HTML and MCP carry the same Opportunity Gaps", async () =>
   const client = new Client({ name: "unbox-gaps-mcp", version: "0" });
   await client.connect(transport);
   try {
+    rmSync(join(cache, "snapshots"), { recursive: true, force: true });
     const result = await client.callTool({ name: "teardown_channel", arguments: { from: [targetPath, peerPath] } });
     assert.ok("content" in result && Array.isArray(result.content));
     const block = result.content[0];

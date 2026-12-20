@@ -73,7 +73,7 @@ diff checks one or more draft titles against saved breakdowns. --title repeats, 
 
 explain prints how each number is computed and the thresholds it uses. Name a signal to print that one.
 
-mcp runs an MCP server on stdin and stdout. teardown_channel returns the same JSON as channel --json (one channel, or several, from arguments or --from snapshots) and does not write the HTML report. explain_signal returns the same text as explain. break_down_channel writes the HTML report and the share-card PNG on this machine, returns the chat summary, and does not open a browser. teardown_video returns the same JSON as video --json. check_differentiation returns the same JSON as diff --json.
+mcp runs an MCP server on stdin and stdout. teardown_channel returns the same JSON as channel --json (one channel, or several, from arguments or --from snapshots) and does not write the HTML report. A later run of the same channel includes whatChanged when a previous local snapshot exists. explain_signal returns the same text as explain. break_down_channel writes the HTML report and the share-card PNG on this machine, returns the chat summary, and does not open a browser. teardown_video returns the same JSON as video --json. check_differentiation returns the same JSON as diff --json.
 
 setup checks Node, Google Chrome and whether YOUTUBE_API_KEY is set. It does not contact YouTube. The key's value is never printed.
 

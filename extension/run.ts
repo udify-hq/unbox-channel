@@ -138,7 +138,7 @@ export function snapshotBreakdownInput(snapshot: ChannelSnapshot): BreakdownRunI
 
 export async function reportFromSnapshot(snapshot: ChannelSnapshot): Promise<{ html: string; markdown: string; json: string }> {
   const previous = process.env.UNBOX_CACHE_DIR;
-  process.env.UNBOX_CACHE_DIR = `/tmp/unbox-extension-${snapshot.channel.id.replace(/[^\w-]/g, "_")}`;
+  process.env.UNBOX_CACHE_DIR = `/tmp/unbox-extension-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   try {
     const run = await runBreakdownCommand(snapshotBreakdownInput(snapshot));
     if (!run.reportPath) throw new Error("the breakdown did not write a report");
