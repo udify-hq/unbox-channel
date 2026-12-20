@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.5.1] - 2026-12-21
+
+Unbox 0.5.1 is the live-test fixes from the 0.5.0 report, plus the Phase 2 report-quality changes. The same findings still show up in the HTML report, the CLI, MCP, and the Chrome extension.
+
+- **Copy buttons.** Every copy control in the HTML report and the extension uses the same path. The extension allows the report script and writes the clipboard from the panel, because the sandboxed report frame cannot.
+- **PDF export.** The HTML report and the extension Download menu add Download PDF. Print CSS opens every section and keeps Vietnamese diacritics.
+- **Public comments.** A public watch page that still has the comment section is kept even when player details are missing, so the first comment page can be read.
+- **Four stacked sections.** What drives views, Channel playbook, Next Video Blueprint, and Build Your Channel Blueprint sit as separate full-width sections, with a quick-jump bar.
+- **Surface labels.** Playbook and what-drives-views lines name the surface: title, transcript, thumbnail, length, topic, or visual.
+- **Separate blueprints.** Next Video Blueprint plans one next video. Build Your Channel Blueprint is its own section for a new channel in the niche.
+- **Chevrons and the date-key note.** Collapse chevrons sit on the heading row. The exact-dates note prints once under About these numbers.
+- **Catchphrases.** Filler windows and truncated clauses stay out. A kept 0–30s opening is listed first.
+- **Storytelling hooks.** Opening comparison also counts scene, setting, and tension. A bare month or a bare `in the` is not a setting.
+- **New videos.** Videos under 7 days old stay out of the bottom opening group and the views-drop note. When too few older videos remain, the report says so. The 7-day cut stays provisional until calibration.
+- **Draft titles and launch ideas.** Draft titles fill the measured title frame. Launch slots print a working title. A number in a draft is a placeholder, not a measured count.
+- **Prompts.** Channel prompts name a title pattern once and do not say openings were not compared after that comparison was measured.
+
+The HTML footer says Made with Unbox 0.5.1. Calibration issue #17 is not finished, and the stored provisional mark stays.
+
 ## 0.5.0
 
 Unbox 0.5.0 is the reverse-engineering report. The same findings show up in the HTML report, the CLI, MCP, and the Chrome extension. Every HTML `<details>` starts open.

@@ -22,8 +22,8 @@ const forbidden = ["tabs", "history", "cookies", "webRequest", "webNavigation", 
 describe("extension manifest", () => {
   it("asks only for storage and the side panel, and the four hosts", () => {
     assert.equal(manifest.manifest_version, 3);
-    assert.equal(manifest.version, "0.5.0");
-    assert.equal(pkg.version, "0.5.0");
+    assert.equal(manifest.version, "0.5.1");
+    assert.equal(pkg.version, "0.5.1");
     assert.deepEqual(manifest.permissions, ["storage", "sidePanel"]);
     assert.deepEqual(manifest.host_permissions, ["https://www.youtube.com/*", "https://youtu.be/*", "https://i.ytimg.com/*", "https://www.googleapis.com/*"]);
     for (const name of forbidden) assert.equal(manifest.permissions.includes(name), false);
@@ -43,6 +43,6 @@ describe("extension manifest", () => {
   it("writes the same version into the unpacked manifest", () => {
     ensureExtensionBuild();
     const built = JSON.parse(readFileSync("dist-extension/chromium/manifest.json", "utf8")) as { version: string };
-    assert.equal(built.version, "0.5.0");
+    assert.equal(built.version, "0.5.1");
   });
 });
