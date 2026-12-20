@@ -240,7 +240,10 @@ test("a 5-word sequence keeps stopwords, case and order, and strips punctuation 
   assert.equal(JSON.stringify(cased).includes(PHRASE), true);
 
   const stops = run(videos, { videos: videos.map((item, index) => seg(item.id, index < 2 ? "and the of a to" : "")) });
-  assert.equal(stops.notToCopy.filter((line) => line.id.startsWith("catchphrase-")).length, 1);
+  assert.equal(stops.notToCopy.filter((line) => line.id.startsWith("catchphrase-")).length, 0);
+  const keptStops = run(videos, { videos: videos.map((item, index) => seg(item.id, index < 2 ? "blue kettle whistles at noon" : "")) });
+  assert.equal(keptStops.notToCopy.filter((line) => line.id.startsWith("catchphrase-")).length, 1);
+  assert.equal(keptStops.notToCopy.find((line) => line.id === "catchphrase-1")?.text.includes(`"${PHRASE}"`), true);
 
   const reversed = run(videos, { videos: videos.map((item, index) => seg(item.id, index === 0 ? PHRASE : index === 1 ? "noon at whistles kettle blue" : "")) });
   assert.equal(reversed.notToCopy.filter((line) => line.id.startsWith("catchphrase-")).length, 0);

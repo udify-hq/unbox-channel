@@ -921,6 +921,12 @@ function hookVideo(video: HookVideo, lang: "en" | "vi"): string {
 }
 
 function hookBlock(comparison: HookComparison | undefined, lang: "en" | "vi", dnaLabelsRatio: boolean): string {
+  if (comparison?.note && !comparison.measured) {
+    const vi = lang === "vi";
+    return `<details class="hooks" open><summary><h2>${vi ? "Mở đầu video" : "Opening hooks"}</h2></summary>
+<p>${esc(vi ? comparison.note.vi : comparison.note.en)}</p>
+</details>`;
+  }
   if (!comparison?.measured) return "";
   const vi = lang === "vi";
   const estimate = comparison.estimate && (vi || !dnaLabelsRatio) ? `<p class="est">${esc(vi ? comparison.estimate.vi : comparison.estimate.en)}</p>` : "";
@@ -941,7 +947,7 @@ function channelBlueprintPanel(plan: ChannelBlueprint, lang: "en" | "vi"): strin
   const position = plan.positioning.map((line) => `<li>${esc(vi ? line.vi : line.en)}</li>`).join("");
   const system = plan.system.map((part) => `<li><strong>${esc(vi ? part.label.vi : part.label.en)}:</strong> ${esc(vi ? part.text.vi : part.text.en)}</li>`).join("");
   const roadmap = plan.roadmap.length
-    ? `<ol>${plan.roadmap.map((slot) => `<li>${esc(slot.topic)} — ${esc(vi ? slot.why.vi : slot.why.en)}</li>`).join("")}</ol>`
+    ? `<ol>${plan.roadmap.map((slot) => `<li>${esc(slot.workingTitle)} — ${esc(vi ? slot.why.vi : slot.why.en)}</li>`).join("")}</ol>`
     : `<p>${vi ? "Chưa có ô mở kênh đủ bằng chứng đã đo." : "No launch slot had enough measured evidence."}</p>`;
   const copy = vi ? "Sao chép prompt bản thiết kế kênh A→Z" : "Copy A-to-Z Channel Blueprint Prompt";
   const prompt = vi ? plan.prompt.vi : plan.prompt.en;

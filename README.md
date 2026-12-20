@@ -12,9 +12,9 @@
 
 ## What you get
 
-- **See what top videos have in common.** Topics, title patterns, length, thumbnails, cadence, and 30-second hooks. Adapts to small and large public channels, with clear sample-size notes when a channel has few videos.
+- **See what top videos have in common.** Topics, title patterns, length, thumbnails, cadence, and 30-second hooks, including storytelling openings. Videos under 7 days old stay out of the bottom hook group and the views-drop note. Adapts to small and large public channels, with clear sample-size notes when a channel has few videos.
 - **Read your audience from comments.** Viewer questions, video requests, what viewers love, and gaps against a reference channel.
-- **Turn insights into action in 1 click.** 3 ready-to-use titles, a video production prompt, and a 7-part Channel Blueprint.
+- **Turn insights into action in 1 click.** 3 draft titles that follow the channel's measured title frame, a video production prompt, and a Channel Blueprint whose launch slots carry a working title.
 - **100% real numbers, free and local.** No API keys, no AI-invented stats, and a note of what changed since your last run.
 
 ## Three ways to use it

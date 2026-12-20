@@ -1,4 +1,4 @@
-import { REPORT, USUAL_LEVEL, VIEWS_DROP } from "../config.ts";
+import { NEW_VIDEO, REPORT, USUAL_LEVEL, VIEWS_DROP } from "../config.ts";
 import { median, ratioShown } from "../stats.ts";
 import { cadenceBigVi } from "../report/wording.ts";
 
@@ -53,7 +53,22 @@ export function cadenceWording(g: number): string {
  * is above VIEWS_DROP.maxShareOfTop of the most-viewed video.
  */
 export function viewsDropNote(t: Pick<ChannelDnaSource, "newest" | "mostViewed" | "readAt">): { en: string; vi: string } | undefined {
-  const newest = t.newest.filter((video) => video.views !== undefined);
+  const read = t.readAt !== undefined ? Date.parse(t.readAt) : NaN;
+  const young = (video: { publishedAt?: string }) => {
+    if (video.publishedAt === undefined || !Number.isFinite(read)) return false;
+    const at = Date.parse(video.publishedAt);
+    if (!Number.isFinite(at)) return false;
+    return (read - at) / DAY_MS < NEW_VIDEO.minAgeDays;
+  };
+  const withViews = t.newest.filter((video) => video.views !== undefined);
+  const excluded = withViews.filter((video) => young(video)).length;
+  const newest = withViews.filter((video) => !young(video));
+  if (excluded > 0 && newest.length < VIEWS_DROP.minNewest) {
+    return {
+      en: `Videos under ${NEW_VIDEO.minAgeDays} days old are left out of this note. Too few older videos remain to compare views.`,
+      vi: `Video chưa đủ ${NEW_VIDEO.minAgeDays} ngày được để ngoài ghi chú này. Chưa đủ video cũ hơn để so lượt xem.`,
+    };
+  }
   if (newest.length < VIEWS_DROP.minNewest) return undefined;
   const top = t.mostViewed[0]?.views;
   if (top === undefined || top <= 0) return undefined;
@@ -62,7 +77,6 @@ export function viewsDropNote(t: Pick<ChannelDnaSource, "newest" | "mostViewed" 
   if (mid === undefined || mid > top * VIEWS_DROP.maxShareOfTop) return undefined;
   const low = Math.min(...views);
   const high = Math.max(...views);
-  const read = t.readAt !== undefined ? Date.parse(t.readAt) : NaN;
   const early = newest.some((video) => {
     if (video.publishedAt === undefined || !Number.isFinite(read)) return true;
     const at = Date.parse(video.publishedAt);
@@ -70,8 +84,10 @@ export function viewsDropNote(t: Pick<ChannelDnaSource, "newest" | "mostViewed" 
     return (read - at) / DAY_MS < USUAL_LEVEL.minAgeDays;
   });
   const n = newest.length;
-  const en = `The ${n} newest videos have ${count(low)} to ${count(high)} views. The most viewed video has ${count(top)} views.${early ? ` Videos under ${USUAL_LEVEL.minAgeDays} days old are marked early.` : ""}`;
-  const vi = `${n} video mới nhất có từ ${count(low)} đến ${count(high)} lượt xem. Video nhiều lượt xem nhất có ${count(top)} lượt xem.${early ? ` Video chưa đủ ${USUAL_LEVEL.minAgeDays} ngày được ghi là còn sớm.` : ""}`;
+  const left = excluded > 0 ? ` ${excluded} ${excluded === 1 ? "video" : "videos"} under ${NEW_VIDEO.minAgeDays} days old ${excluded === 1 ? "was" : "were"} left out.` : "";
+  const leftVi = excluded > 0 ? ` ${excluded} video chưa đủ ${NEW_VIDEO.minAgeDays} ngày được để ngoài.` : "";
+  const en = `The ${n} newest videos have ${count(low)} to ${count(high)} views. The most viewed video has ${count(top)} views.${left}${early ? ` Videos under ${USUAL_LEVEL.minAgeDays} days old are marked early.` : ""}`;
+  const vi = `${n} video mới nhất có từ ${count(low)} đến ${count(high)} lượt xem. Video nhiều lượt xem nhất có ${count(top)} lượt xem.${leftVi}${early ? ` Video chưa đủ ${USUAL_LEVEL.minAgeDays} ngày được ghi là còn sớm.` : ""}`;
   return { en, vi };
 }
 
