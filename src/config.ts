@@ -226,6 +226,16 @@ export const VIEWS_DROP = {
 } as const;
 
 /**
+ * Newly uploaded videos (issue #234).
+ * A video younger than minAgeDays is left out of the bottom opening group and the views-drop note.
+ * This cut is Unbox's own. It stays provisional until calibration.
+ */
+export const NEW_VIDEO = {
+  minAgeDays: 7,
+  provisional: true,
+} as const;
+
+/**
  * Report key figures and wording.
  * Cadence needs minDatedForCadence dated long-form videos and datedShareForCadence of them dated.
  * The wording bands are on the median gap in days; the first matching band is used.

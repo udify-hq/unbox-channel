@@ -82,8 +82,9 @@ export function renderChatSummary(input: ChatSummaryInput): string {
   const change = breakdown.change[0];
   lines.push(change ? `- ${printedLine(change.id, change.text, "en", report.teardown, change.ofWhat)}${policyClause(change)}` : "No playbook line.", "");
   const leave = breakdown.notToCopy.slice(0, 3);
+  const series = breakdown.notToCopy.filter((item) => item.id.startsWith("series-") && !leave.some((shown) => shown.id === item.id));
   if (leave.length === 0 && !change) lines.push("No signature element found.", "");
-  else for (const item of leave) lines.push(`- ${printedLine(item.id, item.text, "en", report.teardown, item.ofWhat)}${policyClause(item)}`, "");
+  else for (const item of [...leave, ...series]) lines.push(`- ${printedLine(item.id, item.text, "en", report.teardown, item.ofWhat)}${policyClause(item)}`, "");
   const catchphrases = breakdown.notToCopy.filter((item) => item.id.startsWith("catchphrase-")).length;
   const shownCatchphrases = leave.filter((item) => item.id.startsWith("catchphrase-")).length;
   const hiddenCatchphrases = catchphrases - shownCatchphrases + (breakdown.catchphrasesLeftOut ?? 0);

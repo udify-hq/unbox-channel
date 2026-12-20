@@ -5,7 +5,8 @@ import { clock, type ChannelTeardown } from "../teardown.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import type { BreakdownResult } from "./breakdown.ts";
 import { cadenceWording, channelDnaLines } from "./channel-dna.ts";
-import type { HookMark } from "./hook-comparison.ts";
+import { HOOK_MARKS, type HookMark } from "./hook-comparison.ts";
+import { FRAME_PLACEHOLDER, fillFrame } from "./next-video-blueprint.ts";
 import type { NextVideoIdea, NextVideoIdeas } from "./next-video-ideas.ts";
 
 /**
@@ -28,6 +29,7 @@ export interface ChannelBlueprintPart {
 
 export interface ChannelBlueprintSlot {
   topic: string;
+  workingTitle: string;
   why: ChannelBlueprintLine;
 }
 
@@ -46,7 +48,7 @@ export interface ChannelBlueprintInput {
   visualPaces?: readonly number[];
 }
 
-const MARKS: readonly HookMark[] = ["question", "greeting", "intro", "throat", "promise", "stakes"];
+const MARKS = HOOK_MARKS;
 
 const MARK_EN: Record<HookMark, string> = {
   question: "ask a question",
@@ -55,6 +57,9 @@ const MARK_EN: Record<HookMark, string> = {
   throat: "a filler phrase shows up at the start",
   promise: "promise what the viewer will see",
   stakes: "name a problem",
+  scene: "open on a scene",
+  setting: "name a time or a place",
+  tension: "open on tension",
 };
 
 const MARK_VI: Record<HookMark, string> = {
@@ -64,6 +69,9 @@ const MARK_VI: Record<HookMark, string> = {
   throat: "có một cụm đệm ở đầu",
   promise: "hứa điều người xem sẽ thấy",
   stakes: "nêu một vấn đề",
+  scene: "mở bằng một cảnh",
+  setting: "nêu thời gian hoặc nơi chốn",
+  tension: "mở bằng sự căng",
 };
 
 const PART_LABEL: Record<ChannelBlueprintPart["id"], ChannelBlueprintLine> = {
@@ -203,7 +211,8 @@ function positioningOf(teardown: ChannelTeardown): ChannelBlueprintLine[] {
   const dnaEn = channelDnaLines(teardown.channelDna ?? {}, "en");
   const dnaVi = channelDnaLines(teardown.channelDna ?? {}, "vi");
   dnaEn.forEach((line, index) => {
-    lines.push({ en: `Measured DNA: ${line}`, vi: `DNA đã đo: ${dnaVi[index] ?? line}` });
+    if (line.startsWith("Strongest title pattern:") || (dnaVi[index] ?? "").startsWith("Mẫu tiêu đề")) return;
+    lines.push({ en: line, vi: dnaVi[index] ?? line });
   });
   const insights = teardown.viewerInsights;
   if (!insights.measured) {
@@ -277,6 +286,15 @@ function systemOf(input: ChannelBlueprintInput): ChannelBlueprintPart[] {
         vi: `Trong 30 giây đầu, ${MARK_VI[win.mark]}. Mở đầu nhóm cao làm vậy, thấy ở ${win.seen} trên ${win.of} video.`,
       },
     });
+  } else if (teardown.hookComparison?.measured) {
+    parts.push({
+      id: "opening",
+      label: PART_LABEL.opening,
+      text: {
+        en: "Openings were compared. The openings that were read do not show a clear difference on these checks.",
+        vi: "Đã so mở đầu. Các đoạn mở đầu đã đọc không cho thấy khác biệt rõ trên các điểm kiểm này.",
+      },
+    });
   }
   const range = teardown.length.distribution;
   if (range) {
@@ -308,6 +326,26 @@ function systemOf(input: ChannelBlueprintInput): ChannelBlueprintPart[] {
   return parts;
 }
 
+function workingTitleOf(topic: string, teardown: ChannelTeardown, taken: Set<string>): string {
+  const frame = teardown.titleForms.frames[0];
+  let title = topic.trim();
+  if (frame) {
+    const ing = teardown.longVideos.map((video) => video.title.split(/\s+/).find((item) => /ing$/i.test(item) && item.length >= 5)).find((item) => item !== undefined) ?? "Making";
+    const filled = fillFrame(frame.pattern, topic, FRAME_PLACEHOLDER.launch, ing);
+    if (filled) title = filled;
+  } else if (title !== "") {
+    title = title.charAt(0).toUpperCase() + title.slice(1);
+  }
+  let n = 2;
+  const base = title;
+  while (taken.has(norm(title))) {
+    title = n === 2 ? `A closer look at ${topic}` : `A closer look at ${topic} (${n})`;
+    n += 1;
+  }
+  taken.add(norm(title));
+  return title || base;
+}
+
 function roadmapOf(input: ChannelBlueprintInput): ChannelBlueprintSlot[] {
   const takenTitles = publicTitles(input.teardown, input.breakdown, input.snapshot);
   const used = new Set<string>();
@@ -316,21 +354,21 @@ function roadmapOf(input: ChannelBlueprintInput): ChannelBlueprintSlot[] {
     const key = norm(topic);
     if (!key || used.has(key) || takenTitles.has(key) || slots.length >= 10) return;
     used.add(key);
-    slots.push({ topic: topic.trim(), why });
+    slots.push({ topic: topic.trim(), workingTitle: workingTitleOf(topic, input.teardown, takenTitles), why });
   };
   for (const idea of input.ideas.ideas) {
     const topic = ideaTopic(idea, input.teardown);
     if (!topic) continue;
     add(topic, {
-      en: `Next video idea already chosen from measured lines, topic ${topic}.`,
-      vi: `Ý video tiếp theo đã chọn từ dòng đã đo, chủ đề ${topic}.`,
+      en: `Fits the measured pillar ${topic}. Next video idea already chosen from measured lines.`,
+      vi: `Khớp trụ đã đo ${topic}. Ý video tiếp theo đã chọn từ dòng đã đo.`,
     });
   }
   for (const group of input.teardown.topics.groups) {
     const topic = group.keywords.join(" ");
     add(topic, {
-      en: `Topic group ${topic}, seen in ${group.videos.length} videos.`,
-      vi: `Nhóm chủ đề ${topic}, thấy ở ${group.videos.length} video.`,
+      en: `Fits the measured pillar ${topic}, seen in ${group.videos.length} videos.`,
+      vi: `Khớp trụ đã đo ${topic}, thấy ở ${group.videos.length} video.`,
     });
   }
   const insights = input.teardown.viewerInsights;
@@ -360,10 +398,12 @@ function roadmapOf(input: ChannelBlueprintInput): ChannelBlueprintSlot[] {
 function promptOf(blueprint: Omit<ChannelBlueprint, "prompt">): ChannelBlueprintLine {
   const positioning = blueprint.positioning.map((line) => line.en).join(" ");
   const positioningVi = blueprint.positioning.map((line) => line.vi).join(" ");
-  const system = blueprint.system.map((part) => `${part.label.en}: ${part.text.en}`).join(" ");
-  const systemVi = blueprint.system.map((part) => `${part.label.vi}: ${part.text.vi}`).join(" ");
-  const roadmap = blueprint.roadmap.map((slot, index) => `${index + 1}. ${slot.topic} — ${slot.why.en}`).join(" ");
-  const roadmapVi = blueprint.roadmap.map((slot, index) => `${index + 1}. ${slot.topic} — ${slot.why.vi}`).join(" ");
+  const pattern = blueprint.system.find((part) => part.id === "titles")?.text.en.split(",")[0];
+  const systemParts = blueprint.system.filter((part) => part.id !== "titles" || !pattern || !positioning.includes(pattern));
+  const system = systemParts.map((part) => `${part.label.en}: ${part.text.en}`).join(" ");
+  const systemVi = systemParts.map((part) => `${part.label.vi}: ${part.text.vi}`).join(" ");
+  const roadmap = blueprint.roadmap.map((slot, index) => `${index + 1}. ${slot.workingTitle} — ${slot.why.en}`).join(" ");
+  const roadmapVi = blueprint.roadmap.map((slot, index) => `${index + 1}. ${slot.workingTitle} — ${slot.why.vi}`).join(" ");
   const missingEn = [
     blueprint.system.some((part) => part.id === "thumbnail") ? "" : " Thumbnail measures were not available, so do not invent a brightness, contrast, or colour number.",
     blueprint.system.some((part) => part.id === "visual") ? "" : " Visual style was not measured, so do not invent a pace, framing, or footage type.",
@@ -418,7 +458,7 @@ export function channelBlueprintMarkdown(blueprint: ChannelBlueprint, lang: "en"
     lines.push(vi ? "Chưa có ô mở kênh đủ bằng chứng đã đo." : "No launch slot had enough measured evidence.", "");
   } else {
     blueprint.roadmap.forEach((slot, index) => {
-      lines.push(`${index + 1}. ${slot.topic}. ${vi ? slot.why.vi : slot.why.en}`);
+      lines.push(`${index + 1}. ${slot.workingTitle}. ${vi ? slot.why.vi : slot.why.en}`);
     });
     lines.push("");
   }

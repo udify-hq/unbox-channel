@@ -3,7 +3,7 @@ import { median } from "../stats.ts";
 import { clock, type ChannelTeardown } from "../teardown.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import type { BreakdownResult } from "./breakdown.ts";
-import type { HookMark } from "./hook-comparison.ts";
+import { HOOK_MARKS, type HookMark } from "./hook-comparison.ts";
 import type { NextVideoIdea, NextVideoIdeas } from "./next-video-ideas.ts";
 
 /**
@@ -44,7 +44,7 @@ export interface BlueprintInput {
   visualPaces?: readonly number[];
 }
 
-const MARKS: readonly HookMark[] = ["question", "greeting", "intro", "throat", "promise", "stakes"];
+const MARKS = HOOK_MARKS;
 
 const MARK_EN: Record<HookMark, string> = {
   question: "ask a question",
@@ -53,6 +53,9 @@ const MARK_EN: Record<HookMark, string> = {
   throat: "start with a filler phrase",
   promise: "promise what the viewer will see",
   stakes: "name a problem",
+  scene: "open on a scene",
+  setting: "name a time or a place",
+  tension: "open on tension",
 };
 
 const MARK_VI: Record<HookMark, string> = {
@@ -62,6 +65,9 @@ const MARK_VI: Record<HookMark, string> = {
   throat: "mở bằng một cụm đệm",
   promise: "hứa điều người xem sẽ thấy",
   stakes: "nêu một vấn đề",
+  scene: "mở bằng một cảnh",
+  setting: "nêu thời gian hoặc nơi chốn",
+  tension: "mở bằng sự căng",
 };
 
 const PROMPT_LABEL: Record<BlueprintPromptId, { en: string; vi: string }> = {
@@ -106,24 +112,47 @@ function subjectOf(idea: NextVideoIdea, teardown: ChannelTeardown): string {
   return "this topic";
 }
 
-function fillFrame(pattern: string, subject: string): string | undefined {
+function ingWord(teardown: ChannelTeardown): string {
+  for (const video of teardown.longVideos) {
+    const word = video.title.split(/\s+/).find((item) => /ing$/i.test(item.replace(/[^A-Za-zÀ-ỹ]/g, "")) && item.length >= 5);
+    if (word) return word.replace(/[^A-Za-zÀ-ỹ]/g, "");
+  }
+  return "Making";
+}
+
+/** Placeholder numbers that fill a measured `[number]` slot. They are not a measured count. */
+export const FRAME_PLACEHOLDER = {
+  drafts: ["11", "15", "17"] as const,
+  launch: "21",
+};
+
+const DANGLING_END = new Set(["of", "the", "a", "an", "to", "and", "or", "for", "in", "on", "at", "with", "from", "by", "và", "của", "một", "cho", "với"]);
+
+function trimDanglingEnd(text: string): string {
+  const tokens = text.replace(/[.,;:!?]+$/g, "").split(/\s+/).filter(Boolean);
+  while (tokens.length > 1) {
+    const last = tokens[tokens.length - 1]!.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+    if (!DANGLING_END.has(last)) break;
+    tokens.pop();
+  }
+  return tokens.join(" ");
+}
+
+export function fillFrame(pattern: string, subject: string, number: string, ing: string): string | undefined {
   const words = subject.split(/\s+/).filter((word) => word !== "");
-  const used = new Set<string>();
-  const nextWord = (): string | undefined => {
-    const word = words.find((item) => !used.has(item.toLowerCase()));
-    if (!word) return undefined;
-    used.add(word.toLowerCase());
+  if (words.length === 0) return undefined;
+  let cursor = 0;
+  const nextWord = (): string => {
+    if (cursor >= words.length) return "";
+    const word = words[cursor]!;
+    cursor += 1;
     return word;
   };
-  let filled = pattern.replaceAll("[number]", "3");
-  for (const slot of ["[name]", "[-ing word]", "[…]"] as const) {
-    while (filled.includes(slot)) {
-      const word = nextWord();
-      if (!word) return undefined;
-      filled = filled.replace(slot, word);
-    }
+  let filled = pattern.replaceAll("[number]", number).replaceAll("[-ing word]", ing);
+  for (const slot of ["[name]", "[…]"] as const) {
+    while (filled.includes(slot)) filled = filled.replace(slot, nextWord());
   }
-  filled = filled.replace(/\s+/g, " ").trim();
+  filled = trimDanglingEnd(filled.replace(/\s+/g, " ").trim());
   if (filled === "") return subject;
   return filled.charAt(0).toUpperCase() + filled.slice(1);
 }
@@ -131,7 +160,7 @@ function fillFrame(pattern: string, subject: string): string | undefined {
 function traitTitle(traitId: string | undefined, subject: string): string {
   switch (traitId) {
     case "question":
-      return `Why ${subject}?`;
+      return `What changes in ${subject}`;
     case "number":
       return `3 ${subject}`;
     case "you":
@@ -139,7 +168,7 @@ function traitTitle(traitId: string | undefined, subject: string): string {
     case "brackets":
       return `${subject} (a closer look)`;
     case "colon-or-dash":
-      return `${subject}: the first check`;
+      return `${subject}, from the first step`;
     case "words-short":
     case "words-long":
     case "caps-word":
@@ -167,16 +196,17 @@ function draftTitles(subject: string, teardown: ChannelTeardown, idea: NextVideo
   const traitId = idea.pointsTo.find((point) => point.type === "top-vs-rest" && point.traitId)?.type === "top-vs-rest"
     ? idea.pointsTo.find((point) => point.type === "top-vs-rest")?.traitId
     : teardown.titleForms.traits.slice().sort((a, b) => b.seen - a.seen || a.id.localeCompare(b.id))[0]?.id;
-  const framed = frame ? fillFrame(frame.pattern, subject) : undefined;
+  const ing = ingWord(teardown);
+  const framed = frame ? fillFrame(frame.pattern, subject, FRAME_PLACEHOLDER.drafts[0], ing) : undefined;
   const first = framed ?? traitTitle(traitId, subject);
-  const second = first.trim().endsWith("?") ? `${subject}: what to check first` : `Why ${subject}?`;
-  let third = `${subject}: the first check`;
-  if (norm(third) === norm(first) || norm(third) === norm(second)) third = `3 checks for ${subject}`;
+  const second = frame ? (fillFrame(frame.pattern, subject, FRAME_PLACEHOLDER.drafts[1], ing) ?? `A closer look at ${subject}`) : `A closer look at ${subject}`;
+  let third = frame ? (fillFrame(frame.pattern, subject, FRAME_PLACEHOLDER.drafts[2], ing) ?? `Where ${subject} starts`) : `Where ${subject} starts`;
+  if (norm(third) === norm(first) || norm(third) === norm(second)) third = `Where ${subject} starts`;
   const titles = [distinct(first, taken, subject), distinct(second, taken, subject), distinct(third, taken, subject)];
   if (frame) {
     const note = {
-      en: `Uses the title pattern seen in ${frame.titles.length} of ${teardown.titleForms.titles} titles: ${frame.pattern}`,
-      vi: `Dùng mẫu tiêu đề thấy ở ${frame.titles.length} trên ${teardown.titleForms.titles} tiêu đề: ${frame.pattern}`,
+      en: `Uses the title pattern seen in ${frame.titles.length} of ${teardown.titleForms.titles} titles: ${frame.pattern}. A number in a draft fills the frame and is a placeholder, not a measured count.`,
+      vi: `Dùng mẫu tiêu đề thấy ở ${frame.titles.length} trên ${teardown.titleForms.titles} tiêu đề: ${frame.pattern}. Số trong tiêu đề nháp điền vào mẫu và là chỗ trống, không phải số đã đo.`,
     };
     return { titles, patternNote: note };
   }

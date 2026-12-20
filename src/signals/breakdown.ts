@@ -396,11 +396,26 @@ function catchphrases(rows: readonly ReadRow[]): Phrase[] {
       phrase.hits.push(hit);
     }
   }
-  const repeated = [...byKey.values()].filter((phrase) => phrase.hits.length >= MIN_REPEAT);
+  const repeated = [...byKey.values()].filter((phrase) => phrase.hits.length >= MIN_REPEAT && !fillerWindow(phrase.key));
   const earliest = (phrase: Phrase) => phrase.hits.reduce((best, hit) => (typeof hit.start === "number" && hit.start < best ? hit.start : best), Number.POSITIVE_INFINITY);
   const firstId = (phrase: Phrase) => phrase.hits.reduce((best, hit) => (hit.videoId < best ? hit.videoId : best), phrase.hits[0]?.videoId ?? "");
-  repeated.sort((a, b) => b.hits.length - a.hits.length || earliest(a) - earliest(b) || firstId(a).localeCompare(firstId(b)) || a.key.localeCompare(b.key));
+  const openingFirst = (phrase: Phrase) => (phrase.hits.some((hit) => typeof hit.start === "number" && hit.start < VIDEO_TEARDOWN.hookSeconds) ? 0 : 1);
+  repeated.sort((a, b) => openingFirst(a) - openingFirst(b) || b.hits.length - a.hits.length || earliest(a) - earliest(b) || firstId(a).localeCompare(firstId(b)) || a.key.localeCompare(b.key));
   return collapseCatchphrases(repeated);
+}
+
+const FILLER_KEYS = new Set(["and if you want to", "all the way to the", "at the edge of the", "và nếu bạn muốn", "cho đến khi nào"]);
+const DANGLING_START = new Set(["and", "or", "but", "if", "so", "và", "nếu"]);
+const DANGLING_END = new Set(["the", "a", "an", "to", "of", "and", "or", "if", "của", "và", "một"]);
+
+/** A filler window or a truncated clause is not a catchphrase. */
+function fillerWindow(key: string): boolean {
+  if (FILLER_KEYS.has(key)) return true;
+  const tokens = key.split(" ");
+  if (tokens.length !== WINDOW) return false;
+  if (DANGLING_START.has(tokens[0]!)) return true;
+  if (DANGLING_END.has(tokens[tokens.length - 1]!)) return true;
+  return tokens.filter((token) => !STOPWORDS.has(token)).length < 2;
 }
 
 function sharedVideoCount(a: Phrase, b: Phrase): number {

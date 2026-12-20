@@ -12,9 +12,9 @@
 
 ## Bạn nhận được gì
 
-- **Thấy rõ điểm chung của các video nhiều lượt xem.** Chủ đề, mẫu tiêu đề, độ dài, thumbnail, nhịp đăng và 30 giây mở đầu. Tự điều chỉnh theo quy mô kênh, kèm ghi chú cỡ mẫu khi kênh còn ít video.
+- **Thấy rõ điểm chung của các video nhiều lượt xem.** Chủ đề, mẫu tiêu đề, độ dài, thumbnail, nhịp đăng và 30 giây mở đầu, kể cả mở đầu kiểu kể chuyện. Video chưa đủ 7 ngày không vào nhóm mở đầu thấp và không kéo ghi chú tụt view. Tự điều chỉnh theo quy mô kênh, kèm ghi chú cỡ mẫu khi kênh còn ít video.
 - **Đọc khán giả từ bình luận.** Câu hỏi của người xem, chủ đề họ muốn xem, điều họ thích, và khoảng trống so với kênh tham chiếu.
-- **Biến nhận xét thành việc làm trong 1 lần bấm.** 3 tiêu đề sẵn dùng, một prompt sản xuất video, và bản thiết kế kênh 7 phần.
+- **Biến nhận xét thành việc làm trong 1 lần bấm.** 3 tiêu đề nháp theo mẫu tiêu đề đã đo, một prompt sản xuất video, và bản thiết kế kênh mà mỗi ô mở kênh có một tiêu đề làm việc.
 - **Số thật, miễn phí, chạy trên máy.** Không cần khóa API, không có số do AI bịa, và lần chạy sau nêu thay đổi từ lần trước.
 
 ## Ba cách dùng
