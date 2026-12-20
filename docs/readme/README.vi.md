@@ -4,7 +4,7 @@
 
 [![npm version](https://img.shields.io/npm/v/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![npm downloads](https://img.shields.io/npm/dm/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![CI](https://img.shields.io/github/actions/workflow/status/udify-hq/unbox-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/udify-hq/unbox-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](../../LICENSE) [![sister project: unslop-channel](https://img.shields.io/badge/sister_project-unslop--channel-8A2BE2?style=flat-square)](https://github.com/udify-hq/unslop-channel) [![unbox-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/udify-hq/unbox-channel/badges/score.svg)](https://glama.ai/mcp/servers/udify-hq/unbox-channel)
 
-**Mổ xẻ mọi kênh YouTube trong 30 giây — miễn phí, chạy trên máy, không cần khóa API.**
+**Phân tích một kênh YouTube công khai từ các trang công khai — miễn phí, chạy trên máy, không cần khóa API.**
 
 ![Báo cáo HTML của kênh hư cấu Volt Bench Repairs: thẻ DNA kênh, so sánh mở đầu 30 giây, và hai tab Bản thiết kế video tiếp theo cùng Dựng bản thiết kế kênh](../../.github/assets/report-v050.png)
 
@@ -12,7 +12,7 @@
 
 ## Bạn nhận được gì
 
-- **Hiểu điều gì đi cùng lượt xem.** Chủ đề, mẫu tiêu đề, độ dài, thumbnail, nhịp đăng, và mở đầu 30 giây. Dùng được cho kênh mới, kênh nhỏ, và kênh đã ổn định.
+- **Thấy rõ điểm chung của các video nhiều lượt xem.** Chủ đề, mẫu tiêu đề, độ dài, thumbnail, nhịp đăng và 30 giây mở đầu. Tự điều chỉnh theo quy mô kênh, kèm ghi chú cỡ mẫu khi kênh còn ít video.
 - **Đọc khán giả từ bình luận.** Câu hỏi của người xem, chủ đề họ muốn xem, điều họ thích, và khoảng trống so với kênh tham chiếu.
 - **Biến nhận xét thành việc làm trong 1 lần bấm.** 3 tiêu đề sẵn dùng, một prompt sản xuất video, và bản thiết kế kênh 7 phần.
 - **Số thật, miễn phí, chạy trên máy.** Không cần khóa API, không có số do AI bịa, và lần chạy sau nêu thay đổi từ lần trước.
