@@ -110,7 +110,7 @@ const blocks = (html: string) => {
 };
 
 const ideasBlock = (langBlock: string): string => {
-  const start = langBlock.indexOf('<section class="col next">');
+  const start = langBlock.indexOf('<section class="col next"');
   assert.ok(start >= 0, "next video ideas section");
   const end = langBlock.indexOf("</section>", start);
   assert.ok(end > start);
@@ -118,7 +118,7 @@ const ideasBlock = (langBlock: string): string => {
 };
 
 const playbookBlock = (langBlock: string): string => {
-  const start = langBlock.indexOf('<section class="col change">');
+  const start = langBlock.indexOf('<section class="col change"');
   assert.ok(start >= 0, "channel playbook column");
   const end = langBlock.indexOf("</section>", start);
   assert.ok(end > start);

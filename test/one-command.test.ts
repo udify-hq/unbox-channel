@@ -332,7 +332,7 @@ test("a finished breakdown with no keep line and no change line does not fall ba
     const enAt = html.indexOf('<div class="en" lang="en">');
     const viAt = html.indexOf('<div class="vi" lang="vi">');
     const en = html.slice(enAt, viAt);
-    const keepColumn = en.match(/<section class="col keep">[\s\S]*?<\/section>/)?.[0] ?? "";
+    const keepColumn = en.match(/<section class="col keep"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? "";
     assert.match(keepColumn, /No clear pattern among top videos yet\./);
     assert.doesNotMatch(keepColumn, /class="text"/);
     assert.doesNotMatch(keepColumn, /Contains a number/);

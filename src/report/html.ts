@@ -179,9 +179,18 @@ function figure(f: Report["figures"][number], lang: "en" | "vi", r: Report): str
   return `<div class="fig${x.id === "highest-ratio" && !x.standIn ? " hot" : ""}"><div class="big">${esc(big)}</div><div class="small">${esc(small)}</div></div>`;
 }
 
-function column(title: string, sub: string, cls: string, body: string): string {
+function column(title: string, sub: string, cls: string, body: string, id: string): string {
   const aside = sub ? `<span>${sub}</span>` : "";
-  return `<section class="col ${cls}"><header><h2>${title}</h2>${aside}</header>${body}</section>`;
+  return `<section class="col ${cls}" id="${id}"><header><h2>${title}</h2>${aside}</header>${body}</section>`;
+}
+
+function jumpBar(lang: "en" | "vi", cols: { keep: { title: string }; change: { title: string }; next: { title: string } }): string {
+  const label = lang === "vi" ? "Chuyển tới phần" : "Jump to section";
+  return `<nav class="jump" aria-label="${label}"><a href="#keep-${lang}">${esc(cols.keep.title)}</a><a href="#change-${lang}">${esc(cols.change.title)}</a><a href="#next-${lang}">${esc(cols.next.title)}</a></nav>`;
+}
+
+function cardGrid(body: string): string {
+  return `<div class="col-cards">${body}</div>`;
 }
 
 function headlineVi(r: Report): string {
@@ -802,9 +811,9 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
     ? `Unbox · mổ xẻ kênh · ${channelAnchor(r.channel)} · ${esc(count)}${r.readDate ? ` · đọc ${esc(r.readDate)}` : ""}`
     : `Unbox channel breakdown · ${channelAnchor(r.channel)} · ${esc(count)}${r.readDate ? ` · read ${esc(r.readDate)}` : ""}`;
   const quoteById = new Map((opts.nextVideoIdeas?.breakdown.keep ?? []).map((item) => [item.id, item.quotes]));
-  const keepBody = r.keep.length ? r.keep.map((l) => line(l, "keep", lang, r.teardown, quoteById.get(l.id) ?? [])).join("") : `<p class="empty">${vi ? EMPTY_VI.keep : "No clear pattern among top videos yet."}</p>`;
+  const keepBody = r.keep.length ? cardGrid(r.keep.map((l) => line(l, "keep", lang, r.teardown, quoteById.get(l.id) ?? [])).join("")) : `<p class="empty">${vi ? EMPTY_VI.keep : "No clear pattern among top videos yet."}</p>`;
   const playbook = playbookLines(r, opts.nextVideoIdeas?.breakdown);
-  const changeBody = playbook.length ? playbook.map((l) => line(l, "change", lang, r.teardown)).join("") : `<p class="empty">${vi ? EMPTY_VI.change : "No playbook pattern yet."}</p>`;
+  const changeBody = playbook.length ? cardGrid(playbook.map((l) => line(l, "change", lang, r.teardown)).join("")) : `<p class="empty">${vi ? EMPTY_VI.change : "No playbook pattern yet."}</p>`;
   const blueprint = opts.nextVideoIdeas
     ? (opts.nextVideoIdeas.breakdown.nextVideoBlueprint ?? buildNextVideoBlueprint({ teardown: r.teardown, ideas: opts.nextVideoIdeas.ideas, breakdown: opts.nextVideoIdeas.breakdown }))
     : undefined;
@@ -862,10 +871,11 @@ ${showEstimate ? `<p class="est">${vi ? ESTIMATE_VI : ESTIMATE}</p>` : ""}
 <div class="chart">${timelineSvg(r.timeline, lang)}
 <details open><summary class="small">${summary}</summary>${dataTable(r, lang)}</details>
 </div>
+${jumpBar(lang, cols)}
 <div class="cols">
-${column(cols.keep.title, cols.keep.sub, "keep", keepBody)}
-${column(cols.change.title, cols.change.sub, "change", changeBody)}
-${column(cols.next.title, cols.next.sub, "next", nextBody)}
+${column(cols.keep.title, cols.keep.sub, "keep", keepBody, `keep-${lang}`)}
+${column(cols.change.title, cols.change.sub, "change", changeBody, `change-${lang}`)}
+${column(cols.next.title, cols.next.sub, "next", nextBody, `next-${lang}`)}
 </div>
 ${r.oneChannel ? `<p class="small">${vi ? ONE_CHANNEL_VI : "These are this channel's patterns, which may be its own style. Add 2–4 channels of the same niche to see what they share."}</p>` : ""}
 ${hookBlock(r.teardown.hookComparison, lang, dnaLabelsRatio)}
@@ -945,7 +955,7 @@ function blueprintBlock(blueprint: NextVideoBlueprint | undefined, plan: Channel
   const nextPanel = ideasReady && blueprint
     ? `<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="all-${lang}">${copyAll}</button></p>
 <pre class="blueprint-copy" hidden id="all-${lang}">${esc(allProductionPrompts(blueprint, lang))}</pre>
-${ideas}`
+${cardGrid(ideas)}`
     : "";
   const channelTab = plan
     ? `<button type="button" role="tab" aria-selected="${ideasReady ? "false" : "true"}" data-blueprint-tab="channel">${vi ? "Dựng bản thiết kế kênh A→Z" : "Build Your Channel Blueprint"}</button>`
@@ -1035,8 +1045,13 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.025em;font-weight:700;margin
 .fig.hot{border:2px solid var(--hot);padding:17px 19px 15px}.fig.hot .big{color:var(--hot)}
 .big{font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1.1}.big.muted{color:var(--muted);font-size:22px;letter-spacing:0}.small{color:var(--muted);font-size:14px;line-height:1.45}
 .chart{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 18px 14px;margin:8px 0 22px;box-shadow:var(--shadow)}.chart svg{width:100%;height:auto;display:block}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:8px 0 18px}
-.col{background:var(--card);color:var(--cardink);border-radius:16px;padding:20px 22px 18px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.jump{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0 14px}
+.jump a{color:var(--link);font-size:14px;text-decoration:none}
+.jump a:hover,.jump a:focus-visible{text-decoration:underline;text-underline-offset:3px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:8px 0 18px}
+.col{background:var(--card);color:var(--cardink);border-radius:16px;padding:20px 22px 18px;border:1px solid var(--line);box-shadow:var(--shadow);scroll-margin-top:12px}
+.col-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px 16px;align-items:start}
+.col-cards>details.line{margin:0}
 .col.keep{border:2px solid var(--keep)}.col.change{border:2px solid var(--hot)}
 .col header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.col h2{margin:0 0 10px;font-size:22px;letter-spacing:-.02em}.col header span{color:var(--muted);font-size:13.5px}
 .dots{letter-spacing:2px;overflow-wrap:anywhere}.dots.keep{color:var(--keep)}.dots.change{color:var(--hot)}.dots .off{color:#ddd8e4}.note{color:var(--muted);font-size:13px}.tag{font-size:12px;border:1px solid #c5cad6;border-radius:4px;padding:0 4px;color:var(--muted)}
@@ -1053,7 +1068,7 @@ footer{color:var(--muted);font-size:13px;line-height:1.5;margin-top:48px;padding
 .en,.vi{padding:8px 16px 56px}
 .lang-switch{padding:20px 16px 0}
 h1{font-size:28px;line-height:1.2}
-.figs,.cols,.hook-cols{grid-template-columns:minmax(0,1fr)}
+.figs,.hook-cols,.col-cards{grid-template-columns:minmax(0,1fr)}
 .chart,.fig,.col,.dna,.hooks,.changed,.table-wrap,pre{max-width:100%;min-width:0}
 pre{overflow-x:auto}
 table{max-width:none}
@@ -1061,9 +1076,12 @@ table{max-width:none}
 @media print{
 body{background:#fff;color:#000;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif}
 details,details>*{display:block !important}
-.lang-switch,.dna-actions,.blueprint-actions,.report-actions,button:not([role=tab]){display:none !important}
+.lang-switch,.jump,.dna-actions,.blueprint-actions,.report-actions,button:not([role=tab]){display:none !important}
 [role=tab]{display:inline-block !important}
-.chart,.fig,.col,.dna,.hooks,.changed,.blueprint,.blueprint-idea,.hook-video{box-shadow:none;break-inside:avoid}
+.cols{grid-template-columns:minmax(0,1fr)}
+.col-cards{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.chart,.fig,.dna,.hooks,.changed,.blueprint,.blueprint-idea,.blueprint-prompt,.hook-video,details.line{box-shadow:none;break-inside:avoid}
+.col{box-shadow:none}
 .chart{background:#fff}
 .en,.vi{max-width:none;padding:0}
 #lang-en:checked ~ .report .vi{display:none !important}

@@ -155,7 +155,7 @@ test("test 7: the HTML has one inline script, no external source, no image data;
   assert.doesNotMatch(html, /<[a-z][^>]*\ssrc=/i, "no tag loads a source");
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;&quot;&gt;&lt;img src=x onerror=alert\(2\)&gt;/);
   assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">/);
-  for (const href of html.match(/href="[^"]*"/g) ?? []) assert.match(href, /^href="https:\/\/(www\.youtube\.com\/(watch\?v=|channel\/|@)|github\.com\/udify-hq\/unbox-channel|twitter\.com\/intent\/tweet|www\.facebook\.com\/sharer\/sharer\.php|www\.linkedin\.com\/sharing\/share-offsite\/)/, href);
+  for (const href of html.match(/href="[^"]*"/g) ?? []) assert.match(href, /^href="(#(keep|change|next)-(en|vi)|https:\/\/(www\.youtube\.com\/(watch\?v=|channel\/|@)|github\.com\/udify-hq\/unbox-channel|twitter\.com\/intent\/tweet|www\.facebook\.com\/sharer\/sharer\.php|www\.linkedin\.com\/sharing\/share-offsite\/))/, href);
   assert.match(html, /Some labels may be tuned as we learn more\. Patterns are correlations, not causes\. No view or revenue prediction\./);
   assert.equal(html.includes("Labels marked provisional"), false);
   assert.match(html, /Một số cách gọi có thể được chỉnh khi chúng tôi biết thêm\./);
