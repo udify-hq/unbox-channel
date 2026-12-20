@@ -73,7 +73,7 @@ const decode = (text: string) => text.replace(/&quot;/g, '"').replace(/&#39;/g, 
 function section(html: string, id: string): string {
   const at = html.indexOf(`id="${id}"`);
   assert.ok(at >= 0, id);
-  const next = html.indexOf('<section class="col ', at + 1);
+  const next = html.indexOf('<details class="col ', at + 1);
   return html.slice(at, next < 0 ? undefined : next);
 }
 

@@ -185,12 +185,12 @@ function figure(f: Report["figures"][number], lang: "en" | "vi", r: Report): str
 
 function column(title: string, sub: string, cls: string, body: string, id: string): string {
   const aside = sub ? `<p class="col-sub">${esc(sub)}</p>` : "";
-  return `<section class="col ${cls}" id="${id}"><header><h2>${title}</h2>${aside}</header>${body}</section>`;
+  return `<details class="col ${cls}" id="${id}" open><summary><h2>${title}</h2></summary>${aside}${body}</details>`;
 }
 
-function jumpBar(lang: "en" | "vi", cols: { keep: { title: string }; change: { title: string }; next: { title: string } }): string {
+function jumpBar(lang: "en" | "vi", cols: { keep: { title: string }; change: { title: string }; next: { title: string }; channel: { title: string } }): string {
   const label = lang === "vi" ? "Chuyển tới phần" : "Jump to section";
-  return `<nav class="jump" aria-label="${label}"><a href="#keep-${lang}">${esc(cols.keep.title)}</a><a href="#change-${lang}">${esc(cols.change.title)}</a><a href="#next-${lang}">${esc(cols.next.title)}</a></nav>`;
+  return `<nav class="jump" aria-label="${label}"><a href="#keep-${lang}">${esc(cols.keep.title)}</a><a href="#change-${lang}">${esc(cols.change.title)}</a><a href="#next-${lang}">${esc(cols.next.title)}</a><a href="#channel-${lang}">${esc(cols.channel.title)}</a></nav>`;
 }
 
 function cardGrid(body: string): string {
@@ -826,8 +826,13 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
     : undefined;
   const channelPlan = builtPlan && channelBlueprintHasContent(builtPlan) ? builtPlan : undefined;
   const nextBody = opts.nextVideoIdeas
-    ? `${prose(ideasText(opts.nextVideoIdeas, lang, surface, r.teardown))}${blueprint || channelPlan ? blueprintBlock(blueprint, channelPlan, lang) : ""}`
+    ? `${prose(ideasText(opts.nextVideoIdeas, lang, surface, r.teardown))}${blueprint ? nextBlueprintBody(blueprint, lang) : ""}`
     : `<p class="empty">${vi ? "Ý tưởng video tiếp theo hiện sau khi phân tích kênh." : "Next video ideas appear after a channel breakdown."}</p>`;
+  const channelBody = opts.nextVideoIdeas
+    ? channelPlan
+      ? channelBlueprintPanel(channelPlan, lang)
+      : `<p class="empty">${vi ? "Chưa có bản thiết kế xây kênh." : "No channel blueprint yet."}</p>`
+    : `<p class="empty">${vi ? "Bản thiết kế xây kênh hiện sau khi phân tích kênh." : "The channel blueprint appears after a channel breakdown."}</p>`;
   const steps = r.next
     .map((n) => {
       const command = surface === "cli" && n.command ? ` <code>${esc(n.command)}</code>` : "";
@@ -862,6 +867,7 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
         keep: { title: "What drives views", sub: "" },
         change: { title: "Channel playbook", sub: "Patterns this channel repeats across its titles, thumbnails, length, and topics." },
         next: { title: "Next Video Blueprint", sub: "" },
+        channel: { title: "Build Your Channel Blueprint", sub: "" },
       };
   const summary = vi ? "Số liệu" : "Data";
   const brand = opts.orgLinks === false ? "Unbox" : link("https://github.com/udify-hq/unbox-channel", "Unbox");
@@ -886,6 +892,7 @@ ${jumpBar(lang, cols)}
 ${column(cols.keep.title, cols.keep.sub, "keep", keepBody, `keep-${lang}`)}
 ${column(cols.change.title, cols.change.sub, "change", changeBody, `change-${lang}`)}
 ${column(cols.next.title, cols.next.sub, "next", nextBody, `next-${lang}`)}
+${column(cols.channel.title, cols.channel.sub, "channel", channelBody, `channel-${lang}`)}
 </div>
 ${r.oneChannel ? `<p class="small">${vi ? ONE_CHANNEL_VI : "These are this channel's patterns, which may be its own style. Add 2–4 channels of the same niche to see what they share."}</p>` : ""}
 ${hookBlock(r.teardown.hookComparison, lang, dnaLabelsRatio)}
@@ -930,20 +937,19 @@ function channelBlueprintPanel(plan: ChannelBlueprint, lang: "en" | "vi"): strin
     : `<p>${vi ? "Chưa có ô mở kênh đủ bằng chứng đã đo." : "No launch slot had enough measured evidence."}</p>`;
   const copy = vi ? "Sao chép prompt bản thiết kế kênh A→Z" : "Copy A-to-Z Channel Blueprint Prompt";
   const prompt = vi ? plan.prompt.vi : plan.prompt.en;
-  return `<h3>${vi ? "Định vị" : "Positioning"}</h3><ul>${position}</ul>
-<h3>${vi ? "Hệ sản xuất" : "Production system"}</h3><ul>${system}</ul>
-<h3>${vi ? "Chuỗi video mở kênh" : "Launch sequence"}</h3>${roadmap}
-<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="channel-${lang}">${copy}</button></p>
-<pre class="blueprint-copy" hidden id="channel-${lang}">${esc(prompt)}</pre>`;
+  return `${cardGrid(`<article class="blueprint-card"><h3>${vi ? "Định vị" : "Positioning"}</h3><ul>${position}</ul></article>
+<article class="blueprint-card"><h3>${vi ? "Hệ sản xuất" : "Production system"}</h3><ul>${system}</ul></article>
+<article class="blueprint-card"><h3>${vi ? "Chuỗi video mở kênh" : "Launch sequence"}</h3>${roadmap}</article>`)}
+<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="channel-prompt-${lang}">${copy}</button></p>
+<pre class="blueprint-copy" hidden id="channel-prompt-${lang}">${esc(prompt)}</pre>`;
 }
 
-function blueprintBlock(blueprint: NextVideoBlueprint | undefined, plan: ChannelBlueprint | undefined, lang: "en" | "vi"): string {
-  const ideasReady = (blueprint?.ideas.length ?? 0) > 0;
-  if (!ideasReady && !plan) return "";
+function nextBlueprintBody(blueprint: NextVideoBlueprint, lang: "en" | "vi"): string {
+  if (blueprint.ideas.length === 0) return "";
   const vi = lang === "vi";
   const copyAll = vi ? "Sao chép prompt sản xuất video" : "Copy Video Production Prompt";
   const copy = vi ? "Sao chép" : "Copy";
-  const ideas = (blueprint?.ideas ?? [])
+  const ideas = blueprint.ideas
     .map((idea, index) => {
       const titles = idea.titles
         .map(
@@ -962,28 +968,9 @@ function blueprintBlock(blueprint: NextVideoBlueprint | undefined, plan: Channel
       return `<section class="blueprint-idea"><h3>${vi ? `Ý ${index + 1}` : `Idea ${index + 1}`}</h3><p class="small">${esc(vi ? idea.patternNote.vi : idea.patternNote.en)}</p><ul class="blueprint-titles">${titles}</ul>${opening}${length}${prompts}</section>`;
     })
     .join("");
-  const nextPanel = ideasReady && blueprint
-    ? `<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="all-${lang}">${copyAll}</button></p>
+  return `<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="all-${lang}">${copyAll}</button></p>
 <pre class="blueprint-copy" hidden id="all-${lang}">${esc(allProductionPrompts(blueprint, lang))}</pre>
-${cardGrid(ideas)}`
-    : "";
-  const channelTab = plan
-    ? `<button type="button" role="tab" aria-selected="${ideasReady ? "false" : "true"}" data-blueprint-tab="channel">${vi ? "Dựng bản thiết kế kênh A→Z" : "Build Your Channel Blueprint"}</button>`
-    : "";
-  const channelPanel = plan
-    ? `<div role="tabpanel" data-blueprint-panel="channel"${ideasReady ? " hidden" : ""}>${channelBlueprintPanel(plan, lang)}</div>`
-    : "";
-  const nextTab = ideasReady
-    ? `<button type="button" role="tab" aria-selected="true" data-blueprint-tab="next">${vi ? "Bản thiết kế video tiếp theo" : "Next Video Blueprint"}</button>`
-    : "";
-  const nextPanelHtml = ideasReady ? `<div role="tabpanel" data-blueprint-panel="next">${nextPanel}</div>` : "";
-  return `<details class="blueprint" open><summary><h2>${vi ? "Bản thiết kế video tiếp theo" : "Next Video Blueprint"}</h2></summary>
-<div class="blueprint-tabs">
-<div role="tablist">${nextTab}${channelTab}</div>
-${nextPanelHtml}
-${channelPanel}
-</div>
-</details>`;
+${cardGrid(ideas)}`;
 }
 
 function dnaCard(r: Report, lang: "en" | "vi"): string {
@@ -1021,16 +1008,13 @@ html{color-scheme:light}
 .dna-actions button,.dna-actions a,.report-actions button{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer}
 .report-actions{margin:12px 0 0}
 .dna-summary{display:none}
-.blueprint{margin:12px 0 0}.blueprint>summary{cursor:pointer;list-style:none}.blueprint>summary::-webkit-details-marker{display:none}
-.blueprint h2{display:inline;margin:0;font-size:18px}
-.blueprint-tabs [role="tablist"]{display:flex;gap:8px;margin:10px 0}
-.blueprint-tabs [role="tab"]{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink);cursor:pointer}
-.blueprint-tabs [role="tab"][aria-selected="true"]{background:var(--ink);color:#fff}
-.blueprint-tabs [role="tabpanel"][hidden]{display:none}
-.blueprint-idea{margin:12px 0;padding-top:8px;border-top:1px solid var(--line)}
+.blueprint-idea{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.blueprint-card{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.blueprint-card h3{margin:0 0 8px;font-size:16px}
+.blueprint-card ul,.blueprint-card ol{margin:0;padding-left:1.2em}
 .blueprint-titles{margin:8px 0;padding-left:1.2em}.blueprint-titles li{margin:0 0 6px}
 .blueprint-prompt{margin:10px 0}.blueprint-prompt h4{margin:0 0 4px;font-size:15px}
-.blueprint button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff;color:var(--ink);cursor:pointer}
+.col button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff;color:var(--ink);cursor:pointer}
 .blueprint-copy{display:none}
 .changed{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:12px 0 18px;box-shadow:var(--shadow)}
 .changed>summary{cursor:pointer;list-style:none}.changed>summary::-webkit-details-marker{display:none}
@@ -1063,7 +1047,7 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.025em;font-weight:700;margin
 .col-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px 16px;align-items:start}
 .col-cards>details.line{margin:0}
 .col.keep{border:2px solid var(--keep)}.col.change{border:2px solid var(--hot)}
-.col header{display:block}.col h2{margin:0 0 10px;font-size:22px;letter-spacing:-.02em}.col-sub{color:var(--muted);font-size:13.5px;margin:-4px 0 12px}.surface{display:inline-block;margin-right:6px;padding:0 7px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted);vertical-align:1px}
+.col>summary{cursor:pointer;list-style:none}.col>summary::-webkit-details-marker{display:none}.col h2{margin:0 0 10px;font-size:22px;letter-spacing:-.02em}.col-sub{color:var(--muted);font-size:13.5px;margin:-4px 0 12px}.surface{display:inline-block;margin-right:6px;padding:0 7px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted);vertical-align:1px}
 .dots{letter-spacing:2px;overflow-wrap:anywhere}.dots.keep{color:var(--keep)}.dots.change{color:var(--hot)}.dots .off{color:#ddd8e4}.note{color:var(--muted);font-size:13px}.tag{font-size:12px;border:1px solid #c5cad6;border-radius:4px;padding:0 4px;color:var(--muted)}
 details.line{margin:12px 0}details.line summary{cursor:pointer;list-style:none}details.line summary::-webkit-details-marker{display:none}
 ul.evidence{font-size:14px;margin:8px 0 0;padding-left:18px}
@@ -1086,11 +1070,10 @@ table{max-width:none}
 @media print{
 body{background:#fff;color:#000;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif}
 details,details>*{display:block !important}
-.lang-switch,.jump,.dna-actions,.blueprint-actions,.report-actions,button:not([role=tab]){display:none !important}
-[role=tab]{display:inline-block !important}
+.lang-switch,.jump,.dna-actions,.blueprint-actions,.report-actions,button{display:none !important}
 .cols{grid-template-columns:minmax(0,1fr)}
 .col-cards{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
-.chart,.fig,.dna,.hooks,.changed,.blueprint,.blueprint-idea,.blueprint-prompt,.hook-video,details.line{box-shadow:none;break-inside:avoid}
+.chart,.fig,.dna,.hooks,.changed,.blueprint-idea,.blueprint-card,.blueprint-prompt,.hook-video,details.line{box-shadow:none;break-inside:avoid}
 .col{box-shadow:none}
 .chart{background:#fff}
 .en,.vi{max-width:none;padding:0}

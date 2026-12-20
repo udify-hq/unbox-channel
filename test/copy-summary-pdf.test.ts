@@ -251,8 +251,7 @@ describe("PDF export", { concurrency: 1 }, () => {
     assert.match(print, /print-color-adjust:\s*exact/);
     assert.match(print, /break-inside:\s*avoid/);
     assert.match(print, /\.lang-switch/);
-    assert.match(print, /button:not\(\[role=tab\]\)/);
-    assert.match(print, /\[role=tab\]/);
+    assert.match(print, /\.report-actions,button\{display:none !important\}/);
     assert.match(print, /details,details>\*\{display:block !important\}/);
     assert.match(print, /#lang-en:checked ~ \.report \.vi\{display:none !important\}/);
     assert.match(print, /#lang-vi:checked ~ \.report \.en\{display:none !important\}/);
@@ -330,8 +329,8 @@ describe("PDF export", { concurrency: 1 }, () => {
 async function clickCopyButtons(page: Page, lang: "en" | "vi"): Promise<number> {
   const sheet = lang === "vi" ? ".vi" : ".en";
   const copied = lang === "vi" ? "Đã sao chép" : "Copied";
-  const nextButtons = page.locator(`${sheet} [data-dna-copy], ${sheet} [data-blueprint-panel="next"] [data-blueprint-copy]`);
-  const channelTab = page.locator(`${sheet} [data-blueprint-tab="channel"]`);
+  const nextButtons = page.locator(`${sheet} [data-dna-copy], ${sheet} #next-${lang} [data-blueprint-copy]`);
+  const channelButtons = page.locator(`${sheet} #channel-${lang} [data-blueprint-copy]`);
   let clicked = 0;
   const copyOne = async (button: ReturnType<Page["locator"]>) => {
     const target = await button.getAttribute("data-copy-target");
@@ -349,12 +348,8 @@ async function clickCopyButtons(page: Page, lang: "en" | "vi"): Promise<number> 
   };
   const nextCount = await nextButtons.count();
   for (let i = 0; i < nextCount; i++) await copyOne(nextButtons.nth(i));
-  if ((await channelTab.count()) > 0) {
-    await channelTab.click();
-    const channelButtons = page.locator(`${sheet} [data-blueprint-panel="channel"] [data-blueprint-copy]`);
-    const channelCount = await channelButtons.count();
-    for (let i = 0; i < channelCount; i++) await copyOne(channelButtons.nth(i));
-  }
+  const channelCount = await channelButtons.count();
+  for (let i = 0; i < channelCount; i++) await copyOne(channelButtons.nth(i));
   return clicked;
 }
 

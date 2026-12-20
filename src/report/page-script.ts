@@ -117,18 +117,6 @@ document.addEventListener("click",function(event){
     var node=id?document.getElementById(id):null;
     finishCopy(blueprintCopy,node&&node.textContent?node.textContent:"");
   }
-  var blueprintTab=target.closest("[data-blueprint-tab]");
-  if(blueprintTab){
-    var root=blueprintTab.closest(".blueprint-tabs");
-    if(root){
-      var name=blueprintTab.getAttribute("data-blueprint-tab");
-      root.querySelectorAll("[data-blueprint-tab]").forEach(function(other){other.setAttribute("aria-selected",other===blueprintTab?"true":"false");});
-      root.querySelectorAll("[data-blueprint-panel]").forEach(function(panel){
-        if(panel.getAttribute("data-blueprint-panel")===name)panel.removeAttribute("hidden");
-        else panel.setAttribute("hidden","");
-      });
-    }
-  }
   if(target.closest("[data-dna-download]"))download();
   if(target.closest("[data-print-pdf]"))printPdf();
 });

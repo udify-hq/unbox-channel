@@ -206,10 +206,10 @@ test("Markdown, HTML, the chat summary, and the extension show the blueprint in 
   const html = renderHtml(report, { markdown: renderMarkdown(teardown), nextVideoIdeas: { ideas, breakdown } });
   const english = html.split('<div class="vi"')[0] ?? "";
   const vietnamese = html.split('<div class="vi"')[1] ?? "";
-  assert.match(english, /<details class="blueprint" open>/);
+  assert.match(english, /<details class="col next" id="next-en" open>/);
   assert.match(english, /Next Video Blueprint/);
-  assert.match(english, /data-blueprint-tab="next"/);
-  assert.match(english, /Build Your Channel Blueprint/);
+  assert.doesNotMatch(english, /data-blueprint-tab/);
+  assert.match(english, /<details class="col channel" id="channel-en" open>/);
   assert.match(english, /Copy Video Production Prompt/);
   assert.match(english, /data-blueprint-copy/);
   assert.match(html, /execCommand\("copy"\)/);
@@ -219,7 +219,7 @@ test("Markdown, HTML, the chat summary, and the extension show the blueprint in 
   assert.doesNotMatch(english, BANNED);
 
   const extension = renderHtml(report, { markdown: renderMarkdown(teardown), nextVideoIdeas: { ideas, breakdown }, surface: "extension" });
-  assert.match(extension, /<details class="blueprint" open>/);
+  assert.match(extension, /<details class="col next" id="next-en" open>/);
   assert.match(extension, /Copy Video Production Prompt/);
 
   const chat = renderChatSummary({
