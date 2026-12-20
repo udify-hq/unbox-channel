@@ -55,7 +55,7 @@ Cần Node 22 trở lên. Lệnh này đọc trang công khai và không cần k
 
 ## Dùng từ agent của bạn
 
-Trong bản 0.3.0, `unbox-channel mcp` có năm công cụ chỉ đọc: `break_down_channel`, `teardown_channel`, `explain_signal`, `teardown_video` và `check_differentiation`. `break_down_channel` trả phần tóm tắt tiếng Anh cố định trong chat, và ghi báo cáo HTML cùng PNG thẻ chia sẻ mà không mở trình duyệt. Con số chính thứ tư của phần tóm tắt là transcript đã đọc (`N of M`, "transcripts read for the breakdown"), hoặc "transcripts read not measured" khi chưa đọc transcript nào. Cùng phần tóm tắt đó là `--format chat` trên breakdown. `teardown_video` và `check_differentiation` trả cùng JSON với `video --json` và `diff --json`. Phần này có trong bản 0.3.0. Giới hạn nằm trong [tài liệu tham chiếu](../reference.md#agent-tools) (tiếng Anh).
+Trong bản 0.3.0, `unbox-channel mcp` có năm công cụ: `break_down_channel`, `teardown_channel`, `explain_signal`, `teardown_video` và `check_differentiation`. `teardown_channel` ghi một bản lưu gọn trên máy của mỗi kênh. `break_down_channel` trả phần tóm tắt tiếng Anh cố định trong chat, và ghi báo cáo HTML cùng PNG thẻ chia sẻ mà không mở trình duyệt. Con số chính thứ tư của phần tóm tắt là transcript đã đọc (`N of M`, "transcripts read for the breakdown"), hoặc "transcripts read not measured" khi chưa đọc transcript nào. Cùng phần tóm tắt đó là `--format chat` trên breakdown. `teardown_video` và `check_differentiation` trả cùng JSON với `video --json` và `diff --json`. Phần này có trong bản 0.3.0. Giới hạn nằm trong [tài liệu tham chiếu](../reference.md#agent-tools) (tiếng Anh).
 
 Plugin Claude Code cài các skill và máy chủ:
 

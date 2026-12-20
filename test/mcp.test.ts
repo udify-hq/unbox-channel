@@ -68,7 +68,12 @@ test("unbox-channel mcp returns the same channel JSON and explain text as the CL
       listed.tools.map((tool) => tool.name).sort(),
       ["break_down_channel", "check_differentiation", "explain_signal", "teardown_channel", "teardown_video"],
     );
-    for (const tool of listed.tools) assert.equal(tool.annotations?.readOnlyHint, true);
+    for (const tool of listed.tools) {
+      if (tool.name === "teardown_channel") {
+        assert.equal(tool.annotations?.readOnlyHint, false);
+        assert.equal(tool.annotations?.idempotentHint, false);
+      } else assert.equal(tool.annotations?.readOnlyHint, true);
+    }
 
     const onePath = snap("outliers-channel.json");
     const one = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: [onePath] } }));
@@ -386,7 +391,12 @@ test("an in-process client gets the same text as the CLI, and break_down_channel
       listed.tools.map((tool) => tool.name).sort(),
       ["break_down_channel", "check_differentiation", "explain_signal", "teardown_channel", "teardown_video"],
     );
-    for (const tool of listed.tools) assert.equal(tool.annotations?.readOnlyHint, true);
+    for (const tool of listed.tools) {
+      if (tool.name === "teardown_channel") {
+        assert.equal(tool.annotations?.readOnlyHint, false);
+        assert.equal(tool.annotations?.idempotentHint, false);
+      } else assert.equal(tool.annotations?.readOnlyHint, true);
+    }
 
     const progress: string[] = [];
     const broken = await client.callTool({ name: "break_down_channel", arguments: { from: file } }, undefined, {

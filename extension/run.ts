@@ -2,7 +2,7 @@
  * One breakdown from the side panel. The numbers are the engine's.
  * The extension's transcript path is the background tab, not the CLI's Chrome reader.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, unlinkSync } from "node:fs";
 import { withoutOrgLinks } from "../src/report/unlock.ts";
 import { runBreakdownCommand, type BreakdownRunInput } from "../src/breakdown-run.ts";
 import type { BreakdownTranscriptRead } from "../src/ingest/transcripts.ts";
@@ -138,7 +138,13 @@ export function snapshotBreakdownInput(snapshot: ChannelSnapshot): BreakdownRunI
 
 export async function reportFromSnapshot(snapshot: ChannelSnapshot): Promise<{ html: string; markdown: string; json: string }> {
   const previous = process.env.UNBOX_CACHE_DIR;
-  process.env.UNBOX_CACHE_DIR = `/tmp/unbox-extension-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const cache = `/tmp/unbox-extension-${snapshot.channel.id.replace(/[^\w-]/g, "_")}`;
+  process.env.UNBOX_CACHE_DIR = cache;
+  try {
+    unlinkSync(`${cache}/snapshots/${snapshot.channel.id.replace(/[^\w-]/g, "_")}.txt`);
+  } catch {
+    // No previous snapshot: this parity run stays a first run.
+  }
   try {
     const run = await runBreakdownCommand(snapshotBreakdownInput(snapshot));
     if (!run.reportPath) throw new Error("the breakdown did not write a report");

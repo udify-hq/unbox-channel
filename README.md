@@ -55,7 +55,7 @@ Node 22 or later. That command reads public pages and needs no key. In 0.3.0, th
 
 ## Use it from your agent
 
-In 0.3.0, `unbox-channel mcp` serves five read-only tools: `break_down_channel`, `teardown_channel`, `explain_signal`, `teardown_video` and `check_differentiation`. `break_down_channel` returns the fixed English chat summary and writes the HTML report and the share-card PNG without opening a browser. The summary's fourth key figure is transcripts read (`N of M`, "transcripts read for the breakdown"), or "transcripts read not measured" when none were read. The same summary is `--format chat` on the breakdown. `teardown_video` and `check_differentiation` return the same JSON as `video --json` and `diff --json`. This is in 0.3.0. The limits are in the [reference](docs/reference.md#agent-tools).
+In 0.3.0, `unbox-channel mcp` serves five tools: `break_down_channel`, `teardown_channel`, `explain_signal`, `teardown_video` and `check_differentiation`. `teardown_channel` writes a compact local snapshot of each channel it tears down. `break_down_channel` returns the fixed English chat summary and writes the HTML report and the share-card PNG without opening a browser. The summary's fourth key figure is transcripts read (`N of M`, "transcripts read for the breakdown"), or "transcripts read not measured" when none were read. The same summary is `--format chat` on the breakdown. `teardown_video` and `check_differentiation` return the same JSON as `video --json` and `diff --json`. This is in 0.3.0. The limits are in the [reference](docs/reference.md#agent-tools).
 
 The Claude Code plugin installs the skills and the server:
 

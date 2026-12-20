@@ -126,7 +126,7 @@ export function createMcpServer(): McpServer {
           .optional()
           .describe('A name for a comment keyword: {"<keyword>": "<name>"}. The name is marked "judgment". The tool does not write a name.'),
       },
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
     async (args) => {
       try {
