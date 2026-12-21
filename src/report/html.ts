@@ -782,11 +782,27 @@ function withCatchphraseNote(body: string, breakdown: BreakdownResult, lang: "en
   return body === "" ? note : `${body}\n${note}`;
 }
 
-function prose(text: string): string {
+/**
+ * An idea's evidence line names videos as `"Title" (id)`. In the HTML each title links to its public video
+ * and the id is not printed. A line that does not parse stays plain text.
+ */
+function evidenceLineHtml(line: string): string | undefined {
+  const head = /^- (Evidence|Bằng chứng): (.*)\.$/.exec(line);
+  if (!head) return undefined;
+  const items: string[] = [];
+  const item = /"(.+?)" \(([A-Za-z0-9_-]+)\)(?:; |$)/gy;
+  const body = head[2] ?? "";
+  let match: RegExpExecArray | null;
+  while (item.lastIndex < body.length && (match = item.exec(body))) items.push(link(watchUrl(match[2] ?? ""), esc(match[1] ?? "")));
+  if (items.length === 0 || item.lastIndex !== body.length) return undefined;
+  return `- ${head[1]}: ${items.join("; ")}.`;
+}
+
+function ideasProse(text: string): string {
   return text
     .split("\n")
     .filter((line) => line.trim() !== "")
-    .map((line) => `<p>${esc(line)}</p>`)
+    .map((line) => `<p>${evidenceLineHtml(line) ?? esc(line)}</p>`)
     .join("");
 }
 
@@ -839,7 +855,7 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
     : undefined;
   const channelPlan = builtPlan && channelBlueprintHasContent(builtPlan) ? builtPlan : undefined;
   const nextBody = opts.nextVideoIdeas
-    ? `${prose(ideasText(opts.nextVideoIdeas, lang, surface, r.teardown))}${blueprint ? nextBlueprintBody(blueprint, lang) : ""}`
+    ? `${ideasProse(ideasText(opts.nextVideoIdeas, lang, surface, r.teardown))}${blueprint ? nextBlueprintBody(blueprint, lang) : ""}`
     : `<p class="empty">${vi ? "Ý tưởng video tiếp theo hiện sau khi phân tích kênh." : "Next video ideas appear after a channel breakdown."}</p>`;
   const channelBody = opts.nextVideoIdeas
     ? channelPlan
@@ -895,8 +911,9 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const hooksLabelRatio = !vi && r.teardown.hookComparison?.estimate !== undefined;
   const showEstimate = !dnaLabelsRatio && !hooksLabelRatio && (h.estimate || r.figures.some((f) => !("notMeasured" in f) && f.estimate) || (r.fewVideo ?? []).some((row) => row.en.includes("the median views of")));
   const badge = r.teardown.confidence ? `<p class="confidence">${esc(vi ? r.teardown.confidence.vi : r.teardown.confidence.en)}</p>` : "";
-  const html = `<p class="report-actions"><button type="button" data-print-pdf>${vi ? "Tải PDF" : "Download PDF"}</button></p>
-${dnaCard(r, lang)}<p class="meta">${meta}</p>
+  // The extension's panel has .pdf in its Download menu, so its report leaves this button out.
+  const pdfButton = surface === "cli" ? `<p class="report-actions"><button type="button" data-print-pdf>${vi ? "Tải PDF" : "Download PDF"}</button></p>\n` : "";
+  const html = `${pdfButton}${dnaCard(r, lang)}<p class="meta">${meta}</p>
 ${badge}
 <h1>${esc(headlineText)}</h1>
 ${renderWhatChangedHtml(r.teardown.whatChanged, lang)}

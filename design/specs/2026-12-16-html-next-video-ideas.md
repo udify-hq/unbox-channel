@@ -98,7 +98,7 @@ Chosen: 1A, 2A, 3A, 4A, 5A, 6B, 7A, 8A. Question 9: this change touches only the
 3. **Idea id and Kind.** The measured lines, evidence, direction line, and stand apart are required above. `renderNextVideoIdeas` also prints `### <id>` and `Kind: <evidenceKind>.`
    - Option A. The HTML does not print the id or the Kind line.
    - Option B. The HTML prints both, with the same words.
-4. **Evidence in the HTML.** The Markdown prints `Evidence:` with the public title and the video id. R8 also says a timestamp in the HTML report links to the public video. An idea's evidence has no timestamp.
+4. **Evidence in the HTML.** *Amended 2026-12-21 at the maintainer's request: in the HTML each evidence title links to `https://www.youtube.com/watch?v={id}` with `rel="noopener noreferrer"`, and the id is not printed. The Markdown and JSON keep the title and the id.* The Markdown prints `Evidence:` with the public title and the video id. R8 also says a timestamp in the HTML report links to the public video. An idea's evidence has no timestamp.
    - Option A. The same plain text as the Markdown. No new link.
    - Option B. Each video id is also a link to `https://www.youtube.com/watch?v={id}`, with `rel="noopener noreferrer"`. No timestamp is invented.
 5. **Sources the result does not carry.** R7 names a comment-theme topic, and, with `--mine`, what in the user's channel already differs. The result on `main` has neither. R8's 0.3.0 paragraph says the HTML report does not show the `--mine` column. #141 does not ask to change how an idea is chosen.

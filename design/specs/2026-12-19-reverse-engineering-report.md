@@ -25,7 +25,7 @@ The Markdown breakdown opens with `## Summary`, 3 to 5 plain-language bullets, a
 
 When no caller sentence is given, code writes the direction from the measured idea. The command passes no sentence. The printed line is never `Direction: an agent writes this sentence. This command does not.`
 
-Every `<details>` in the HTML report, and the Download `<details>` in the extension panel, is `<details open>`.
+Every `<details>` in the HTML report is `<details open>`. The Download menu in the extension panel starts closed (amended 2026-12-21 at the maintainer's request).
 
 ## What stays
 
@@ -47,6 +47,6 @@ The underlying signals stay: title frames, 5-word catchphrases, series names, vi
 | `src/signals/next-video-ideas.ts` | Code-written direction, hidden ids, at most 3 supporting bullets |
 | `src/report/html.ts`, `src/report/wording.ts`, `src/report/build.ts`, `src/report/chat.ts`, `src/report/card.ts`, `src/report/headline.ts` | Three blocks, footer note, open details, Markdown summary |
 | `src/breakdown-run.ts` | Summary and Your next video |
-| `extension/panel.html` | Download details open |
+| `extension/panel.html` | Download menu starts closed (amended 2026-12-21) |
 | `src/explain.ts`, `docs/PRD.md`, `README.md`, `ROADMAP.md`, `docs/reference.md` | Same wording as the report |
 | `test/reverse-engineering-report.test.ts` | Fictional fixtures, including quiet cases |

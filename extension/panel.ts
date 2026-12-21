@@ -7,6 +7,7 @@ import { API_KEY_STORAGE_KEY, readApiKey, SAVED_REPORT_KEY } from "./api-key.ts"
 import { activeTabUrl, extensionApi, onActiveTabChange, type ExtensionApi } from "./browser.ts";
 import { extractChannelRef, panelChannelRefs, panelInputError } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
+import { withDownloadMenu } from "./full-report.ts";
 import { REPORT_HTML, REPORT_PAGE, REPORT_READY } from "./report-frame-core.ts";
 import { runGuard } from "./run-guard.ts";
 import { runExtensionBreakdown } from "./run.ts";
@@ -271,8 +272,6 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   const pressLang = (next: "en" | "vi"): void => {
     doc.querySelector("#lang-en-btn")?.setAttribute("aria-pressed", next === "en" ? "true" : "false");
     doc.querySelector("#lang-vi-btn")?.setAttribute("aria-pressed", next === "vi" ? "true" : "false");
-    const pdf = doc.querySelector("#pdf");
-    if (pdf) pdf.textContent = next === "vi" ? "Tải PDF" : "Download PDF";
   };
   const show = (report: SavedReport, next: "en" | "vi" = lang): void => {
     saved = report;
@@ -380,7 +379,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   });
   doc.querySelector("#open")?.addEventListener("click", () => {
     if (!saved) return;
-    openReportTab(htmlWithLang(saved.html, lang));
+    openReportTab(withDownloadMenu({ html: htmlWithLang(saved.html, lang), markdown: saved.markdown, json: saved.json }));
   });
   doc.querySelector("#md")?.addEventListener("click", () => {
     if (saved) download("unbox-breakdown.md", saved.markdown, "text/markdown");
@@ -391,6 +390,9 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   doc.querySelector("#pdf")?.addEventListener("click", () => {
     if (!saved) return;
     printReport(htmlWithLang(saved.html, lang));
+  });
+  doc.querySelector("#html")?.addEventListener("click", () => {
+    if (saved) download("unbox-breakdown.html", htmlWithLang(saved.html, lang), "text/html");
   });
   const doClear = (): void => {
     cancelReportPaint();
