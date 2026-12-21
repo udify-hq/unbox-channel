@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Unbox Channel",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "description": "Break down one YouTube channel from public data. Every number is computed on this machine.",
   "action": {
     "default_title": "Break down this channel",
