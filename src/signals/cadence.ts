@@ -2,6 +2,7 @@ import { CADENCE, LENGTH, REPORT, SHORTS_MAX_SECONDS } from "../config.ts";
 import { unlock } from "../report/unlock.ts";
 import { median, ratioShown, uploadGapsDays } from "../stats.ts";
 import type { ChannelSnapshot } from "../types.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /**
  * Upload cadence and first upload (PRD R1). Spec: design/specs/2026-12-08-upload-cadence.md.
@@ -69,7 +70,7 @@ const dateOf = (s: string | undefined): number | undefined => {
 
 const ymd = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const dayName = (day: number) => DAY_NAMES[day] ?? String(day);
-const isShort = (v: { durationSeconds?: number }) => v.durationSeconds !== undefined && v.durationSeconds <= SHORTS_MAX_SECONDS;
+const isShort = (v: { durationSeconds?: number; short?: boolean }) => isShortVideo(v);
 const isKnownLong = (v: { durationSeconds?: number }) => v.durationSeconds !== undefined && v.durationSeconds > SHORTS_MAX_SECONDS;
 
 const quarterLabel = (ms: number): string => {

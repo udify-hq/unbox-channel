@@ -82,7 +82,7 @@ describe("full report download menu", () => {
     const panel = readFileSync("extension/panel.html", "utf8");
     const source = readFileSync("extension/panel.ts", "utf8");
     assert.match(panel, /id="html">\.html</);
-    assert.match(source, /unbox-breakdown\.html/);
+    assert.match(source, /\$\{reportFileBase\(saved\)\}\.html/);
     assert.match(source, /withDownloadMenu\(/);
   });
 });

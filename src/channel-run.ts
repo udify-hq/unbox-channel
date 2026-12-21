@@ -110,7 +110,7 @@ function teardownOf(snapshot: ChannelSnapshot, top: number | undefined, thumbnai
 }
 
 /** After a live snapshot is fetched, read comments for every long-form video. A file snapshot is not passed here. */
-async function withMeasuredComments(snapshots: ChannelSnapshot[], fetcher: PageFetcher | undefined): Promise<ChannelSnapshot[]> {
+async function withMeasuredComments(snapshots: ChannelSnapshot[], fetcher: PageFetcher | undefined, onProgress: (message: string) => void): Promise<ChannelSnapshot[]> {
   const reader = fetcher ?? defaultPages();
   const out: ChannelSnapshot[] = [];
   for (const snapshot of snapshots) {
@@ -122,7 +122,7 @@ async function withMeasuredComments(snapshots: ChannelSnapshot[], fetcher: PageF
         : await readMeasuredComments(snapshot, reader, ids, {
             cache: true,
             now,
-            onProgress: (message) => process.stderr.write(`${message}\n`),
+            onProgress,
           }),
     );
   }
@@ -200,7 +200,9 @@ export async function runChannelCommand(input: ChannelRunInput): Promise<Channel
   if (duplicate) {
     return { status: 2, stderr: `The same channel was given more than once (${duplicate}). Give each channel once.\n` };
   }
-  const read = input.refs.length > 0 ? await withMeasuredComments(snapshots, input.fetcher) : snapshots;
+  // The extension has no process.stderr: its progress goes to the reader's own callback.
+  const progress = input.read ? (input.read.onProgress ?? (() => {})) : (message: string) => void process.stderr.write(`${message}\n`);
+  const read = input.refs.length > 0 ? await withMeasuredComments(snapshots, input.fetcher, progress) : snapshots;
   const teardowns = read.map((snapshot) => rememberChannelRun(teardownOf(snapshot, top, thumbnailLabels, commentThemeNames)));
   const items = teardowns.map((teardown) => ({ teardown, markdown: renderMarkdown(teardown) }));
   const first = items[0];

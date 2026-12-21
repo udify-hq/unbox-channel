@@ -3,6 +3,7 @@ import { median, ratioShown } from "../stats.ts";
 import { STOPWORDS, words } from "../text.ts";
 import type { ChannelSnapshot } from "../types.ts";
 import type { Trait } from "./traits.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /**
  * Topic groups by shared title keywords (PRD R1, R7, R8).
@@ -138,7 +139,7 @@ export function topicGroups(
 
   // Filter to long-form videos only
   const longFormVideos = snapshot.videos.filter(
-    (v) => v.durationSeconds === undefined || v.durationSeconds > SHORTS_MAX_SECONDS,
+    (v) => !isShortVideo(v),
   );
 
   if (longFormVideos.length < cfg.minLongForm) {

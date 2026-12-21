@@ -11,6 +11,7 @@ import { scriptStructureNote } from "./script-structure.ts";
 import { splitMainPart } from "./title-text.ts";
 import { frameWording, isRequestTopic, viewerExample } from "./viewer-insights.ts";
 import { words } from "../text.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /**
  * Next Video Blueprint (issue #210).
@@ -362,7 +363,7 @@ function lengthOf(teardown: ChannelTeardown): { en: string; vi: string } | undef
 function measuredThumbs(snapshot: ChannelSnapshot | undefined): Video[] {
   if (!snapshot) return [];
   return snapshot.videos.filter((video) => {
-    if (video.durationSeconds !== undefined && video.durationSeconds <= SHORTS_MAX_SECONDS) return false;
+    if (isShortVideo(video)) return false;
     const thumb = video.thumbnail;
     return !!thumb && typeof thumb.brightness === "number" && typeof thumb.contrast === "number" && typeof thumb.textShare === "number";
   });

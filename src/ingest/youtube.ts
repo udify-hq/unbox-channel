@@ -72,7 +72,10 @@ export function parseFeed(xml: string): ChannelSnapshot {
   const videos: Video[] = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((m) => {
     const e = m[1]!;
     const views = e.match(/<media:statistics[^>]*views="(\d+)"/);
+    // The feed links a Short as youtube.com/shorts/<id>; it gives no length.
+    const short = /<link[^>]*href="https:\/\/(?:www\.)?youtube\.com\/shorts\//.test(e);
     return {
+      ...(short ? { short: true } : {}),
       id: tag(e, "yt:videoId") ?? "",
       title: tag(e, "title") ?? "",
       publishedAt: tag(e, "published"),

@@ -423,3 +423,20 @@ test("a cancelled run does not request the next page and does not say YouTube re
   assert.equal(run.reportPath, undefined);
   assert.equal(run.stderr.includes("YouTube stopped"), false);
 });
+
+test("history: a refused load-more keeps the first page, says so, and is not kept in the cache", async () => {
+  await inCache(async () => {
+    const refused = stub({ "/youtubei/v1/browse": () => ({ status: 403, body: "" }) });
+    const a = await historyOnce(refused.fetcher);
+    assert.equal(a.videos.length, 20);
+    assert.ok(a.videos.every((v) => v.durationSeconds !== undefined));
+    assert.match(a.note!, /^The upload history could not be read in full \(YouTube answered HTTP 403\.\) Only the newest 20 uploads were listed\.$/);
+    const again = stub();
+    const b = await historyOnce(again.fetcher);
+    assert.equal(again.calls.length, 2, "the cut-short list was not kept, so it is read again");
+    assert.equal(b.videos.length, 25);
+    const noCache = await historyOnce(stub({ "/youtubei/v1/browse": () => ({ status: 403, body: "" }) }).fetcher, { cache: false });
+    assert.equal(noCache.videos.length, 20);
+    assert.match(noCache.note!, /could not be read in full/);
+  });
+});

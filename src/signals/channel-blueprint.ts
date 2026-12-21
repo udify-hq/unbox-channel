@@ -10,6 +10,7 @@ import { HOOK_MARKS, type HookMark } from "./hook-comparison.ts";
 import { FRAME_PLACEHOLDER, framedDrafts, topicSubject } from "./next-video-blueprint.ts";
 import { isRequestTopic, viewerExample } from "./viewer-insights.ts";
 import type { NextVideoIdea, NextVideoIdeas } from "./next-video-ideas.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /**
  * Build Your Channel Blueprint (issue #213).
@@ -137,7 +138,7 @@ function winningMark(teardown: ChannelTeardown): { mark: HookMark; seen: number;
 function measuredThumbs(snapshot: ChannelSnapshot | undefined): Video[] {
   if (!snapshot) return [];
   return snapshot.videos.filter((video) => {
-    if (video.durationSeconds !== undefined && video.durationSeconds <= SHORTS_MAX_SECONDS) return false;
+    if (isShortVideo(video)) return false;
     const thumb = video.thumbnail;
     return !!thumb && typeof thumb.brightness === "number" && typeof thumb.contrast === "number" && typeof thumb.textShare === "number";
   });

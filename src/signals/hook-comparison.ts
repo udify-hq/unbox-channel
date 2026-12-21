@@ -4,6 +4,7 @@ import { ratioShown } from "../stats.ts";
 import { sentences, words } from "../text.ts";
 import type { ChannelTeardown } from "../teardown.ts";
 import type { ChannelSnapshot, TranscriptSegment, Video } from "../types.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /**
  * Top vs bottom opening hooks (issue #209).
@@ -136,7 +137,7 @@ function openingOf(video: Video): { text: string; startSeconds?: number; estimat
 }
 
 function longForm(video: Video): boolean {
-  return !(video.durationSeconds !== undefined && video.durationSeconds <= SHORTS_MAX_SECONDS);
+  return !(isShortVideo(video));
 }
 
 function countMarks(group: readonly HookVideo[]): Record<HookMark, number> {

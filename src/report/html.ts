@@ -1319,3 +1319,26 @@ export function renderHtml(r: Report, opts: { markdown?: string; lang?: "en" | "
 `;
   return opts.orgLinks === false ? withoutOrgLinks(html) : html;
 }
+
+/**
+ * One channel's headline and Keep lines in Vietnamese, as plain HTML for the side-by-side page.
+ * The same sentences as the full report; nothing is computed here.
+ */
+export function channelSummaryVi(r: Report): string {
+  const t = r.teardown;
+  const items = r.keep.map((l) => {
+    let text = l.text;
+    try {
+      text = lineText(l.id, l.text, t);
+    } catch (err) {
+      text = vietnameseWhenMissing(l.id, err, l.count);
+    }
+    if (l.count) {
+      const [n, m] = l.count;
+      text = text.replace(new RegExp(`\\s*\\(${n} of ${m}\\)`), "").replace(new RegExp(`, seen in ${n} of ${m}\\b[\\s\\S]*`), "").trim();
+    }
+    const count = l.count ? ` <b>${l.count[0]} trên ${l.count[1]}</b>` : "";
+    return `<li>${esc(printedLine(l.id, text, "vi", t, l.note))}${count}</li>`;
+  });
+  return [`<p><b>${esc(headlineVi(r))}</b></p>`, items.length ? `<ul>${items.join("")}</ul>` : "<p>Chưa thấy mẫu rõ.</p>"].join("\n");
+}

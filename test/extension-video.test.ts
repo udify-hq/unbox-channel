@@ -38,6 +38,31 @@ describe("extension video teardown", () => {
     assert.doesNotMatch(run.html ?? "", /<script/);
   });
 
+  it("reads the channel and title from the video page, writes Vietnamese, and gives the JSON", async () => {
+    process.env.UNBOX_CACHE_DIR = mkdtempSync(join(tmpdir(), "unbox-ext-video-"));
+    const readTranscript = async () => ({ kind: "segments" as const, segments: SEGMENTS });
+    const player = { videoDetails: { videoId: VIDEO, title: "Fictional kettle at noon", lengthSeconds: "120", channelId: "UCfictionalkettle00000aa" } };
+    const asked: string[] = [];
+    const page = async (url: string) => {
+      asked.push(url);
+      return url.includes("/watch?")
+        ? { ok: true, status: 200, text: async () => `<html><script>var ytInitialPlayerResponse = ${JSON.stringify(player)};</script></html>` }
+        : { ok: false, status: 404, text: async () => "" };
+    };
+    const run = await runExtensionVideo({ ref: VIDEO, lang: "vi", fetcher: page, readTranscript, imageFetcher: null, cache: false });
+    assert.equal(run.status, 0, run.stderr);
+    assert.ok(asked.some((url) => url.includes(`/watch?v=${VIDEO}`)));
+    assert.match(run.markdown ?? "", /^# Fictional kettle at noon/);
+    assert.match(run.markdown ?? "", /## Mở đầu/);
+    assert.match(run.markdown ?? "", /Số chữ: \d+/);
+    assert.doesNotMatch(run.markdown ?? "", /No channel id|Không có mã kênh/);
+    assert.match(run.markdown ?? "", /Chưa đủ 5 video khác của kênh này/);
+    assert.match(run.html ?? "", /<html lang="vi">/);
+    const json = JSON.parse(run.json ?? "{}") as { channelId?: string; videoId?: string };
+    assert.equal(json.channelId, "UCfictionalkettle00000aa");
+    assert.equal(json.videoId, VIDEO);
+  });
+
   it("refuses something that is not a video with the engine's sentence", async () => {
     const run = await runExtensionVideo({ ref: "not a video", fetcher, imageFetcher: null, cache: false });
     assert.equal(run.status, 2);

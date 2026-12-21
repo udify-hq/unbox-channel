@@ -122,6 +122,9 @@ export function limitLineVi(line: string): string {
   match = line.match(/^The upload history could not be read \((.+)\) Only the newest videos from the public feed were checked\.$/);
   if (match) return `Không đọc được lịch sử đăng (${reasonVi(match[1]!)}). Chỉ kiểm tra các video mới nhất từ nguồn công khai.`;
 
+  match = line.match(/^The upload history could not be read in full \((.+)\) Only the newest (\d+) uploads were listed\.$/);
+  if (match) return `Không đọc được hết lịch sử đăng (${reasonVi(match[1]!)}). Chỉ liệt kê ${match[2]} video mới nhất.`;
+
   match = line.match(/^YouTube stopped answering after (\d+) of (\d+) sampled videos \((.+)\) Nothing was retried\. The checks ran on what had been read; run again later for the rest\.$/);
   if (match) return `YouTube ngừng trả lời sau ${match[1]} trên ${match[2]} video đã lấy mẫu (${reasonVi(match[3]!)}). Không thử lại. Các bước kiểm tra chạy trên phần đã đọc; chạy lại sau để đọc phần còn lại.`;
 

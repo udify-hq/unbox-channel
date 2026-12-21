@@ -20,6 +20,7 @@ import { hookComparison, hookComparisonMarkdown, type HookComparison } from "./s
 import { channelMarkdown } from "./channel-link.ts";
 import { STOPWORDS, words } from "./text.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
+import { isShortVideo } from "./shorts.ts";
 
 /**
  * A first, minimal channel teardown (PRD R1): what can be counted from public data alone.
@@ -183,7 +184,7 @@ const line = (v: Video): VideoLine => ({
  */
 export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number; now?: number; thumbnailLabels?: ThumbnailLabels; commentThemeNames?: Readonly<Record<string, string>> } = {}): ChannelTeardown {
   const top = opts.top ?? 5;
-  const shorts = snapshot.videos.filter((v) => v.durationSeconds !== undefined && v.durationSeconds <= SHORTS_MAX_SECONDS);
+  const shorts = snapshot.videos.filter((v) => isShortVideo(v));
   const long = snapshot.videos.filter((v) => !shorts.includes(v));
   const unknownLength = long.filter((v) => v.durationSeconds === undefined).length;
   const dates = long.map((v) => v.publishedAt).filter((d): d is string => !!d && !Number.isNaN(Date.parse(d)));

@@ -25,6 +25,7 @@ import { printedLine } from "../report/wording.ts";
 import { titleAddressesViewer, titleForms, titleTraitLabel, titleTraits, type TitleFormsResult } from "./title-forms.ts";
 import { topVsRest } from "./top-vs-rest.ts";
 import { usualLevel } from "./usual-level.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /** The PRD's sequence length. Not a calibrated threshold. */
 const WINDOW = 5;
@@ -571,7 +572,7 @@ function addSeriesHit(groups: Map<string, SeriesGroup>, key: string, printed: st
 }
 
 function seriesLines(snapshot: ChannelSnapshot, rows: readonly ReadRow[], titles: ReadonlyMap<string, string>, readable: number): BreakdownLine[] {
-  const longForm = snapshot.videos.filter((video) => video.durationSeconds === undefined || video.durationSeconds > SHORTS_MAX_SECONDS);
+  const longForm = snapshot.videos.filter((video) => !isShortVideo(video));
   const groups = new Map<string, SeriesGroup>();
   for (const video of longForm) {
     for (const inside of bracketInsides(video.title)) {
@@ -843,7 +844,7 @@ const NO_REFERENCE_TIME = "Not measured: no reference time was given, so video a
 /** Long-form titles, plus the title traits top vs rest already reports. The reference time is the snapshot's fetchedAt. */
 function savedTitleFields(snapshot: ChannelSnapshot, forms: TitleFormsResult): Pick<BreakdownResult, "longFormTitles" | "titleTraitsMoreCommon" | "titleTraitsNotMeasured"> {
   const longFormTitles = snapshot.videos
-    .filter((video) => video.durationSeconds === undefined || video.durationSeconds > SHORTS_MAX_SECONDS)
+    .filter((video) => !isShortVideo(video))
     .map((video) => ({ videoId: video.id, title: video.title }));
   const fetchedAt = snapshot.fetchedAt;
   const now = fetchedAt === undefined ? Number.NaN : Date.parse(fetchedAt);

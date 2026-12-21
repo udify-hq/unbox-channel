@@ -1,6 +1,7 @@
 import { BREAKDOWN_LINES, CHANNEL_TIER, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "../config.ts";
 import type { ChannelSnapshot } from "../types.ts";
 import { eligibleVideos } from "./usual-level.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /**
  * Confidence tier for a channel (issue #206).
@@ -17,7 +18,7 @@ export interface ConfidenceBadge {
 
 /** Long-form videos the teardown counts: not a known Short. Unknown length stays in. */
 export function longFormCount(snapshot: ChannelSnapshot): number {
-  return snapshot.videos.filter((video) => !(video.durationSeconds !== undefined && video.durationSeconds <= SHORTS_MAX_SECONDS)).length;
+  return snapshot.videos.filter((video) => !(isShortVideo(video))).length;
 }
 
 /**

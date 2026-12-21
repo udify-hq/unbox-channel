@@ -5,6 +5,8 @@ import { findAll, getPage, jsonAfter, pageConfig, tokensIn, continuation, type P
 export interface WatchPage {
   id: string;
   title?: string;
+  /** The channel the video belongs to (UC...), from the player response. */
+  channelId?: string;
   /** The YouTube category the creator picked. */
   category?: string;
   publishedAt?: string;
@@ -89,6 +91,7 @@ export function parseWatchPage(id: string, html: string): WatchPage | undefined 
   return {
     id,
     title: text(details.title),
+    ...(/^UC[\w-]{22}$/.test(text(details.channelId) ?? "") ? { channelId: text(details.channelId) } : {}),
     category: text(micro.category),
     publishedAt: published && !Number.isNaN(Date.parse(published)) ? new Date(Date.parse(published)).toISOString() : undefined,
     description: text(details.shortDescription),

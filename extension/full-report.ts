@@ -6,6 +6,8 @@ export interface ReportFiles {
   html: string;
   markdown: string;
   json: string;
+  /** File name without extension. Omitted: unbox-breakdown. */
+  name?: string;
 }
 
 const STYLE = `<style>
@@ -29,6 +31,7 @@ const SCRIPT = `<script>
 (function(){
 var node=document.getElementById("unbox-files");
 var files=node?JSON.parse(node.textContent||"{}"):{};
+var base=files.name||"unbox-breakdown";
 function save(name,body,type){
   var a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([body],{type:type}));
@@ -51,9 +54,9 @@ document.addEventListener("click",function(event){
   var menu=button.closest("details");
   if(menu)menu.open=false;
   var kind=button.getAttribute("data-unbox-file");
-  if(kind==="md")save("unbox-breakdown.md",files.markdown||"","text/markdown");
-  if(kind==="json")save("unbox-breakdown.json",files.json||"","application/json");
-  if(kind==="html")save("unbox-breakdown.html",withLang(files.html||""),"text/html");
+  if(kind==="md")save(base+".md",files.markdown||"","text/markdown");
+  if(kind==="json")save(base+".json",files.json||"","application/json");
+  if(kind==="html")save(base+".html",withLang(files.html||""),"text/html");
   if(kind==="pdf"){
     var all=document.querySelectorAll("details:not(.unbox-dl)");
     for(var i=0;i<all.length;i++)all[i].open=true;

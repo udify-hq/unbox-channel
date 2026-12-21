@@ -10,6 +10,7 @@ import { applyPanelText, compareSummary, videoSummary, PANEL_LANG_KEY, panelText
 import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage, type ExtensionApi } from "./browser.ts";
 import { extractChannelRef, extractVideoId, panelChannelRefs, panelInputError } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
+import { reportFileBase } from "./report-name.ts";
 import { readChannelAvatar } from "./channel-avatar.ts";
 import { withDownloadMenu } from "./full-report.ts";
 import { REPORT_HTML, REPORT_PAGE, REPORT_READY } from "./report-frame-core.ts";
@@ -352,7 +353,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
     lang = next;
     pressLang(next);
     actions.hidden = false;
-    // A compare page has no breakdown JSON to download.
+    // A compare page has no JSON to download. A breakdown and a video report have one.
     const json = doc.querySelector<HTMLElement>("#json");
     if (json) json.hidden = report.json === "";
     assignReportFrame(frame, htmlWithLang(report.html, lang));
@@ -499,20 +500,20 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
   doc.querySelector("#lang-vi-btn")?.addEventListener("click", () => setLang("vi", true));
   doc.querySelector("#open")?.addEventListener("click", () => {
     if (!saved) return;
-    openReportTab(withDownloadMenu({ html: htmlWithLang(saved.html, lang), markdown: saved.markdown, json: saved.json }));
+    openReportTab(withDownloadMenu({ html: htmlWithLang(saved.html, lang), markdown: saved.markdown, json: saved.json, name: reportFileBase(saved) }));
   });
   doc.querySelector("#md")?.addEventListener("click", () => {
-    if (saved) download("unbox-breakdown.md", saved.markdown, "text/markdown");
+    if (saved) download(`${reportFileBase(saved)}.md`, saved.markdown, "text/markdown");
   });
   doc.querySelector("#json")?.addEventListener("click", () => {
-    if (saved) download("unbox-breakdown.json", saved.json, "application/json");
+    if (saved) download(`${reportFileBase(saved)}.json`, saved.json, "application/json");
   });
   doc.querySelector("#pdf")?.addEventListener("click", () => {
     if (!saved) return;
     printReport(htmlWithLang(saved.html, lang));
   });
   doc.querySelector("#html")?.addEventListener("click", () => {
-    if (saved) download("unbox-breakdown.html", htmlWithLang(saved.html, lang), "text/html");
+    if (saved) download(`${reportFileBase(saved)}.html`, htmlWithLang(saved.html, lang), "text/html");
   });
   const doClear = (): void => {
     cancelReportPaint();
@@ -686,7 +687,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
     const refs = [base, ...others];
     lastRun = "compare";
     runPage(panelText(lang, "comparing"), (current, onProgress, key) =>
-      compare({ refs, fetcher: panelFetchOptions().fetcher, history: true, cache: true, ...(key ? { apiKey: key } : {}), isCurrent: current, onProgress }),
+      compare({ refs, lang, fetcher: panelFetchOptions().fetcher, history: true, cache: true, ...(key ? { apiKey: key } : {}), isCurrent: current, onProgress }),
       (result, log) => ({ html: result.html, markdown: result.markdown ?? "", json: "", channel: refs.join(", "), compared: refs.length, log }),
     );
   });
@@ -696,16 +697,16 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
     if (!id) return;
     lastRun = "video";
     runPage(panelText(lang, "readingVideo"), (current) =>
-      video({ ref: id, fetcher: panelFetchOptions().fetcher, imageFetcher: panelFetchOptions().imageFetcher, tabs: api, cache: true, isCurrent: current }),
-      (result, log) => ({ html: result.html, markdown: result.markdown ?? "", json: "", channel: input.value.trim(), video: id, log }),
+      video({ ref: id, lang, fetcher: panelFetchOptions().fetcher, imageFetcher: panelFetchOptions().imageFetcher, tabs: api, cache: true, isCurrent: current }),
+      (result, log) => ({ html: result.html, markdown: result.markdown ?? "", json: result.json ?? "", channel: input.value.trim(), video: id, log }),
     );
   });
 
   /** A compare or a video run: the same running, error and done states as a breakdown. Not added to Recent. */
   const runPage = (
     label: string,
-    start: (current: () => boolean, onProgress: (line: string) => void, key: string | undefined) => Promise<{ status: 0 | 2; stderr: string; html?: string; markdown?: string }>,
-    toReport: (result: { html: string; markdown?: string }, log: string) => SavedReport,
+    start: (current: () => boolean, onProgress: (line: string) => void, key: string | undefined) => Promise<{ status: 0 | 2; stderr: string; html?: string; markdown?: string; json?: string }>,
+    toReport: (result: { html: string; markdown?: string; json?: string }, log: string) => SavedReport,
   ): void => {
     const current = guard.start();
     active = current;
@@ -731,7 +732,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
         setStatus(plainRunError(result.stderr, lang), "error");
         return;
       }
-      const report = toReport({ html: result.html, ...(result.markdown !== undefined ? { markdown: result.markdown } : {}) }, lines.join("") || result.stderr);
+      const report = toReport({ html: result.html, ...(result.markdown !== undefined ? { markdown: result.markdown } : {}), ...(result.json !== undefined ? { json: result.json } : {}) }, lines.join("") || result.stderr);
       progress.textContent = report.log ?? "";
       setState("done");
       const summary = doc.querySelector("#summary");
