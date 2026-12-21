@@ -6,6 +6,7 @@ import type { ExtensionApi } from "../extension/browser.ts";
 import { advanceProgress, answerReportReady, assignReportFrame, bootPanel, cancelReportPaint, clearReportFrame, openReportTab, reportInFrame, panelStep, PARTIAL_BANNER, plainRunError, reportWasPartial } from "../extension/panel.ts";
 import { startReportPage } from "../extension/report-frame-core.ts";
 import { UPLOAD_HISTORY_UNREAD } from "../src/ingest/upload-note.ts";
+import { API_KEY_STORAGE_KEY } from "../extension/api-key.ts";
 
 describe("panel states", () => {
   it("maps engine lines to one step and rewrites a network failure", () => {
@@ -128,8 +129,52 @@ describe("panel states", () => {
     assert.equal(ids.get("summary")!.textContent, "✓ @fictional · 4 videos · 2 min");
     assert.equal(ids.get("progress")!.textContent, "Read transcript 1 of 1.\n");
     assert.equal(ids.get("details")!.hidden, false);
+    assert.equal(ids.get("add-key")!.hidden, false);
     ids.get("add-key")!.dispatch("click");
     assert.equal(optionsOpened, 1);
+  });
+  it("hides the add-key button when a key is already saved", async () => {
+    const ids = new Map<string, Fake>();
+    for (const id of ["channel", "progress", "status", "actions", "report", "run", "ask", "clear", "clear-confirm", "clear-yes", "filled", "running", "step", "bar", "meter", "details", "summary", "partial", "try-again", "why", "why-text", "add-key"]) ids.set(id, fake());
+    ids.get("partial")!.hidden = true;
+    let optionsOpened = 0;
+    ids.get("details")!.hidden = true;
+    const doc = {
+      body: { setAttribute() {} },
+      querySelector(selector: string) {
+        return ids.get(selector.slice(1)) ?? null;
+      },
+      querySelectorAll() {
+        return [];
+      },
+    } as unknown as Document;
+    const api = {
+      storage: {
+        local: {
+          get: async () => ({
+            [API_KEY_STORAGE_KEY]: "AIzaFictionalKey0000000000000000000000",
+            savedReport: {
+              html: `<p>${UPLOAD_HISTORY_UNREAD}</p>`,
+              markdown: "",
+              json: "{}",
+              channel: "@fictional",
+              summary: "✓ @fictional · 4 videos · 2 min",
+              log: "Read transcript 1 of 1.\n",
+            },
+          }),
+          set: async () => undefined,
+          clear: async () => undefined,
+        },
+      },
+      tabs: { query: async () => [], create: async () => ({ id: 1 }), update: async () => ({}), get: async () => ({ status: "complete" }), remove: async () => undefined, sendMessage: async () => ({ reason: "no transcript button" }), onActivated: { addListener() {} }, onUpdated: { addListener() {} } },
+      runtime: { id: "ext", getURL: (path: string) => path, openOptionsPage() { optionsOpened += 1; }, onMessage: { addListener() {} } },
+      action: { onClicked: { addListener() {} } },
+    } as unknown as ExtensionApi;
+    bootPanel(doc, api);
+    const until = Date.now() + 2000;
+    while (ids.get("partial")!.hidden && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(ids.get("partial")!.hidden, false);
+    assert.equal(ids.get("add-key")!.hidden, true);
   });
 
   it("installs the report after the frame is shown", () => {

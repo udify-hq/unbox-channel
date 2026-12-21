@@ -320,6 +320,8 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       showEl("done-line", true);
       showEl("details", Boolean(report.log?.trim()));
       showEl("partial", reportWasPartial(report.html));
+      // A saved key already reads the whole history, so the banner does not send the creator back to Options.
+      showEl("add-key", !readApiKey(all));
       show(report);
     }
   });
@@ -527,6 +529,8 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       setState("done");
       if (summary) summary.textContent = summaryText;
       showEl("partial", reportWasPartial(report.html));
+      // A saved key already reads the whole history, so the banner does not send the creator back to Options.
+      showEl("add-key", !readApiKey(all));
       show(report);
       await api.storage.local.set({ [SAVED_REPORT_KEY]: report });
     }).finally(() => {
