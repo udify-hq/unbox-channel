@@ -19,6 +19,7 @@ Release notes from 0.5.1 on are in [CHANGELOG.md](CHANGELOG.md). The full text o
 | 0.5.2 | Says why a public storyboard or preview image was not read. |
 | 0.5.3 | The Chrome extension loads again; a no-key run keeps going when the public feed fails. The extension is on the [Chrome Web Store](https://chromewebstore.google.com/detail/unbox-channel/benjnmihbcnkngplhhhdldedhbdhldba). |
 | 0.6.0 | The UX review of 0.5.3: an easier report (patterns only, In short, Script structure, each fact once, empty sections hidden, Evidence as tables), Your channel in the HTML report, and in the extension a Vietnamese panel, recent reports, compare channels, one video and My channel. |
+| 0.6.1 | Report wording fixes (draft titles, single-word topics, sign-offs, Vietnamese visual lines), Script structure inside Channel blueprint after Opening, the channel picture in the extension panel (#265), the extension report leaves out the in-report Download / Share menu (#263), and fixes from testing the extension on real channels: compare, channels with many Shorts, This video and Vietnamese reports (#266). |
 
 ## Now
 

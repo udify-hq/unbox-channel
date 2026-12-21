@@ -459,10 +459,10 @@ test("the fourth key figure is transcripts read, and the locked choices stay", a
   });
 });
 
-test("package.json and src/version.ts are 0.6.0", () => {
+test("package.json and src/version.ts are 0.6.1", () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
-  assert.equal(pkg.version, "0.6.0");
-  assert.equal(VERSION, "0.6.0");
+  assert.equal(pkg.version, "0.6.1");
+  assert.equal(VERSION, "0.6.1");
   const build = readFileSync(new URL("../src/report/build.ts", import.meta.url), "utf8");
   assert.match(build, /unbox diff --title "\.\.\."/);
   assert.match(build, /unbox video /);
