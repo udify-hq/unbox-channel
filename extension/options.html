@@ -54,6 +54,9 @@
     .hint, #saved { margin: 8px 0 0; color: var(--mut); font-size: 13px; }
     #saved:empty { display: none; }
     .card p { margin: 0; color: var(--mut); font-size: 13px; }
+    h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+    ol { margin: 10px 0 0; padding-left: 20px; color: var(--mut); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+    a { color: var(--focus); }
   </style>
 </head>
 <body>
@@ -69,6 +72,15 @@
         <p class="hint">Sent only to www.googleapis.com, and only when a key is saved. Leave it empty to read public pages.</p>
       </form>
       <p id="saved"></p>
+    </section>
+    <section class="card">
+      <h2>Get a free key</h2>
+      <p>A key lets Unbox read the whole upload history and exact upload dates. Without one, YouTube sometimes returns only the newest 15 videos.</p>
+      <ol>
+        <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> in Google Cloud and choose Enable (create a project if asked).</li>
+        <li>Go to APIs &amp; Services, then Credentials, then Create credentials, then API key.</li>
+        <li>Copy the key, paste it above, and choose Save.</li>
+      </ol>
     </section>
     <section class="card">
       <p>If you are signed in to YouTube, a background tab uses your YouTube session and may add the videos to your watch history.</p>

@@ -86,8 +86,9 @@ describe("panel states", () => {
 
   it("shows the partial banner again when a saved report is opened", async () => {
     const ids = new Map<string, Fake>();
-    for (const id of ["channel", "progress", "status", "actions", "report", "run", "ask", "clear", "clear-confirm", "clear-yes", "filled", "running", "step", "bar", "meter", "details", "summary", "partial", "try-again", "why", "why-text"]) ids.set(id, fake());
+    for (const id of ["channel", "progress", "status", "actions", "report", "run", "ask", "clear", "clear-confirm", "clear-yes", "filled", "running", "step", "bar", "meter", "details", "summary", "partial", "try-again", "why", "why-text", "add-key"]) ids.set(id, fake());
     ids.get("partial")!.hidden = true;
+    let optionsOpened = 0;
     ids.get("details")!.hidden = true;
     const doc = {
       body: { setAttribute() {} },
@@ -116,7 +117,7 @@ describe("panel states", () => {
         },
       },
       tabs: { query: async () => [], create: async () => ({ id: 1 }), update: async () => ({}), get: async () => ({ status: "complete" }), remove: async () => undefined, sendMessage: async () => ({ reason: "no transcript button" }), onActivated: { addListener() {} }, onUpdated: { addListener() {} } },
-      runtime: { id: "ext", getURL: (path: string) => path, openOptionsPage() {}, onMessage: { addListener() {} } },
+      runtime: { id: "ext", getURL: (path: string) => path, openOptionsPage() { optionsOpened += 1; }, onMessage: { addListener() {} } },
       action: { onClicked: { addListener() {} } },
     } as unknown as ExtensionApi;
     bootPanel(doc, api);
@@ -127,6 +128,8 @@ describe("panel states", () => {
     assert.equal(ids.get("summary")!.textContent, "✓ @fictional · 4 videos · 2 min");
     assert.equal(ids.get("progress")!.textContent, "Read transcript 1 of 1.\n");
     assert.equal(ids.get("details")!.hidden, false);
+    ids.get("add-key")!.dispatch("click");
+    assert.equal(optionsOpened, 1);
   });
 
   it("installs the report after the frame is shown", () => {
@@ -230,6 +233,7 @@ describe("panel states", () => {
   it("keeps the partial banner sentence in the panel", () => {
     const panel = readFileSync("extension/panel.html", "utf8");
     assert.equal(panel.includes(PARTIAL_BANNER), true);
+    assert.match(panel, /<button type="button" class="text-btn" id="add-key">Add a free API key<\/button>/);
     assert.equal(panel.includes("New breakdown"), true);
     assert.equal(panel.includes('id="intro"'), true);
     assert.equal(panel.includes("position: absolute"), true);

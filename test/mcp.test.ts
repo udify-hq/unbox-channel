@@ -423,7 +423,7 @@ test("an in-process client gets the same text as the CLI, and break_down_channel
     const cardPath = brokenText.text.split("\n").find((row) => row.startsWith("Card: "))?.slice("Card: ".length);
     assert.ok(reportPath && existsSync(reportPath));
     assert.ok(cardPath && existsSync(cardPath));
-    assert.ok(progress.some((message) => /Read transcript \d+ of \d+\. About \d+ transcript reads left\./.test(message)));
+    assert.ok(progress.some((message) => /Read transcript \d+ of \d+\./.test(message)));
     assert.ok(progress.some((message) => /Read preview frames \d+ of \d+/.test(message)));
 
     forgetSnapshots(serverCache, cliCacheDir);

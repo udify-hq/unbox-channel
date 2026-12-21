@@ -98,7 +98,7 @@
       background: light-dark(#fbf6ea, #2c261c);
     }
     #partial p { margin: 0; font-size: 13px; }
-    #retry { align-self: flex-start; height: auto; padding: 0; border: 0; background: none; color: var(--ink); font-weight: 600; font-size: 13px; }
+    #retry, #add-key { align-self: flex-start; height: auto; padding: 0; border: 0; background: none; color: var(--ink); font-weight: 600; font-size: 13px; }
     #done-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     #new { padding: 0; color: var(--ink); font-weight: 600; }
     #run-links { display: flex; gap: 16px; }
@@ -197,6 +197,7 @@
     <section id="partial" hidden>
       <p id="partial-text">Only the 15 newest videos could be read. YouTube didn't return the full list.</p>
       <button type="button" class="text-btn" id="retry">Try again</button>
+      <button type="button" class="text-btn" id="add-key">Add a free API key</button>
     </section>
     <div id="actions" hidden>
       <div class="langs" role="group" aria-label="Language">

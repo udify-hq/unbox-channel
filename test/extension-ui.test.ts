@@ -37,6 +37,10 @@ describe("extension ui markup", () => {
     has(options, "Save");
     has(options, KEY_NOTE);
     has(options, TRANSCRIPT);
+    // UX review 2026-12-21: the key page says what a key adds and how to get one, in three steps.
+    has(options, "A key lets Unbox read the whole upload history and exact upload dates.");
+    has(options, 'href="https://console.cloud.google.com/apis/library/youtube.googleapis.com"');
+    assert.equal((options.match(/<li>/g) ?? []).length, 3);
     assert.equal(/udify/i.test(panel + options), false);
   });
 
