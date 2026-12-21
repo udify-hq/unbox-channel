@@ -270,8 +270,14 @@ export function framedDrafts(teardown: ChannelTeardown, subject: string, numbers
 /** Vietnamese letters with tone or vowel marks. A subject that has one gets Vietnamese title templates. */
 const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/iu;
 
-export function traitTitle(traitId: string | undefined, subject: string): string {
-  if (VIETNAMESE.test(subject)) {
+/** Most of the channel's long-form titles are written in Vietnamese. */
+function vietnameseChannel(teardown: ChannelTeardown): boolean {
+  const titles = teardown.longVideos.map((video) => video.title);
+  return titles.length > 0 && titles.filter((title) => VIETNAMESE.test(title)).length * 2 >= titles.length;
+}
+
+export function traitTitle(traitId: string | undefined, subject: string, vietnamese = VIETNAMESE.test(subject)): string {
+  if (vietnamese) {
     switch (traitId) {
       case "question":
         return `Điều gì thay đổi ở ${subject}?`;
@@ -308,11 +314,11 @@ export function traitTitle(traitId: string | undefined, subject: string): string
   }
 }
 
-function distinct(candidate: string, taken: Set<string>, subject: string): string {
+function distinct(candidate: string, taken: Set<string>, subject: string, vietnamese = VIETNAMESE.test(subject)): string {
   let title = candidate.trim() || subject;
   let n = 2;
   while (taken.has(norm(title))) {
-    const closer = VIETNAMESE.test(subject) ? `Nhìn kỹ hơn về ${subject}` : `A closer look at ${subject}`;
+    const closer = vietnamese ? `Nhìn kỹ hơn về ${subject}` : `A closer look at ${subject}`;
     title = n === 2 ? closer : `${closer} (${n})`;
     n += 1;
   }
@@ -327,13 +333,13 @@ function draftTitles(subject: string, teardown: ChannelTeardown, idea: NextVideo
     ? idea.pointsTo.find((point) => point.type === "top-vs-rest")?.traitId
     : teardown.titleForms.traits.slice().sort((a, b) => b.seen - a.seen || a.id.localeCompare(b.id))[0]?.id;
   const framed = frame && subject !== NO_SUBJECT ? framedDrafts(teardown, subject, FRAME_PLACEHOLDER.drafts, taken, 3) : [];
-  const first = framed[0] ?? traitTitle(traitId, subject);
-  const vi = VIETNAMESE.test(subject);
+  const vi = VIETNAMESE.test(subject) || vietnameseChannel(teardown);
+  const first = framed[0] ?? traitTitle(traitId, subject, vi);
   const where = vi ? `${subject.charAt(0).toUpperCase() + subject.slice(1)} bắt đầu từ đâu` : `Where ${subject} starts`;
   const second = framed[1] ?? (vi ? `Nhìn kỹ hơn về ${subject}` : `A closer look at ${subject}`);
   let third = framed[2] ?? where;
   if (norm(third) === norm(first) || norm(third) === norm(second)) third = where;
-  const titles = [distinct(first, taken, subject), distinct(second, taken, subject), distinct(third, taken, subject)];
+  const titles = [distinct(first, taken, subject, vi), distinct(second, taken, subject, vi), distinct(third, taken, subject, vi)];
   if (frame) {
     const note = {
       en: `Uses the title pattern seen in ${frame.titles.length} of ${teardown.titleForms.titles} titles: ${frame.pattern}. A number in a draft fills the frame and is a placeholder, not a measured count.`,

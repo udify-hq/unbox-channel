@@ -121,20 +121,20 @@ export const longFormVideos = (n: number) => `${n} ${n === 1 ? "long-form video"
 export const longFormTitles = (n: number) => `${n} ${n === 1 ? "long-form title" : "long-form titles"}`;
 
 /**
- * Count line for a report header. In few-video mode, Shorts that were left out
- * are named so an established Shorts-heavy channel is not described as having
+ * Count line for a report header. Shorts that were left out
+ * are always named, so a Shorts-heavy channel is not described as having
  * only the long-form count.
  */
-export function longFormCountLine(videos: number, shortsN: number, few: boolean): string {
+export function longFormCountLine(videos: number, shortsN: number, _few?: boolean): string {
   const base = longFormVideos(videos);
-  if (!few || shortsN === 0) return base;
+  if (shortsN === 0) return base;
   return `${base} (${shortsN} ${shortsN === 1 ? "Short is" : "Shorts are"} not counted)`;
 }
 
 /** Same count line in Vietnamese. The noun "video dài" does not change with the count. */
-export function longFormCountLineVi(videos: number, shortsN: number, few: boolean): string {
+export function longFormCountLineVi(videos: number, shortsN: number, _few?: boolean): string {
   const base = `${videos} video dài`;
-  if (!few || shortsN === 0) return base;
+  if (shortsN === 0) return base;
   return `${base} (${shorts(shortsN)} không được tính)`;
 }
 

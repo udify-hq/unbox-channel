@@ -71,4 +71,5 @@ test("a Vietnamese subject gets Vietnamese title templates, an English one keeps
   assert.equal(traitTitle("colon-or-dash", "sống gọn nhẹ xanh"), "Sống gọn nhẹ xanh: từ bước đầu tiên");
   assert.equal(traitTitle("question", "sống gọn nhẹ xanh"), "Điều gì thay đổi ở sống gọn nhẹ xanh?");
   assert.equal(traitTitle("colon-or-dash", "kettle care"), "kettle care, from the first step");
+  assert.equal(traitTitle("colon-or-dash", "haveasip", true), "Haveasip: từ bước đầu tiên", "a Vietnamese channel's plain-letter subject");
 });

@@ -220,7 +220,7 @@ export function hookComparison(snapshot: ChannelSnapshot, teardown: ChannelTeard
     const rest = pool.length - size;
     return quiet(pool.length, {
       en: `${TOO_FEW_EN.replace(/\.$/, "")}: outside the top ${size}, ${mature.length} of ${rest} readable ${rest === 1 ? "opening is" : "openings are"} from videos older than 7 days, ${size} needed.`,
-      vi: `${TOO_FEW_VI.replace(/\.$/, "")}: ngoài ${size} video đứng đầu, ${mature.length} trên ${rest} mở đầu đọc được là của video đăng hơn 7 ngày, cần ${size}.`,
+      vi: `${TOO_FEW_VI.replace(/\.$/, "")}: cần ${size} mở đầu đọc được từ video đăng hơn 7 ngày ngoài nhóm đầu, mới có ${mature.length} (trong ${rest} mở đầu còn lại).`,
     });
   }
   const bottom = mature.slice(mature.length - size).reverse().map(({ tooNew: _tooNew, ...video }) => video);

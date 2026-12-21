@@ -101,7 +101,7 @@ const BADGE_VI: Record<LineSurface, string> = {
   thumbnail: "Thumbnail",
   length: "Thời lượng",
   topic: "Chủ đề",
-  script: "Script",
+  script: "Kịch bản",
   cadence: "Lịch đăng",
   visual: "Hình ảnh",
 };
