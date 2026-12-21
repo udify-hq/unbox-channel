@@ -247,7 +247,7 @@ export const NEW_VIDEO = {
 export const REPORT = {
   minDatedForCadence: 10,
   datedShareForCadence: 0.8,
-  maxEvidence: 10,
+  maxEvidence: 3,
   /** Median gap at or below this many days: "Daily". */
   cadenceDailyMax: 1.5,
   /** Then, at or below this: "2–3 a week". */

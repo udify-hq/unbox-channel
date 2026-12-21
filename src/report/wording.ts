@@ -499,6 +499,6 @@ export const TIMELINE_EN = {
   upload1: "upload 1",
   uploadN: (n: number) => `upload ${n}`,
   inflection: (provisional: boolean) => `inflection${provisional ? " (provisional)" : ""}`,
-  legend: (ratio: string, provisional: boolean) => `line: usual level · hollow: no ratio · highlighted: ${ratio}× or more${provisional ? ", provisional" : ""}`,
+  legend: (ratio: string, _provisional: boolean) => `line: usual level · hollow: no ratio · highlighted: ${ratio}× or more`,
   point: (title: string, views: string, ratio: string | undefined) => `${title}: ${views} views${ratio !== undefined ? `, ${ratio}×` : ", no ratio"}`,
 };

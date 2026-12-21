@@ -39,6 +39,8 @@ Changes made for Unbox:
 - transcripts.ts also reads one selected video for a breakdown, in the same source order, and returns
   a status instead of sampling the channel. The walk stops when YouTube refuses. That stop is the command's.
 - types.ts adds Video.transcriptSegments.
+- image.ts decodes WebP with the browser's own decoder (createImageBitmap and OffscreenCanvas) when it runs
+  in a browser, as in the Chrome extension, whose bundle leaves out the WebAssembly decoder.
 - storyboard.ts also measures each preview frame with the thumbnail measures (brightness, contrast,
   hue buckets, text share). The hash of a flat frame stays "". The picture is not kept.
 - watch.ts keeps the player playability status and reason, and reads a storyboard spec from the first

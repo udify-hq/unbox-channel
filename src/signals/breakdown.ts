@@ -408,9 +408,26 @@ const FILLER_KEYS = new Set(["and if you want to", "all the way to the", "at the
 const DANGLING_START = new Set(["and", "or", "but", "if", "so", "và", "nếu"]);
 const DANGLING_END = new Set(["the", "a", "an", "to", "of", "and", "or", "if", "của", "và", "một"]);
 
-/** A filler window or a truncated clause is not a catchphrase. */
+/**
+ * Channel talk that almost every channel says at the start or end of a video: a greeting, a thank-you,
+ * a call to comment, subscribe or watch another video. A window that contains one of these is not this channel's catchphrase.
+ */
+const CHANNEL_TALK = [
+  "for watching", "the comments", "in the comments", "subscribe", "subscribed", "the description", "the bell", "next video", "video like this",
+  "videos like this", "welcome back", "hey guys", "hi guys", "hey everyone", "hello everyone", "see you next", "see you in", "cảm ơn các bạn",
+  "đã xem", "đăng ký", "hẹn gặp lại", "bình luận bên dưới", "xin chào các bạn", "video tiếp theo",
+] as const;
+
+/** A window that is a greeting, a sign-off or a call to comment or subscribe. */
+export function channelTalkWindow(key: string): boolean {
+  const padded = ` ${key} `;
+  return CHANNEL_TALK.some((phrase) => padded.includes(` ${phrase} `));
+}
+
+/** A filler window, a truncated clause, or generic channel talk is not a catchphrase. */
 function fillerWindow(key: string): boolean {
   if (FILLER_KEYS.has(key)) return true;
+  if (channelTalkWindow(key)) return true;
   const tokens = key.split(" ");
   if (tokens.length !== WINDOW) return false;
   if (DANGLING_START.has(tokens[0]!)) return true;

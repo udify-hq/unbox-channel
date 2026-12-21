@@ -5,6 +5,7 @@ import { clock, type ChannelTeardown } from "../teardown.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import type { BreakdownResult } from "./breakdown.ts";
 import { cadenceWording, channelDnaLines } from "./channel-dna.ts";
+import { thumbnailToneWords } from "./thumbnail-measure.ts";
 import { HOOK_MARKS, type HookMark } from "./hook-comparison.ts";
 import { FRAME_PLACEHOLDER, framedDrafts, topicSubject } from "./next-video-blueprint.ts";
 import { isRequestTopic, viewerExample } from "./viewer-insights.ts";
@@ -154,19 +155,17 @@ function thumbnailText(teardown: ChannelTeardown, snapshot: ChannelSnapshot | un
   const hue = [...hues.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
   const en: string[] = [];
   const vi: string[] = [];
-  if (brightness !== undefined) {
-    en.push(`median brightness ${brightness.toFixed(2)}`);
-    vi.push(`độ sáng đứng giữa ${brightness.toFixed(2)}`);
-  }
-  if (contrast !== undefined) {
-    en.push(`median contrast ${contrast.toFixed(2)}`);
-    vi.push(`độ tương phản đứng giữa ${contrast.toFixed(2)}`);
+  if (brightness !== undefined && contrast !== undefined) {
+    const wordsEn = thumbnailToneWords(brightness, contrast, "en");
+    const wordsVi = thumbnailToneWords(brightness, contrast, "vi");
+    en.push(wordsEn.brightness, wordsEn.contrast);
+    vi.push(wordsVi.brightness, wordsVi.contrast);
   }
   en.push(`large text on ${teardown.thumbnails.largeText} of ${teardown.thumbnails.read} thumbnails`);
   vi.push(`chữ lớn trên ${teardown.thumbnails.largeText} trên ${teardown.thumbnails.read} ảnh thu nhỏ`);
   if (hue) {
-    en.push(`most common hue ${hue}`);
-    vi.push(`màu hay gặp nhất ${hue}`);
+    en.push(`most common colour: ${hue}`);
+    vi.push(`màu hay gặp nhất: ${hue}`);
   }
   return { en: en.join("; "), vi: vi.join("; ") };
 }

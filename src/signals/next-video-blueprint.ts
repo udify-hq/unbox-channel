@@ -3,6 +3,7 @@ import { median } from "../stats.ts";
 import { clock, type ChannelTeardown } from "../teardown.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import type { BreakdownResult } from "./breakdown.ts";
+import { thumbnailToneWords } from "./thumbnail-measure.ts";
 import { HOOK_MARKS, type HookMark } from "./hook-comparison.ts";
 import type { NextVideoIdea, NextVideoIdeas } from "./next-video-ideas.ts";
 import { splitMainPart } from "./title-text.ts";
@@ -377,10 +378,12 @@ function thumbnailFacts(teardown: ChannelTeardown, snapshot: ChannelSnapshot | u
   }
   const hue = [...hues.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
   const facts: string[] = [];
-  if (brightness !== undefined) facts.push(lang === "vi" ? `độ sáng đứng giữa ${brightness.toFixed(2)}` : `median brightness ${brightness.toFixed(2)}`);
-  if (contrast !== undefined) facts.push(lang === "vi" ? `độ tương phản đứng giữa ${contrast.toFixed(2)}` : `median contrast ${contrast.toFixed(2)}`);
+  if (brightness !== undefined && contrast !== undefined) {
+    const words = thumbnailToneWords(brightness, contrast, lang);
+    facts.push(words.brightness, words.contrast);
+  }
   facts.push(lang === "vi" ? `chữ lớn trên ${teardown.thumbnails.largeText} trên ${teardown.thumbnails.read} ảnh thu nhỏ` : `large text on ${teardown.thumbnails.largeText} of ${teardown.thumbnails.read} thumbnails`);
-  if (hue) facts.push(lang === "vi" ? `màu hay gặp nhất ${hue}` : `most common hue ${hue}`);
+  if (hue) facts.push(lang === "vi" ? `màu hay gặp nhất: ${hue}` : `most common colour: ${hue}`);
   return facts;
 }
 
@@ -432,7 +435,7 @@ function promptsFor(
   const viewerEn = viewers.en.length ? ` Viewer lines already measured: ${viewers.en.join("; ")}.` : "";
   const viewerVi = viewers.vi.length ? ` Dòng người xem đã đo: ${viewers.vi.join("; ")}.` : "";
   const thumbEn = thumbs.en.length ? ` Measured thumbnail traits: ${thumbs.en.join("; ")}.` : " Thumbnail measures were not available, so do not invent a brightness, contrast, or colour number.";
-  const visualEn = visual.en.length ? ` Measured visual lines: ${visual.en.join(" ")}` : " Visual style was not measured, so do not invent a pace, framing, or footage type.";
+  const visualEn = ` Measured visual lines: ${visual.en.join(" ")}`;
   const titleText = `Write 10 more titles for one original video about ${subject}. ${patternNote.en} Drafts already suggested: ${titles.join(" | ")}. An existing title on this channel is not reused. Do not predict views.`;
   const scriptText = `Write a script for one original video about ${subject}.${lengthEn}${openEn}${viewerEn} Use the creator's own words. Another channel's transcript is not reused. Do not predict views.`;
   const thumbText = `Describe one thumbnail concept for an original video about ${subject}.${thumbEn} The layout, face, and logo stay the creator's own.`;
@@ -441,7 +444,11 @@ function promptsFor(
     { id: "titles", label: PROMPT_LABEL.titles, text: { en: titleText, vi: `Viết thêm 10 tiêu đề cho một video gốc về ${subject}. ${patternNote.vi} Tiêu đề đã có trên kênh này không được dùng lại. Không dự đoán lượt xem.` } },
     { id: "script", label: PROMPT_LABEL.script, text: { en: scriptText, vi: `Viết kịch bản cho một video gốc về ${subject}.${lengthVi}${openVi}${viewerVi} Dùng lời của chính người làm. Transcript của kênh khác không được dùng lại. Không dự đoán lượt xem.` } },
     { id: "thumbnail", label: PROMPT_LABEL.thumbnail, text: { en: thumbText, vi: `Mô tả một ý tưởng ảnh thu nhỏ cho video gốc về ${subject}.${thumbs.vi.length ? ` Số đo ảnh thu nhỏ: ${thumbs.vi.join("; ")}.` : " Chưa đo ảnh thu nhỏ, đừng bịa số độ sáng, độ tương phản hay màu."} Bố cục, khuôn mặt và logo là của chính người làm.` } },
-    { id: "visual", label: PROMPT_LABEL.visual, text: { en: visualText, vi: `Mô tả cảnh và cảnh phụ cho một video gốc về ${subject}.${visual.vi.length ? ` Dòng hình đã đo: ${visual.vi.join(" ")}` : " Chưa đo phong cách hình, đừng bịa nhịp cắt, khung hình hay loại cảnh."} Cảnh là của chính người làm.` } },
+    // Without a measured visual line there is nothing to build this prompt on. The report says once, under
+    // "About these numbers", that visual style was not measured.
+    ...(visual.en.length
+      ? [{ id: "visual" as const, label: PROMPT_LABEL.visual, text: { en: visualText, vi: `Mô tả cảnh và cảnh phụ cho một video gốc về ${subject}. Dòng hình đã đo: ${visual.vi.join(" ")} Cảnh là của chính người làm.` } }]
+      : []),
   ];
 }
 
