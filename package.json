@@ -1,6 +1,6 @@
 {
   "name": "unbox-channel",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "mcpName": "io.github.udify-hq/unbox-channel",
   "description": "Unbox: Channel Teardown. Break down a YouTube channel or video from public data, with every number computed by code. Runs locally and needs no paid data provider.",
   "license": "Apache-2.0",

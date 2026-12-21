@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.3] - 2026-12-21
+
+Unbox 0.5.3 makes the Chrome extension load again and keeps a no-key run going when YouTube's public feed fails.
+
+- **Extension loads in Chrome (#242).** 0.5.1 and 0.5.2 wrote a script hash into the extension's CSP, which Manifest V3 refuses, so Chrome did not load the extension. The report now runs in a sandbox page, its copy buttons keep working in the panel and in See full report, and a test loads the built extension.
+- **Feed fallback (#243).** When `feeds/videos.xml` answers an error, a no-key run reads the channel page and the uploads playlist instead. Dates come only from the video pages the breakdown reads, and a note says the feed did not answer, in English and Vietnamese.
+
+The HTML footer says Made with Unbox 0.5.3. Calibration issue #17 is not finished, and the stored provisional mark stays.
+
 ## [0.5.2] - 2026-12-21
 
 Unbox 0.5.2 says why a public storyboard or preview image was not read. The same sentences show up in CLI Markdown and HTML, MCP, and the Chrome extension, in English and Vietnamese.
