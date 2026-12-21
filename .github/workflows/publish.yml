@@ -60,6 +60,13 @@ jobs:
         run: npm install -g npm@11
       - if: steps.check.outputs.publish == 'true'
         run: npm ci
+      # The tests load the built extension in Playwright's Chromium, as in ci.yml.
+      - if: steps.check.outputs.publish == 'true'
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+      - if: steps.check.outputs.publish == 'true'
+        run: npx playwright-core install --with-deps chromium
       - if: steps.check.outputs.publish == 'true'
         run: npm run typecheck && npm test && npm run build
       - if: steps.check.outputs.publish == 'true'
