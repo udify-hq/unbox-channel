@@ -233,7 +233,7 @@ describe("panel states", () => {
   it("keeps the partial banner sentence in the panel", () => {
     const panel = readFileSync("extension/panel.html", "utf8");
     assert.equal(panel.includes(PARTIAL_BANNER), true);
-    assert.match(panel, /<button type="button" class="text-btn" id="add-key">Add a free API key<\/button>/);
+    assert.match(panel, /<button type="button" class="text-btn" id="add-key" data-i18n="addKey">Add a free API key<\/button>/);
     assert.equal(panel.includes("New breakdown"), true);
     assert.equal(panel.includes('id="intro"'), true);
     assert.equal(panel.includes("position: absolute"), true);

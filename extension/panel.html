@@ -108,7 +108,7 @@
     body[data-state="done"] #note { display: none; }
     body[data-state="done"] #report { flex: 1 1 auto; min-height: 320px; }
     #actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .langs { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--card); }
+    .langs { margin-left: auto; display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--card); }
     .langs button { border: 0; background: none; color: var(--mut); font: 600 13px/1 system-ui, sans-serif; padding: 8px 12px; border-radius: 999px; }
     .langs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
     .lk { height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-weight: 600; font-size: 13px; }
@@ -158,55 +158,56 @@
   </style>
 </head>
 <body data-state="idle">
-  <header class="hd"><img src="icon-32.png" width="32" height="32" alt=""><h1>Unbox Channel</h1></header>
+  <header class="hd"><img src="icon-32.png" width="32" height="32" alt=""><h1>Unbox Channel</h1>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" id="lang-en-btn" aria-pressed="true">EN</button>
+      <button type="button" id="lang-vi-btn" aria-pressed="false">VI</button>
+    </div>
+  </header>
   <main>
     <div id="intro">
-      <p class="lede">See what works on any channel: rhythm, titles, top videos.</p>
+      <p class="lede" data-i18n="lede">See what works on any channel: rhythm, titles, top videos.</p>
       <form id="ask" class="field">
-        <label for="channel">Channel</label>
-        <input id="channel" type="text" autocomplete="off" spellcheck="false">
-        <p id="filled" class="lede" hidden>Filled in from the open tab</p>
-        <button id="run" class="btn" type="submit">Break down this channel</button>
-        <p class="lede">About a minute. You can keep browsing.</p>
+        <label for="channel" data-i18n="channelLabel">Channel</label>
+        <input id="channel" type="text" autocomplete="off" spellcheck="false" placeholder="@handle or channel link">
+        <p id="filled" class="lede" hidden data-i18n="filled">Filled in from the open tab</p>
+        <button id="run" class="btn" type="submit" data-i18n="run">Break down this channel</button>
+        <p class="lede" data-i18n="aboutMinute">About a minute. You can keep browsing.</p>
       </form>
     </div>
-    <p id="note">A background tab may use your YouTube session. <button type="button" class="why" id="why">Why?</button></p>
-    <p id="why-text" hidden>If you are signed in to YouTube, a background tab uses your YouTube session and may add the videos to your watch history.</p>
+    <p id="note"><span data-i18n="note">A background tab may use your YouTube session.</span> <button type="button" class="why" id="why" data-i18n="why">Why?</button></p>
+    <p id="why-text" hidden data-i18n="whyText">If you are signed in to YouTube, a background tab uses your YouTube session and may add the videos to your watch history.</p>
     <section id="running" class="card" hidden>
       <p id="step">Reading the channel</p>
       <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meter"><div id="bar"></div></div>
       <ol id="steps">
-        <li data-step="channel">Channel</li>
-        <li data-step="history">Upload history</li>
-        <li data-step="captions">Captions</li>
-        <li data-step="frames">Preview frames</li>
+        <li data-step="channel" data-i18n="stepChannel">Channel</li>
+        <li data-step="history" data-i18n="stepHistory">Upload history</li>
+        <li data-step="captions" data-i18n="stepCaptions">Captions</li>
+        <li data-step="frames" data-i18n="stepFrames">Preview frames</li>
       </ol>
-      <p class="lede">About 1 minute left. You can keep browsing.</p>
+      <p class="lede" data-i18n="minuteLeft">About 1 minute left. You can keep browsing.</p>
     </section>
     <div id="done-line" hidden>
       <p id="summary"></p>
-      <button type="button" class="text-btn" id="new">New breakdown</button>
+      <button type="button" class="text-btn" id="new" data-i18n="newRun">New breakdown</button>
     </div>
     <p id="status"></p>
-    <button type="button" class="btn" id="try-again" hidden>Try again</button>
+    <button type="button" class="btn" id="try-again" hidden data-i18n="tryAgain">Try again</button>
     <div id="run-links">
       <button type="button" class="text-btn" id="details" hidden aria-expanded="false">Show details</button>
-      <button type="button" class="text-btn" id="cancel" hidden>Cancel</button>
+      <button type="button" class="text-btn" id="cancel" hidden data-i18n="cancel">Cancel</button>
     </div>
     <pre id="progress" hidden></pre>
     <section id="partial" hidden>
-      <p id="partial-text">Only the 15 newest videos could be read. YouTube didn't return the full list.</p>
-      <button type="button" class="text-btn" id="retry">Try again</button>
-      <button type="button" class="text-btn" id="add-key">Add a free API key</button>
+      <p id="partial-text" data-i18n="partial">Only the 15 newest videos could be read. YouTube didn't return the full list.</p>
+      <button type="button" class="text-btn" id="retry" data-i18n="tryAgain">Try again</button>
+      <button type="button" class="text-btn" id="add-key" data-i18n="addKey">Add a free API key</button>
     </section>
     <div id="actions" hidden>
-      <div class="langs" role="group" aria-label="Language">
-        <button type="button" id="lang-en-btn" aria-pressed="true">EN</button>
-        <button type="button" id="lang-vi-btn" aria-pressed="false">VI</button>
-      </div>
-      <button type="button" class="lk" id="open">See full report</button>
+      <button type="button" class="lk" id="open" data-i18n="open">See full report</button>
       <details id="download">
-        <summary class="lk">Download</summary>
+        <summary class="lk" data-i18n="download">Download</summary>
         <div class="menu">
           <button type="button" class="lk" id="md">.md</button>
           <button type="button" class="lk" id="json">.json</button>
@@ -219,13 +220,13 @@
   </main>
   <footer class="ft">
     <div id="clear-confirm" hidden role="dialog" aria-labelledby="clear-ask">
-      <p id="clear-ask">Clear the saved report and cached reads on this machine?</p>
+      <p id="clear-ask" data-i18n="clearAsk">Clear the saved report and cached reads on this machine?</p>
       <div class="row">
-        <button type="button" class="btn" id="clear-yes">Clear data</button>
-        <button type="button" class="lk" id="clear-no">Cancel</button>
+        <button type="button" class="btn" id="clear-yes" data-i18n="clear">Clear data</button>
+        <button type="button" class="lk" id="clear-no" data-i18n="cancel">Cancel</button>
       </div>
     </div>
-    <button type="button" class="text-btn" id="clear">Clear data</button>
+    <button type="button" class="text-btn" id="clear" data-i18n="clear">Clear data</button>
   </footer>
   <script type="module" src="panel.js"></script>
 </body>

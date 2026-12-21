@@ -4,6 +4,7 @@
  */
 import { UPLOAD_HISTORY_UNREAD } from "../src/ingest/upload-note.ts";
 import { API_KEY_STORAGE_KEY, readApiKey, SAVED_REPORT_KEY } from "./api-key.ts";
+import { applyPanelText, PANEL_LANG_KEY, panelText, pickPanelLang, type PanelLang } from "./panel-i18n.ts";
 import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage, type ExtensionApi } from "./browser.ts";
 import { extractChannelRef, panelChannelRefs, panelInputError } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
@@ -51,23 +52,23 @@ export interface PanelStep {
 }
 
 /** The calm step name for one engine progress line. Unknown lines stay in the details log. */
-export function panelStep(line: string): PanelStep | undefined {
+export function panelStep(line: string, lang: PanelLang = "en"): PanelStep | undefined {
   const text = line.trim();
   const transcript = /^Read transcript (\d+) of (\d+)/.exec(text);
   if (transcript) {
     const done = Number(transcript[1]);
     const total = Number(transcript[2]);
-    return { id: "captions", label: `Reading captions · ${done} of ${total}`, done, total };
+    return { id: "captions", label: `${panelText(lang, "readingCaptions")} · ${done} ${panelText(lang, "of")} ${total}`, done, total };
   }
   const frames = /^Read preview frames (\d+) of (\d+)/.exec(text);
   if (frames) {
     const done = Number(frames[1]);
     const total = Number(frames[2]);
-    return { id: "frames", label: `Reading preview frames · ${done} of ${total}`, done, total };
+    return { id: "frames", label: `${panelText(lang, "readingFrames")} · ${done} ${panelText(lang, "of")} ${total}`, done, total };
   }
   const videos = /^Read video (\d+) of (\d+)/.exec(text);
-  if (videos) return { id: "channel", label: "Reading the channel", done: Number(videos[1]), total: Number(videos[2]) };
-  if (text.startsWith("Reading the upload history")) return { id: "history", label: "Reading upload history" };
+  if (videos) return { id: "channel", label: panelText(lang, "readingChannel"), done: Number(videos[1]), total: Number(videos[2]) };
+  if (text.startsWith("Reading the upload history")) return { id: "history", label: panelText(lang, "readingHistory") };
   return undefined;
 }
 
@@ -163,10 +164,10 @@ export const VERIFICATION_RUN = "YouTube asked for a quick verification. Open Yo
 export const CONNECTION_RUN = "YouTube didn't answer. Check your connection and try again.";
 
 /** Verification and network failures become one sentence. A sentence the engine already wrote stays. */
-export function plainRunError(raw: string): string {
+export function plainRunError(raw: string, lang: PanelLang = "en"): string {
   const text = raw.trim();
-  if (/consent or verification|asked for a (quick )?verification/i.test(text)) return VERIFICATION_RUN;
-  if (/failed to fetch|fetch failed|econnreset|etimedout|network/i.test(text)) return CONNECTION_RUN;
+  if (/consent or verification|asked for a (quick )?verification/i.test(text)) return lang === "en" ? VERIFICATION_RUN : panelText(lang, "verification");
+  if (/failed to fetch|fetch failed|econnreset|etimedout|network/i.test(text)) return lang === "en" ? CONNECTION_RUN : panelText(lang, "connection");
   return text.split("\n").find((item) => item.trim())?.trim() ?? "";
 }
 
@@ -266,14 +267,26 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   const store = new Map<string, string>();
   const writer = cacheWriter(() => api);
   let saved: SavedReport | undefined;
-  let lang: "en" | "vi" = "en";
+  // The panel follows a saved choice, then the browser language. The report opens in the same language.
+  let lang: PanelLang = pickPanelLang(undefined, typeof navigator === "undefined" ? undefined : navigator.language);
+  applyPanelText(doc, lang);
   let active: (() => boolean) | undefined;
 
   const pressLang = (next: "en" | "vi"): void => {
     doc.querySelector("#lang-en-btn")?.setAttribute("aria-pressed", next === "en" ? "true" : "false");
     doc.querySelector("#lang-vi-btn")?.setAttribute("aria-pressed", next === "vi" ? "true" : "false");
   };
-  const show = (report: SavedReport, next: "en" | "vi" = lang): void => {
+  pressLang(lang);
+  const setLang = (next: PanelLang, remember: boolean): void => {
+    lang = next;
+    pressLang(next);
+    applyPanelText(doc, next);
+    const button = doc.querySelector("#details");
+    if (button) button.textContent = panelText(next, button.getAttribute("aria-expanded") === "true" ? "hideDetails" : "showDetails");
+    if (remember) void api.storage.local.set({ [PANEL_LANG_KEY]: next });
+    if (saved) assignReportFrame(frame, htmlWithLang(saved.html, next));
+  };
+  const show = (report: SavedReport, next: PanelLang = lang): void => {
     saved = report;
     lang = next;
     pressLang(next);
@@ -296,6 +309,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   void api.storage.local.get(null).then((all) => {
     fillCacheMap(store, all);
     installMemoryCache(store, writer.persist);
+    if (all[PANEL_LANG_KEY] === "en" || all[PANEL_LANG_KEY] === "vi") setLang(all[PANEL_LANG_KEY], false);
     if (isSaved(all[SAVED_REPORT_KEY])) {
       const report = all[SAVED_REPORT_KEY];
       input.value = report.channel;
@@ -368,15 +382,11 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     progress.hidden = !open;
     const button = doc.querySelector("#details");
     button?.setAttribute("aria-expanded", open ? "true" : "false");
-    if (button) button.textContent = open ? "Hide details" : "Show details";
+    if (button) button.textContent = panelText(lang, open ? "hideDetails" : "showDetails");
   };
 
-  doc.querySelector("#lang-en-btn")?.addEventListener("click", () => {
-    if (saved) show(saved, "en");
-  });
-  doc.querySelector("#lang-vi-btn")?.addEventListener("click", () => {
-    if (saved) show(saved, "vi");
-  });
+  doc.querySelector("#lang-en-btn")?.addEventListener("click", () => setLang("en", true));
+  doc.querySelector("#lang-vi-btn")?.addEventListener("click", () => setLang("vi", true));
   doc.querySelector("#open")?.addEventListener("click", () => {
     if (!saved) return;
     openReportTab(withDownloadMenu({ html: htmlWithLang(saved.html, lang), markdown: saved.markdown, json: saved.json }));
@@ -406,7 +416,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       progress.textContent = "";
       setDetails(false);
       setState("idle");
-      setStatus("Cleared on this machine.", "note");
+      setStatus(panelText(lang, "cleared"), "note");
       if (!active?.()) runButton.disabled = false;
     });
   };
@@ -450,14 +460,14 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     active = undefined;
     runButton.disabled = false;
     setState("idle");
-    setStatus("Cancelled.", "note");
+    setStatus(panelText(lang, "cancelled"), "note");
   });
 
   doc.querySelector("#ask")?.addEventListener("submit", (event) => {
     event.preventDefault();
     const channel = input.value.trim();
     if (!channel) {
-      setStatus("Type a channel, or open a channel or video page.", "note");
+      setStatus(panelText(lang, "needChannel"), "note");
       return;
     }
     const named = panelInputError(channel);
@@ -474,7 +484,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     setDetails(false);
     setStatus("", "note");
     setState("running");
-    paintStep({ id: "channel", label: "Reading the channel" });
+    paintStep({ id: "channel", label: panelText(lang, "readingChannel") });
     const lines: string[] = [];
     void api.storage.local.get(null).then(async (all) => {
       fillCacheMap(store, all);
@@ -490,7 +500,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
         onProgress: (line) => {
           lines.push(line);
           progress.textContent = lines.join("");
-          paintStep(panelStep(line));
+          paintStep(panelStep(line, lang));
         },
       });
       if (!current()) return;
@@ -498,7 +508,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
         const raw = result.stderr || result.stdout;
         progress.textContent = raw;
         setState("error");
-        setStatus(plainRunError(raw), "error");
+        setStatus(plainRunError(raw, lang), "error");
         return;
       }
       const videos = result.html.match(/· (\d+) long-form videos/);
@@ -517,7 +527,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       setState("done");
       if (summary) summary.textContent = summaryText;
       showEl("partial", reportWasPartial(report.html));
-      show(report, "en");
+      show(report);
       await api.storage.local.set({ [SAVED_REPORT_KEY]: report });
     }).finally(() => {
       if (current()) runButton.disabled = false;
