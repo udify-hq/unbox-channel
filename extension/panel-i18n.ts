@@ -49,6 +49,8 @@ const EN = {
   compareRun: "Compare",
   compareNeed: "Type one to four more channels to compare.",
   comparing: "Reading the channels, one at a time",
+  videoRun: "Break down this video",
+  readingVideo: "Reading the video",
 };
 
 export type PanelKey = keyof typeof EN;
@@ -96,6 +98,8 @@ const VI: Record<PanelKey, string> = {
   compareRun: "So sánh",
   compareNeed: "Nhập thêm 1 đến 4 kênh để so sánh.",
   comparing: "Đang đọc từng kênh một",
+  videoRun: "Phân tích video này",
+  readingVideo: "Đang đọc video",
 };
 
 export const PANEL_TEXT: Record<PanelLang, Record<PanelKey, string>> = { en: EN, vi: VI };
@@ -103,6 +107,11 @@ export const PANEL_TEXT: Record<PanelLang, Record<PanelKey, string>> = { en: EN,
 /** "✓ Compared 3 channels" in the panel language. */
 export function compareSummary(lang: PanelLang, count: number): string {
   return lang === "vi" ? `✓ Đã so sánh ${count} kênh` : `✓ Compared ${count} channels`;
+}
+
+/** "✓ Video teardown · <id>" in the panel language. */
+export function videoSummary(lang: PanelLang, id: string): string {
+  return lang === "vi" ? `✓ Phân tích video · ${id}` : `✓ Video teardown · ${id}`;
 }
 
 export function panelText(lang: PanelLang, key: PanelKey): string {

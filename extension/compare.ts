@@ -55,12 +55,16 @@ export function comparePage(markdown: string): string {
     const chunk = lines.slice(start, starts[i + 1] ?? lines.length).join("\n");
     return `<details><summary>${escapeHtml(teardownTitle(lines[start]!))}</summary>${markdownToHtml(chunk)}</details>`;
   });
+  return reportPage("Channels side by side", [markdownToHtml(head, { headingOffset: 0 }), ...sections].join("\n"));
+}
+
+/** A self-contained page around HTML the engine's Markdown was drawn into. No script. */
+export function reportPage(title: string, body: string): string {
   return [
     "<!DOCTYPE html>",
-    '<html lang="en"><head><meta charset="utf-8"><title>Channels side by side</title>',
+    `<html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>`,
     `<style>${STYLE}</style></head><body>`,
-    markdownToHtml(head, { headingOffset: 0 }),
-    ...sections,
+    body,
     "<footer>Unbox estimate · not YouTube data</footer>",
     "</body></html>",
   ].join("\n");

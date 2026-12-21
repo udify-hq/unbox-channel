@@ -5,6 +5,7 @@ import type { ExtensionApi } from "../extension/browser.ts";
 import { withDownloadMenu } from "../extension/full-report.ts";
 import { bootPanel } from "../extension/panel.ts";
 import type { ExtensionCompareInput } from "../extension/compare.ts";
+import type { ExtensionVideoInput } from "../extension/video.ts";
 import { RECENT_KEY, type RecentReport } from "../extension/recent-reports.ts";
 
 interface El {
@@ -73,9 +74,9 @@ const entry = (id: string, savedAt: number): RecentReport & { videos: number; mi
   savedAt,
 });
 
-const IDS = ["channel", "progress", "status", "actions", "report", "run", "ask", "clear", "clear-confirm", "clear-yes", "filled", "running", "step", "bar", "meter", "details", "summary", "partial", "try-again", "why", "why-text", "add-key", "new", "recent", "recent-list", "lang-en-btn", "lang-vi-btn", "compare-open", "compare-form", "compare-with", "json"];
+const IDS = ["channel", "progress", "status", "actions", "report", "run", "ask", "clear", "clear-confirm", "clear-yes", "filled", "running", "step", "bar", "meter", "details", "summary", "partial", "try-again", "why", "why-text", "add-key", "new", "recent", "recent-list", "lang-en-btn", "lang-vi-btn", "compare-open", "compare-form", "compare-with", "json", "video-run"];
 
-function setup(store: Record<string, unknown>) {
+function setup(store: Record<string, unknown>, tabUrl?: string) {
   const ids = new Map<string, El>(IDS.map((id) => [id, el()]));
   const body = el();
   const doc = {
@@ -97,7 +98,7 @@ function setup(store: Record<string, unknown>) {
         },
       },
     },
-    tabs: { query: async () => [], create: async () => ({ id: 1 }), update: async () => ({}), get: async () => ({ status: "complete" }), remove: async () => undefined, sendMessage: async () => ({}), onActivated: { addListener() {} }, onUpdated: { addListener() {} } },
+    tabs: { query: async () => (tabUrl ? [{ id: 7, url: tabUrl, active: true }] : []), create: async () => ({ id: 1 }), update: async () => ({}), get: async () => ({ status: "complete" }), remove: async () => undefined, sendMessage: async () => ({}), onActivated: { addListener() {} }, onUpdated: { addListener() {} } },
     runtime: { id: "ext", getURL: (path: string) => path, openOptionsPage() {}, onMessage: { addListener() {} } },
     action: { onClicked: { addListener() {} } },
   } as unknown as ExtensionApi;
@@ -156,5 +157,32 @@ describe("panel channel compare", () => {
   it("offers no .json in the full report of a compare", () => {
     assert.doesNotMatch(withDownloadMenu({ html: "<body></body>", markdown: "# x", json: "" }), /data-unbox-file="json"/);
     assert.match(withDownloadMenu({ html: "<body></body>", markdown: "# x", json: "{}" }), /data-unbox-file="json"/);
+  });
+
+  it("offers the open video on a watch page and shows its teardown", async () => {
+    const store: Record<string, unknown> = {};
+    const { ids, body, doc, api } = setup(store, "https://www.youtube.com/watch?v=fict0000001");
+    const asked: ExtensionVideoInput[] = [];
+    ids.get("video-run")!.hidden = true;
+    body.setAttribute("data-state", "idle");
+    bootPanel(doc, api, {
+      video: async (input) => {
+        asked.push(input);
+        return { status: 0 as const, stderr: "", markdown: "# Video teardown\n", html: "<!DOCTYPE html><h1>Video teardown</h1>" };
+      },
+    });
+    await settle(() => ids.get("video-run")!.hidden === false);
+    ids.get("video-run")!.dispatch("click");
+    await settle(() => body.getAttribute("data-state") === "done");
+    assert.equal(asked[0]!.ref, "fict0000001");
+    assert.equal(ids.get("summary")!.textContent, "✓ Video teardown · fict0000001");
+    assert.equal(store[RECENT_KEY], undefined);
+  });
+
+  it("offers no video button on a channel page", async () => {
+    const { ids, doc, api } = setup({}, "https://www.youtube.com/@fictional-volt");
+    bootPanel(doc, api, {});
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(ids.get("video-run")!.hidden, true);
   });
 });
