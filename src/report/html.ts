@@ -216,7 +216,7 @@ function headlineVi(r: Report): string {
   switch (r.headline.template) {
     case "H2": {
       const inf = t.inflection;
-      const where = `đăng ${inf.position} trên ${inf.of}${inf.date ? ` (${inf.date})` : ""}`;
+      const where = `video thứ ${inf.position} trong ${inf.of} video dài có đủ số liệu${inf.date ? ` (${inf.date})` : ""}`;
       return TEMPLATES_VI.H2(inf.rise!.toFixed(1), where);
     }
     case "H3": {
@@ -441,7 +441,7 @@ function inflectionVi(t: ChannelTeardown): string {
     const reason = r.of < INFLECTION.minEligible ? `${r.of} video đủ điều kiện, cần ${INFLECTION.minEligible}.` : `mức thường ngày không tăng ${INFLECTION.minRise}× và giữ trong ${INFLECTION.heldFor} video (${r.of} video đủ điều kiện).`;
     return `${head}<p>Chưa thấy điểm chuyển rõ: ${reason}</p>`;
   }
-  const where = `đăng ${r.position} trên ${r.of}${r.date ? ` (${r.date})` : r.dateBetween ? ` (giữa ${r.dateBetween[0]} và ${r.dateBetween[1]})` : ""}`;
+  const where = `video thứ ${r.position} trong ${r.of} video dài có đủ số liệu${r.date ? ` (${r.date})` : r.dateBetween ? ` (giữa ${r.dateBetween[0]} và ${r.dateBetween[1]})` : ""}`;
   const out = [`${head}<p>${ESTIMATE_VI} Lượt xem thường tăng khoảng ${r.rise!.toFixed(1)}× quanh ${where} và giữ ở mức đó: khoảng ${about(r.before!)} lượt xem trước đó, khoảng ${about(r.after!)} sau đó.</p>`];
   if (r.otherRises.length) out.push(`<p>${r.otherRises.length} lần tăng khác cũng đạt quy tắc (lần đăng ${r.otherRises.join(", ")}).</p>`);
   const s = r.sides!;
