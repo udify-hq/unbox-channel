@@ -113,7 +113,7 @@ test("a measured opening mark and the sweet-spot length are named, and missing o
     assert.match(idea.opening.en, /seen in \d+ of \d+/);
     assert.doesNotMatch(idea.opening.en, /Why does this kettle click/);
     assert.ok(idea.length);
-    assert.match(idea.length.en, /Target length: between \d+:\d+ and \d+:\d+/);
+    assert.match(idea.length.en, /Usual length: between \d+:\d+ and \d+:\d+/);
   }
 
   const thin = built(channel({ transcripts: false, lengths: false, comments: true, count: 4 }));
@@ -125,7 +125,7 @@ test("a measured opening mark and the sweet-spot length are named, and missing o
     assert.equal(idea.length, undefined);
   }
   const markdown = nextVideoBlueprintMarkdown(thin.blueprint, "en").join("\n");
-  assert.doesNotMatch(markdown, /Target length:/);
+  assert.doesNotMatch(markdown, /Usual length:/);
   assert.doesNotMatch(markdown, /brightness \d/);
 });
 

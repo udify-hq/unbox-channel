@@ -873,9 +873,8 @@ function quoteText(item: BreakdownLine): string {
 
 function renderLine(item: BreakdownLine): string {
   const kind = `Kind: ${item.kind}.`;
-  const policyText = item.policy ? ` Policy: ${item.policy.sections.join("; ")} (${item.policy.evidenceLevel}).` : "";
   const evidence = item.evidence.length > 0 ? `\n  Evidence: ${evidenceText(item.evidence)}.` : "";
-  return `- ${printedLine(item.id, item.text, "en", undefined, item.ofWhat)}\n  ${kind}${policyText}${evidence}${quoteText(item)}`;
+  return `- ${printedLine(item.id, item.text, "en", undefined, item.ofWhat)}\n  ${kind}${evidence}${quoteText(item)}`;
 }
 
 /** Markdown for the three parts. The selection list is printed by the command before this. */

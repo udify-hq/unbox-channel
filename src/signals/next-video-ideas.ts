@@ -29,6 +29,7 @@ export interface NextVideoIdea {
   pointsTo: NextVideoPoint[];
   lines: string[];
   evidence: { videoId: string; title: string }[];
+  /** Always empty since 2026-12-21: ideas are no longer withheld by pattern lines. Kept for one release, then removed. */
   standApart: { change: string[]; notToCopy: string[] };
   sentence?: string;
 }
@@ -162,63 +163,6 @@ function comparisonLine(item: TraitResult): string {
   return `${item.label}: ${item.top[0]} of ${item.top[1]} top videos vs ${item.rest[0]} of ${item.rest[1]} others · more common among top videos (provisional)${judgment}.`;
 }
 
-function quoted(text: string, pattern: RegExp): string | undefined {
-  const match = pattern.exec(text);
-  const found = match?.[1]?.trim();
-  return found ? found : undefined;
-}
-
-function changeKeys(line: BreakdownLine): string[] {
-  if (line.id === "title-frame") {
-    const pattern = quoted(line.text, /^Title frame "([\s\S]*)", seen in /);
-    return pattern ? [pattern] : [];
-  }
-  if (line.id === "thumbnail-family") return ["thumbnail family"];
-  if (line.id.startsWith("script-skeleton-")) {
-    const label = quoted(line.text, /^Script skeleton "([\s\S]*)", seen in /);
-    return label ? [label] : [];
-  }
-  if (line.id.startsWith("premise-")) {
-    const label = quoted(line.text, /^Emotional premise "([\s\S]*)", seen in /);
-    return label ? [label] : [];
-  }
-  if (line.id.startsWith("visual-change-framing-") || line.id.startsWith("visual-change-hue-")) {
-    const keys: string[] = [];
-    const head = line.text.split(", seen in ")[0]?.trim();
-    if (head) keys.push(head);
-    const like = /look like (.+)\.$/.exec(line.text)?.[1]?.trim();
-    if (like) keys.push(like);
-    return keys;
-  }
-  return [];
-}
-
-function notToCopyKeys(line: BreakdownLine): string[] {
-  if (line.id.startsWith("signature-")) {
-    const head = line.text.split(", seen in ")[0]?.trim();
-    return head ? [head] : [];
-  }
-  if (line.id.startsWith("layout-")) {
-    const label = quoted(line.text, /^Layout "([\s\S]*)", seen in /);
-    return label ? [label] : [];
-  }
-  return [];
-}
-
-function avoidKeys(breakdown: BreakdownResult): Set<string> {
-  const keys = new Set<string>();
-  for (const line of breakdown.change) for (const key of changeKeys(line)) if (norm(key) !== "") keys.add(norm(key));
-  for (const line of breakdown.notToCopy) for (const key of notToCopyKeys(line)) if (norm(key) !== "") keys.add(norm(key));
-  return keys;
-}
-
-function clashes(keys: readonly string[], avoid: ReadonlySet<string>): boolean {
-  return keys.some((key) => {
-    const text = norm(key);
-    return text !== "" && avoid.has(text);
-  });
-}
-
 function keepLabel(line: BreakdownLine): string | undefined {
   if (!line.id.startsWith("keep:") && !line.id.startsWith("visual-keep-")) return undefined;
   const head = line.text.split(", seen in ")[0]?.trim();
@@ -295,14 +239,13 @@ function emptyText(teardown: ChannelTeardown): string {
   return `No idea with enough evidence. No topic or title trait is more common among top videos, and no keep line has recurrence medium or high. ${HINT}`;
 }
 
-function keepCandidate(line: BreakdownLine, kind: "hook" | "keep", titles: ReadonlyMap<string, string>, publicTitles: readonly string[], avoid: ReadonlySet<string>): Candidate | undefined {
+function keepCandidate(line: BreakdownLine, kind: "hook" | "keep", titles: ReadonlyMap<string, string>, publicTitles: readonly string[]): Candidate | undefined {
   const level = levelOf(line.seen, line.of);
   if (level !== "high" && level !== "medium") return undefined;
   const ids = unique(line.evidence.map((item) => item.videoId));
   if (ids.length < 2) return undefined;
   const label = keepLabel(line);
   if (label !== undefined && equalsTitle(label, publicTitles)) return undefined;
-  if (label !== undefined && clashes([label], avoid)) return undefined;
   return {
     id: kind === "hook" ? `hook:${line.id}` : `keep:${line.id}`,
     kind,
@@ -378,7 +321,6 @@ export function buildNextVideoIdeas(teardown: ChannelTeardown, breakdown: Breakd
   if (teardown.tier === "ultra") return withQuestionIdea(teardown, ultraIdeas(teardown, breakdown));
   const titles = titleMap(teardown, breakdown);
   const publicTitles = longFormTitles(teardown, breakdown);
-  const avoid = avoidKeys(breakdown);
   const hooks = new Set(input.hookFlags ?? []);
   const groups = new Map(teardown.topics.groups.map((group) => [`topic:${group.id}`, group]));
 
@@ -392,8 +334,7 @@ export function buildNextVideoIdeas(teardown: ChannelTeardown, breakdown: Breakd
       const group = groups.get(item.id);
       if (!group || group.videos.length < TOPICS.minVideos) continue;
       const keywords = group.keywords.join(" · ");
-      const keys = [keywords, ...group.keywords];
-      if (equalsTitle(keywords, publicTitles) || clashes(keys, avoid)) continue;
+      if (equalsTitle(keywords, publicTitles)) continue;
       topicPairs.push({
         trait: item,
         candidate: {
@@ -431,9 +372,9 @@ export function buildNextVideoIdeas(teardown: ChannelTeardown, breakdown: Breakd
   const fallbackLines: Candidate[] = [];
   for (const line of keepLines) {
     const name = line.id.startsWith("keep:") ? line.id.slice("keep:".length) : undefined;
-    const hook = name !== undefined && hooks.has(name) ? keepCandidate(line, "hook", titles, publicTitles, avoid) : undefined;
+    const hook = name !== undefined && hooks.has(name) ? keepCandidate(line, "hook", titles, publicTitles) : undefined;
     if (hook) hookLines.push(hook);
-    const fallback = keepCandidate(line, "keep", titles, publicTitles, avoid);
+    const fallback = keepCandidate(line, "keep", titles, publicTitles);
     if (fallback) fallbackLines.push(fallback);
   }
 
@@ -448,7 +389,6 @@ export function buildNextVideoIdeas(teardown: ChannelTeardown, breakdown: Breakd
   const chosen = picked.slice(0, 3);
   if (chosen.length === 0 && fallbackLines[0]) chosen.push(fallbackLines[0]);
 
-  const standApart = { change: breakdown.change.map((line) => line.id), notToCopy: breakdown.notToCopy.map((line) => line.id) };
   const ideas = chosen.map((item) => {
     const sentence = acceptedSentence(input.sentences?.[item.id], publicTitles);
     const idea: NextVideoIdea = {
@@ -458,7 +398,7 @@ export function buildNextVideoIdeas(teardown: ChannelTeardown, breakdown: Breakd
       pointsTo: item.pointsTo,
       lines: item.lines,
       evidence: item.evidence,
-      standApart: { change: [...standApart.change], notToCopy: [...standApart.notToCopy] },
+      standApart: { change: [], notToCopy: [] },
     };
     if (sentence !== undefined) idea.sentence = sentence;
     return idea;
@@ -493,19 +433,19 @@ function ideaHeading(kind: NextVideoIdea["kind"]): string {
   }
 }
 
-/** The fact a written direction rests on. Left out where the idea's own line is printed just above it. */
+/** The measured pattern an idea rests on, described and not prescribed (spec 2026-12-21-patterns-summary-script-structure, part A). Left out where the idea's own line is printed just above it. */
 function writtenDirection(idea: NextVideoIdea, withFact: boolean): string {
   const fact = (idea.lines[0] ?? "a pattern already measured on this channel").replace(/\.$/, "");
   const tail = withFact ? ` ${fact}.` : "";
   switch (idea.kind) {
     case "topic":
-      return `Direction: a video on the topic already linked to the stronger videos.${tail}`;
+      return `Pattern in the stronger videos: a topic they share.${tail}`;
     case "title":
-      return `Direction: a title that uses the angle already linked to the stronger videos.${tail}`;
+      return `Pattern in the stronger videos: a title angle they share.${tail}`;
     case "hook":
-      return `Direction: open with the pattern already seen in the stronger videos.${tail}`;
+      return `Pattern in the stronger videos: an opening they share.${tail}`;
     case "keep":
-      return `Direction: use the pattern already seen in the stronger videos.${tail}`;
+      return `Pattern in the stronger videos: a habit they share.${tail}`;
     default: {
       const never: never = idea.kind;
       return never;
@@ -518,7 +458,7 @@ function writtenDirection(idea: NextVideoIdea, withFact: boolean): string {
  * `withFact` false leaves out the idea's first line, for a list that already printed it as a bullet.
  */
 export function nextVideoDirectionLine(sentence: string | undefined, idea?: NextVideoIdea, withFact = true): string {
-  if (sentence === undefined) return idea ? writtenDirection(idea, withFact) : "Direction: a pattern already measured on this channel.";
+  if (sentence === undefined) return idea ? writtenDirection(idea, withFact) : "Pattern: one already measured on this channel.";
   const text = sentence.endsWith(".") ? sentence : `${sentence}.`;
   return `Direction (judgment): ${text}`;
 }

@@ -5,7 +5,8 @@ import { test } from "node:test";
 import { buildReport } from "../src/report/build.ts";
 import { renderHtml } from "../src/report/html.ts";
 import { decodeImage } from "../src/ingest/image.ts";
-import { buildBreakdown } from "../src/signals/breakdown.ts";
+import { buildBreakdown, renderBreakdownParts } from "../src/signals/breakdown.ts";
+import { renderChatSummary } from "../src/report/chat.ts";
 import { selectBreakdown } from "../src/signals/breakdown-selection.ts";
 import { buildChannelBlueprint } from "../src/signals/channel-blueprint.ts";
 import { buildNextVideoIdeas, renderNextVideoIdeas } from "../src/signals/next-video-ideas.ts";
@@ -140,7 +141,7 @@ test("a next video direction does not repeat the line printed above it, and evid
   for (const idea of ideas.ideas) {
     const first = (idea.lines[0] ?? "").replace(/\.$/, "");
     if (first === "") continue;
-    const direction = markdown.split("\n").find((line) => line.startsWith("Direction") && line.includes(first));
+    const direction = markdown.split("\n").find((line) => line.startsWith("Pattern in the stronger videos") && line.includes(first));
     assert.equal(direction, undefined, first);
   }
   for (const line of markdown.split("\n").filter((item) => item.startsWith("- Evidence:"))) {
@@ -195,4 +196,37 @@ test("a WebP picture is decoded with the browser's own decoder where there is on
     delete g.createImageBitmap;
     delete g.OffscreenCanvas;
   }
+});
+
+// Part A of design/specs/2026-12-21-patterns-summary-script-structure.md:
+// the report finds patterns and does not advise what to copy or avoid.
+
+test("printed pattern lines carry no policy tag, and the JSON keeps it", () => {
+  const { teardown, breakdown, ideas } = built(deepWater());
+  const lines = [...breakdown.change, ...breakdown.notToCopy];
+  assert.ok(lines.some((line) => line.policy !== undefined), "the fixture has a line with a policy");
+  assert.doesNotMatch(renderBreakdownParts(breakdown), /Policy:/);
+  const chat = renderChatSummary({ report: buildReport(teardown), breakdown, ideas, reportPath: "report.html", cardPath: "card.png" });
+  assert.doesNotMatch(chat, /Policy:/);
+});
+
+test("an idea is not withheld because it matches a pattern or signature line", () => {
+  const { teardown, breakdown } = built(deepWater());
+  const plain = buildNextVideoIdeas(teardown, { ...breakdown, change: [], notToCopy: [] }, {});
+  const full = buildNextVideoIdeas(teardown, breakdown, {});
+  assert.deepEqual(full.ideas.map((idea) => idea.id), plain.ideas.map((idea) => idea.id));
+  for (const idea of full.ideas) assert.deepEqual(idea.standApart, { change: [], notToCopy: [] });
+});
+
+test("next video lines describe a pattern and do not instruct", () => {
+  const { breakdown, ideas, nextVideo, blueprint } = built(deepWater());
+  const markdown = renderNextVideoIdeas(ideas, breakdown);
+  assert.doesNotMatch(markdown, /^Direction: /m);
+  assert.match(markdown, /^Pattern in the stronger videos: /m);
+  const texts = [
+    ...nextVideo.ideas.flatMap((idea) => [idea.opening?.en ?? "", idea.length?.en ?? ""]),
+    ...blueprint.system.map((part) => `${part.label.en}: ${part.text.en}`),
+  ].join("\n");
+  assert.doesNotMatch(texts, /In the first 30 seconds, (ask|open|greet|name|promise|introduce|start)\b/);
+  assert.doesNotMatch(texts, /Target length/);
 });

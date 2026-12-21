@@ -115,7 +115,7 @@ test("the production system prints measured parts and omits a part that was not 
   assert.match(system, /seen in \d+ of \d+/);
   assert.ok(full.teardown.hookComparison?.measured);
   assert.match(system, /Opening/);
-  assert.match(system, /Target length/);
+  assert.match(system, /Usual length/);
   assert.match(system, /\d+:\d+/);
   assert.match(system, /Thumbnail/);
   assert.match(system, /brightness/i);
@@ -125,7 +125,7 @@ test("the production system prints measured parts and omits a part that was not 
   const thin = built(channel({ transcripts: false, thumbs: false, comments: false, lengths: false, count: 4 }));
   const thinSystem = thin.blueprint.system.map((part) => part.label.en).join("\n");
   assert.doesNotMatch(thinSystem, /Opening/);
-  assert.doesNotMatch(thinSystem, /Target length/);
+  assert.doesNotMatch(thinSystem, /Usual length/);
   assert.doesNotMatch(thinSystem, /Thumbnail/);
   assert.doesNotMatch(channelBlueprintMarkdown(thin.blueprint, "en").join("\n"), /brightness \d/);
 });

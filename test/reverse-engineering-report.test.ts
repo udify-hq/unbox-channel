@@ -193,7 +193,7 @@ test("Markdown breakdown uses the three blocks, hides ids, and opens with a summ
     assert.doesNotMatch(run.stdout, POLICE);
     assert.equal(run.stdout.includes(PLACEHOLDER), false);
     assert.doesNotMatch(run.stdout, /^### (?:topic:|title:|hook:|keep:)/m);
-    assert.match(run.stdout, /Direction: /);
+    assert.match(run.stdout, /Pattern(?: in the stronger videos)?: /);
     assert.doesNotMatch(run.stdout, BANNED);
 
     const crowded = breakdownOf({

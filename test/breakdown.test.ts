@@ -576,7 +576,7 @@ test("a Keep line carries the hook sentence, and a Change line and a What not to
     assert.equal(runResult.stdout.split(sentence).length - 1, 1);
     assert.match(runResult.stdout, new RegExp(`${ids[0]} at 0:04`));
     assert.equal(runResult.stdout.includes(rest), false);
-    assert.match(runResult.stdout, /Direction: /);
+    assert.match(runResult.stdout, /Pattern(?: in the stronger videos)?: /);
     const reportLine = runResult.stderr.split("\n").find((line) => line.startsWith("Report: "));
     assert.ok(reportLine);
     const html = readFileSync(reportLine.slice("Report: ".length), "utf8");
@@ -762,7 +762,8 @@ test("every change line takes its policy section and evidence level from docs/po
     assert.equal(line.provisional, undefined);
     assert.deepEqual(line.quotes, []);
     assert.match(line.text, /seen in \d+ of \d+/);
-    assert.match(renderBreakdownParts(result), new RegExp(`Policy: ${expected.sections.join("; ")} \\(${expected.evidenceLevel}\\)`));
+    // The JSON keeps the policy section; the printed report does not (spec 2026-12-21-patterns-summary-script-structure, part A).
+    assert.doesNotMatch(renderBreakdownParts(result), /Policy:/);
   }
   for (const line of result.keep) assert.equal(line.policy, undefined);
   assert.equal(result.change.some((line) => line.id === "trend"), false);

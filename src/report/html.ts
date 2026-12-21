@@ -702,13 +702,13 @@ function ideaDirectionVi(idea: NextVideoIdea, breakdown: BreakdownResult, teardo
   const fact = idea.lines.length === 0 ? ` ${ideaLineVi("a pattern already measured on this channel", idea, breakdown, teardown).replace(/\.$/, "")}.` : "";
   switch (idea.kind) {
     case "topic":
-      return `Hướng đi: một video về chủ đề đã gắn với các video đứng đầu.${fact}`;
+      return `Mẫu ở các video đứng đầu: một chủ đề chung.${fact}`;
     case "title":
-      return `Hướng đi: một tiêu đề dùng góc đã gắn với các video đứng đầu.${fact}`;
+      return `Mẫu ở các video đứng đầu: một góc tiêu đề chung.${fact}`;
     case "hook":
-      return `Hướng đi: mở đầu bằng mẫu đã thấy ở các video đứng đầu.${fact}`;
+      return `Mẫu ở các video đứng đầu: một kiểu mở đầu chung.${fact}`;
     case "keep":
-      return `Hướng đi: dùng mẫu đã thấy ở các video đứng đầu.${fact}`;
+      return `Mẫu ở các video đứng đầu: một thói quen chung.${fact}`;
     default: {
       const never: never = idea.kind;
       return never;
