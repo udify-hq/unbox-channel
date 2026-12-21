@@ -1,6 +1,5 @@
 // Fictional channels only. Copy summary and PDF export on the HTML report and the extension panel.
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -79,8 +78,24 @@ function reportScript(html: string): string {
   return html.slice(start + "<script>".length, end);
 }
 
-function scriptHash(html: string): string {
-  return createHash("sha256").update(reportScript(html), "utf8").digest("base64");
+/**
+ * The CSP Chrome gives report.html, the extension's sandbox page, without the sandbox directive,
+ * which a meta tag cannot carry. The iframe's sandbox attribute stands in for it.
+ * Manifest V3 refuses a script hash in extension_pages, so the built manifest must not have one.
+ */
+function reportPagePolicy(): string {
+  const built = JSON.parse(readFileSync("dist-extension/chromium/manifest.json", "utf8")) as {
+    sandbox?: { pages?: string[] };
+    content_security_policy?: { extension_pages?: string; sandbox?: string };
+  };
+  assert.deepEqual(built.sandbox?.pages, ["report.html"]);
+  assert.equal(/sha256-/.test(built.content_security_policy?.extension_pages ?? ""), false);
+  const policy = built.content_security_policy?.sandbox ?? "";
+  return policy
+    .split(";")
+    .map((part) => part.trim())
+    .filter((part) => part && !part.startsWith("sandbox"))
+    .join("; ");
 }
 
 async function withReport(run: (page: Page, file: string) => Promise<void>): Promise<void> {
@@ -199,15 +214,12 @@ describe("copy summary", { concurrency: 1 }, () => {
     });
   });
 
-  it("lets the extension panel run the report copy script under the extension CSP", { timeout: 60_000 }, async () => {
+  it("lets the extension's report page run the report copy script under its sandbox CSP", { timeout: 60_000 }, async () => {
     ensureExtensionBuild();
     const html = reportHtml();
-    const built = JSON.parse(readFileSync("dist-extension/chromium/manifest.json", "utf8")) as {
-      content_security_policy?: { extension_pages?: string };
-    };
-    const csp = built.content_security_policy?.extension_pages ?? "script-src 'self'; object-src 'self'";
-    assert.match(csp, /script-src 'self'/);
-    assert.equal(csp.includes(`'sha256-${scriptHash(html)}'`), true, csp);
+    const csp = reportPagePolicy();
+    assert.match(csp, /script-src 'self' 'unsafe-inline'/);
+    assert.equal(reportScript(html).length > 0, true);
 
     const browser: Browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--no-sandbox"] });
     try {
@@ -381,10 +393,7 @@ describe("every copy button", { concurrency: 1 }, () => {
   it("copies from the sandboxed report through the panel when the iframe cannot use the clipboard", { timeout: 90_000 }, async () => {
     ensureExtensionBuild();
     const html = blueprintHtml();
-    const built = JSON.parse(readFileSync("dist-extension/chromium/manifest.json", "utf8")) as {
-      content_security_policy?: { extension_pages?: string };
-    };
-    const csp = built.content_security_policy?.extension_pages ?? "";
+    const csp = reportPagePolicy();
     const panel = readFileSync("extension/panel.ts", "utf8");
     assert.match(panel, /unbox-report-copy/);
     assert.match(panel, /clipboard\.writeText/);

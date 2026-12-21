@@ -5,7 +5,6 @@
  * This script rewrites that call in the bundle copy only, and aliases playwright-core to a stub,
  * so panel.js does not contain chromium.launch and cannot start that reader.
  */
-import { createHash } from "node:crypto";
 import { readFile, readdir, mkdir, writeFile, cp } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,22 +40,6 @@ const stripCliLaunch = {
   },
 };
 
-async function reportPageScript() {
-  const built = await esbuild.build({
-    entryPoints: [join(root, "src", "report", "page-script.ts")],
-    bundle: true,
-    write: false,
-    format: "esm",
-    platform: "neutral",
-    logLevel: "warning",
-  });
-  const code = built.outputFiles[0]?.text;
-  if (!code) throw new Error("the report page script did not bundle");
-  const mod = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
-  if (typeof mod.PAGE_SCRIPT !== "string" || !mod.PAGE_SCRIPT) throw new Error("the report page script is empty");
-  return mod.PAGE_SCRIPT;
-}
-
 async function bundle(entry, outfile) {
   await esbuild.build({
     entryPoints: [entry],
@@ -74,23 +57,32 @@ async function bundle(entry, outfile) {
 
 const manifest = JSON.parse(await readFile(join(root, "extension", "manifest.json"), "utf8"));
 // The store version is the manifest's own version. The npm package stays on its own number.
+// Manifest V3 refuses the whole extension when extension_pages lists a script hash, so the
+// report's inline script runs in the sandbox page report.html instead (see extension/report-frame-core.ts).
+assertLoadableCsp(manifest);
 await mkdir(out, { recursive: true });
-const pageScript = await reportPageScript();
-const pageHash = createHash("sha256").update(pageScript, "utf8").digest("base64");
-// Srcdoc and blob reports inherit the extension page CSP, which otherwise blocks the report's inline script.
-manifest.content_security_policy = {
-  extension_pages: `script-src 'self' 'sha256-${pageHash}'; object-src 'self'`,
-};
 await writeFile(join(out, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 await cp(join(root, "extension", "panel.html"), join(out, "panel.html"));
 await cp(join(root, "extension", "options.html"), join(out, "options.html"));
+await cp(join(root, "extension", "report.html"), join(out, "report.html"));
 for (const size of [16, 32, 48, 128]) await cp(join(root, "design", "store", `icon-${size}.png`), join(out, `icon-${size}.png`));
 await bundle(join(root, "extension", "panel.ts"), join(out, "panel.js"));
 await bundle(join(root, "extension", "background.ts"), join(out, "background.js"));
 await bundle(join(root, "extension", "options.ts"), join(out, "options.js"));
 await bundle(join(root, "extension", "page-relay.ts"), join(out, "page-relay.js"));
+await bundle(join(root, "extension", "report-frame.ts"), join(out, "report-frame.js"));
 await stripOrgName(out);
 await bundle(join(root, "extension", "test-entry.ts"), join(root, "dist-extension", "test-bundle.js"));
+
+/** Chrome accepts only these sources in an MV3 extension_pages script-src. Anything else stops the extension loading. */
+function assertLoadableCsp(manifest) {
+  const policy = manifest.content_security_policy?.extension_pages;
+  if (policy === undefined) return;
+  const script = policy.split(";").map((part) => part.trim()).find((part) => part.startsWith("script-src"));
+  const sources = script ? script.split(/\s+/).slice(1) : [];
+  const bad = sources.filter((source) => !["'self'", "'none'", "'wasm-unsafe-eval'"].includes(source) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(source));
+  if (bad.length > 0) throw new Error(`extension_pages script-src has sources Chrome refuses in Manifest V3: ${bad.join(" ")}`);
+}
 
 /** The store package must not carry the org name. The test bundle keeps the CLI strings. */
 async function stripOrgName(dir) {
