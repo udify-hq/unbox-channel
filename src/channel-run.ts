@@ -4,7 +4,7 @@ import { CHANNELS } from "./config.ts";
 import { readMeasuredComments } from "./ingest/enrich.ts";
 import { loadSnapshot } from "./ingest/files.ts";
 import type { PageFetcher } from "./ingest/pages.ts";
-import { defaultPages, fetchChannel } from "./ingest/youtube.ts";
+import { defaultPages, fetchChannel, type FetchOptions } from "./ingest/youtube.ts";
 import { insightCommentVideoIds } from "./signals/viewer-insights.ts";
 import { THUMBNAIL_LABELS, type ThumbnailLabels } from "./signals/thumbnails.ts";
 import { rememberChannelRun } from "./signals/snapshot-diff.ts";
@@ -27,6 +27,8 @@ export type ChannelRunInput = {
   commentThemeNamesRaw?: unknown;
   /** Stand-in page reader for the comment walk. A file snapshot never calls it. */
   fetcher?: PageFetcher;
+  /** How a live channel is read. The extension passes its own page reader, key and progress; the CLI leaves it out. */
+  read?: FetchOptions;
   json: boolean;
 };
 
@@ -183,12 +185,15 @@ export async function runChannelCommand(input: ChannelRunInput): Promise<Channel
   }
   for (const ref of input.refs) {
     snapshots.push(
-      await fetchChannel(ref, {
-        ...(process.env.YOUTUBE_API_KEY ? { apiKey: process.env.YOUTUBE_API_KEY } : {}),
-        frames: false,
-        comments: false,
-        onProgress: (message) => process.stderr.write(`${message}\n`),
-      }),
+      await fetchChannel(
+        ref,
+        input.read ?? {
+          ...(process.env.YOUTUBE_API_KEY ? { apiKey: process.env.YOUTUBE_API_KEY } : {}),
+          frames: false,
+          comments: false,
+          onProgress: (message) => process.stderr.write(`${message}\n`),
+        },
+      ),
     );
   }
   const duplicate = repeatedChannel(snapshots);

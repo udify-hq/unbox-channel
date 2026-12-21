@@ -97,3 +97,15 @@ export function extractChannelRef(url: string): string | null {
     return null;
   }
 }
+
+/** The video id of a watch page or a youtu.be link on YouTube, or null. */
+export function extractVideoId(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (!isYouTubePageUrl(url)) return null;
+    const id = parsed.hostname === "youtu.be" ? parsed.pathname.slice(1).split("/")[0] : parsed.pathname === "/watch" ? parsed.searchParams.get("v") : null;
+    return id && /^[\w-]{11}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}

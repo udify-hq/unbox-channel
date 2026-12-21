@@ -19,9 +19,11 @@ const STYLE = `<style>
 @media print{.unbox-dl{display:none !important}}
 </style>`;
 
-const MENU = `<details class="unbox-dl"><summary>Download</summary><div class="unbox-dl-menu">${["md", "json", "pdf", "html"]
-  .map((kind) => `<button type="button" data-unbox-file="${kind}">.${kind}</button>`)
-  .join("")}</div></details>`;
+/** The download menu. A channel compare has no breakdown JSON, so it offers no .json. */
+const menu = (withJson: boolean): string =>
+  `<details class="unbox-dl"><summary>Download</summary><div class="unbox-dl-menu">${["md", ...(withJson ? ["json"] : []), "pdf", "html"]
+    .map((kind) => `<button type="button" data-unbox-file="${kind}">.${kind}</button>`)
+    .join("")}</div></details>`;
 
 const SCRIPT = `<script>
 (function(){
@@ -69,7 +71,7 @@ function inlineJson(value: unknown): string {
 /** The report HTML for the full-report tab, with the Download menu and the files it saves. */
 export function withDownloadMenu(files: ReportFiles): string {
   const data = `<script type="application/json" id="unbox-files">${inlineJson(files)}</script>`;
-  const extra = `${STYLE}${MENU}${data}${SCRIPT}`;
+  const extra = `${STYLE}${menu(files.json !== "")}${data}${SCRIPT}`;
   const at = files.html.indexOf("<body>");
   if (at === -1) return `${extra}${files.html}`;
   const end = at + "<body>".length;

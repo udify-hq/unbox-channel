@@ -47,21 +47,26 @@ function breakdownJsonPath(stderr: string): string | undefined {
   return line ? line.slice("Breakdown: ".length) : undefined;
 }
 
+/** Transcripts read in the background tab, as the panel's breakdown reads them. A refusal stops the read. */
+export function tabTranscripts(tabs: TabApi, isCurrent: () => boolean): { read: (video: { id: string }) => Promise<BreakdownTranscriptRead>; close: () => Promise<void> } {
+  const reader = openTabReader(tabs, { isCurrent });
+  const read = async (video: { id: string }): Promise<BreakdownTranscriptRead> => {
+    if (!isCurrent()) return { kind: "status", status: "could not fetch" };
+    const got = await reader.read(video.id);
+    if (got.reason === TAB_REFUSAL || (got.reason ?? "").includes("consent") || (got.reason ?? "").includes("verification")) {
+      return { kind: "refused", message: got.reason ?? TAB_REFUSAL };
+    }
+    if (got.segments && got.segments.length > 0) return { kind: "segments", segments: got.segments };
+    if (got.reason === NO_BUTTON) return { kind: "status", status: "no captions" };
+    return { kind: "status", status: "could not fetch" };
+  };
+  return { read, close: async () => reader.close() };
+}
+
 export async function runExtensionBreakdown(input: ExtensionRunInput): Promise<ExtensionRunResult> {
   const progress = input.onProgress ?? (() => undefined);
-  const reader = input.tabs ? openTabReader(input.tabs, { isCurrent: input.isCurrent ?? (() => true) }) : undefined;
-  const fetchTranscript = reader
-    ? async (video: { id: string }): Promise<BreakdownTranscriptRead> => {
-        if (input.isCurrent && !input.isCurrent()) return { kind: "status", status: "could not fetch" };
-        const got = await reader.read(video.id);
-        if (got.reason === TAB_REFUSAL || (got.reason ?? "").includes("consent") || (got.reason ?? "").includes("verification")) {
-          return { kind: "refused", message: got.reason ?? TAB_REFUSAL };
-        }
-        if (got.segments && got.segments.length > 0) return { kind: "segments", segments: got.segments };
-        if (got.reason === NO_BUTTON) return { kind: "status", status: "no captions" };
-        return { kind: "status", status: "could not fetch" };
-      }
-    : undefined;
+  const reader = input.tabs ? tabTranscripts(input.tabs, input.isCurrent ?? (() => true)) : undefined;
+  const fetchTranscript = reader?.read;
 
   const runInput: BreakdownRunInput = {
     files: [],
