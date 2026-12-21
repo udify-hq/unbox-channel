@@ -145,3 +145,14 @@ test("the section shows in Markdown and in both languages of the HTML, and the s
     assert.match(script?.text.vi ?? "", /Cấu trúc kịch bản đã đo của kênh: /);
   }
 });
+
+test("a list marked with #3 is a list", () => {
+  const snapshot = lampLab(["list", "list", "list"]);
+  for (const item of snapshot.videos.slice(0, 3)) {
+    item.transcriptSegments = item.transcriptSegments!.map((segment) => ({ ...segment, text: segment.text.replace(/^Number (\w+),/, (_, word: string) => `And #${ORDINAL.indexOf(word) + 1},`) }));
+  }
+  assert.match(snapshot.videos[0]!.transcriptSegments![2]!.text, /^And #1,/);
+  const part = scriptStructure(snapshot, teardownChannel(snapshot, { now: NOW }));
+  assert.equal(part.videos[0]!.format, "list");
+  assert.equal(part.videos[0]!.sections, 7);
+});

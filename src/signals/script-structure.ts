@@ -47,7 +47,7 @@ export interface ScriptStructure {
 type Timed = { startSeconds: number; text: string };
 
 const CHAPTER = /^\s*\(?((?:\d{1,2}:)?\d{1,2}:\d{2})\)?\s*[-–—:]?\s+\S/;
-const NUMBERED = /\b(?:number|#)\s?(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b|\bthe (?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth) (?:one|thing|part|reason|step|tip|mistake)\b|\b(?:số|thứ) (?:\d{1,2}|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)\b/i;
+const NUMBERED = /(?:\bnumber|#)\s?(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b|\bthe (?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth) (?:one|thing|part|reason|step|tip|mistake)\b|\b(?:số|thứ) (?:\d{1,2}|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)\b/i;
 const TURN = /^(?:next\b|but here's|but here is|finally\b|so what\b|tiếp theo|nhưng mà|cuối cùng)/i;
 const PROMISE = /\b(?:in this video|by the end|here's why|here is why|i'm going to show|i will show|you'll learn|you will learn|you will know|you'll know|trong video này|đến cuối video)\b/i;
 const CTA = /\b(?:subscribe|hit (?:the )?like|like (?:this|the) video|comment below|in the comments|đăng ký|bấm thích|bình luận bên dưới)\b/i;
