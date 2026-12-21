@@ -1,4 +1,4 @@
-import { OUTPERFORMER, SHORTS_MAX_SECONDS, TOPICS } from "../config.ts";
+import { OUTPERFORMER, TOPICS } from "../config.ts";
 import { median, ratioShown } from "../stats.ts";
 import { STOPWORDS, words } from "../text.ts";
 import type { ChannelSnapshot } from "../types.ts";

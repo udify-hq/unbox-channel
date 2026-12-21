@@ -1,4 +1,4 @@
-import { BREAKDOWN_LINES, CHANNEL_TIER, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "../config.ts";
+import { BREAKDOWN_LINES, CHANNEL_TIER, USUAL_LEVEL } from "../config.ts";
 import type { ChannelSnapshot } from "../types.ts";
 import { eligibleVideos } from "./usual-level.ts";
 import { isShortVideo } from "../shorts.ts";

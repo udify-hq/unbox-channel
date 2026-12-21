@@ -1,4 +1,4 @@
-import { SHORTS_MAX_SECONDS, THUMBNAILS } from "../config.ts";
+import { THUMBNAILS } from "../config.ts";
 import { median } from "../stats.ts";
 import { clock, type ChannelTeardown } from "../teardown.ts";
 import { largeTextVi, visualLineVi } from "../report/wording.ts";

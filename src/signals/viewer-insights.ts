@@ -1,4 +1,4 @@
-import { SHORTS_MAX_SECONDS, TOPICS, VIEWER_INSIGHTS } from "../config.ts";
+import { TOPICS, VIEWER_INSIGHTS } from "../config.ts";
 import { STOPWORDS, sentences, words } from "../text.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { GENERIC_WORDS } from "./topics.ts";

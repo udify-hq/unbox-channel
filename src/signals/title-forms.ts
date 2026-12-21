@@ -6,7 +6,7 @@
 
 import type { ChannelSnapshot, Video } from "../types.ts";
 import type { Trait } from "./traits.ts";
-import { TITLE_FRAMES, SHORTS_MAX_SECONDS } from "../config.ts";
+import { TITLE_FRAMES } from "../config.ts";
 import { STOPWORDS, words, NOT_PROPER } from "../text.ts";
 import { splitMainPart, areEnglishTitles, ACRONYMS } from "./title-text.ts";
 import { isShortVideo } from "../shorts.ts";

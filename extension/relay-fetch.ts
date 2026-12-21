@@ -90,6 +90,8 @@ async function viaHelper(api: ExtensionApi, url: string, body: string, opts: Hel
     if (answer) return toResponse(answer);
     await sleep(250);
   }
+  // The tab never answered (closed by the user, or the relay is gone): drop it so the next request opens a fresh one.
+  if (helper === open) await closeHelperTab();
   return undefined;
 }
 

@@ -7,7 +7,7 @@
  * That match is not a line to reuse, and it is not a longer transcript excerpt.
  */
 
-import { BREAKDOWN_LINES, CHANNEL_TIER, SHORTS_MAX_SECONDS, THUMBNAILS, TITLE_FRAMES, TOP_VS_REST, VIDEO_TEARDOWN } from "../config.ts";
+import { BREAKDOWN_LINES, CHANNEL_TIER, THUMBNAILS, TITLE_FRAMES, TOP_VS_REST, VIDEO_TEARDOWN } from "../config.ts";
 import { channelTier, readableFloorFor } from "./channel-tier.ts";
 import { cleanTranscriptSegments, cleanTranscriptText, isUsableSegments, isUsableTranscriptText } from "../ingest/transcripts.ts";
 import { clock } from "../teardown.ts";

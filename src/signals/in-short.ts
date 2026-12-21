@@ -149,7 +149,6 @@ function viewersLine(t: ChannelTeardown): InShortLine {
   };
 }
 
-/** Always three lines, in this order. A line with nothing measured says so and why. */
 /** A Keep line the report already prints: its sentence in each language and its count. */
 export interface InShortKeep {
   en: string;
@@ -174,6 +173,7 @@ function topOrKeepLine(t: ChannelTeardown, keep: InShortKeep | undefined): InSho
   };
 }
 
+/** Always three lines, in this order. A line with nothing measured says so and why. */
 export function inShort(t: ChannelTeardown, keep?: InShortKeep): InShortLine[] {
   return [topOrKeepLine(t, keep), formulaLine(t), viewersLine(t)];
 }

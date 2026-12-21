@@ -1,4 +1,4 @@
-import { REPORT, SHORTS_MAX_SECONDS, THUMBNAILS } from "../config.ts";
+import { REPORT, THUMBNAILS } from "../config.ts";
 import { hashDistance, isHash } from "../phash.ts";
 import { median, quantile } from "../stats.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";

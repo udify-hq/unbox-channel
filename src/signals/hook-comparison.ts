@@ -1,4 +1,4 @@
-import { NEW_VIDEO, SHORTS_MAX_SECONDS, VIDEO_TEARDOWN } from "../config.ts";
+import { NEW_VIDEO, VIDEO_TEARDOWN } from "../config.ts";
 import { usableFileTranscript } from "../ingest/transcripts.ts";
 import { ratioShown } from "../stats.ts";
 import { sentences, words } from "../text.ts";

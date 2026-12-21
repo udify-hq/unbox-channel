@@ -57,7 +57,6 @@ export function doneSummary(lang: PanelLang, channel: string, videos: number | u
   return `✓ ${channel}${count} · ${minutes} ${lang === "vi" ? "phút" : "min"}`;
 }
 
-/** Swap the report's own language control. Does not read YouTube again. */
 /**
  * The .md file: the report as shown, in the panel's language. A video report's Markdown is already written
  * in that language. A report saved before this version has no language parts and keeps its Markdown.
@@ -75,6 +74,7 @@ export function inPanel(html: string): string {
   return html.includes("</head>") ? html.replace("</head>", `${style}</head>`) : html;
 }
 
+/** Swap the report's own language control. Does not read YouTube again. */
 export function htmlWithLang(html: string, lang: "en" | "vi"): string {
   const cleared = html.replace('id="lang-en" checked', 'id="lang-en"').replace('id="lang-vi" checked', 'id="lang-vi"');
   const id = lang === "en" ? "lang-en" : "lang-vi";

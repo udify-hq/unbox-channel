@@ -1,4 +1,4 @@
-import { CHANNEL_TIER, OUTPERFORMER, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "../config.ts";
+import { CHANNEL_TIER, OUTPERFORMER, USUAL_LEVEL } from "../config.ts";
 import { median, ratioShown } from "../stats.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { channelTier } from "./channel-tier.ts";
