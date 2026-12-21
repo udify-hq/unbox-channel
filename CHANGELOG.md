@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.2] - 2026-12-21
+
+Unbox 0.5.2 says why a public storyboard or preview image was not read. The same sentences show up in CLI Markdown and HTML, MCP, and the Chrome extension, in English and Vietnamese.
+
+- **Storyboard reads (#237).** When a public watch page returns `LOGIN_REQUIRED` and no storyboard spec, visual style says whether YouTube asked to confirm the reader is not a bot, to confirm age, or to sign in. A spec that cannot be read, and a preview image that cannot be read, each have their own sentence. A playable page with a readable spec is still measured. Unbox does not sign in, and a withheld player response is not retried.
+
+The HTML footer says Made with Unbox 0.5.2. Calibration issue #17 is not finished, and the stored provisional mark stays.
+
 ## [0.5.1] - 2026-12-21
 
 Unbox 0.5.1 is the live-test fixes from the 0.5.0 report, plus the Phase 2 report-quality changes. The same findings still show up in the HTML report, the CLI, MCP, and the Chrome extension.
