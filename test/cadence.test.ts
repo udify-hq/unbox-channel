@@ -73,7 +73,7 @@ Channel age: 304 days, from the first long-form upload 2024-03-02 to the snapsho
 
 Videos per month: 4.7 (12 dated long-form videos across 77.0 days, from the first dated long-form upload 2024-03-02 to the latest 2024-05-18).
 Median gap: 7 days, median of 11 gaps, from 12 videos with an exact date of 12 long-form videos.
-Day of week, UTC: Saturday, seen in 12 of 12 videos. Evidence: The first fictional tape; The second fictional tape; The third fictional tape; The fourth fictional tape; The fifth fictional tape; The sixth fictional tape; The seventh fictional tape; The eighth fictional tape; The ninth fictional tape; The tenth fictional tape and 2 more.
+Day of week, UTC: Saturday, seen in 12 of 12 videos. Evidence: The first fictional tape; The second fictional tape; The third fictional tape and 9 more.
 
 Per quarter (calendar quarters, UTC). A quarter with fewer than 3 dated long-form videos shows n/a.
 

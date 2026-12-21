@@ -5,8 +5,10 @@ import { clock, type ChannelTeardown } from "../teardown.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import type { BreakdownResult } from "./breakdown.ts";
 import { cadenceWording, channelDnaLines } from "./channel-dna.ts";
+import { thumbnailToneWords } from "./thumbnail-measure.ts";
 import { HOOK_MARKS, type HookMark } from "./hook-comparison.ts";
-import { FRAME_PLACEHOLDER, fillFrame } from "./next-video-blueprint.ts";
+import { FRAME_PLACEHOLDER, framedDrafts, topicSubject } from "./next-video-blueprint.ts";
+import { isRequestTopic, viewerExample } from "./viewer-insights.ts";
 import type { NextVideoIdea, NextVideoIdeas } from "./next-video-ideas.ts";
 
 /**
@@ -108,10 +110,13 @@ function ideaTopic(idea: NextVideoIdea, teardown: ChannelTeardown): string | und
   }
   if (idea.id.startsWith("topic:")) {
     const group = teardown.topics.groups.find((entry) => `topic:${entry.id}` === idea.id);
-    if (group && group.keywords.length > 0) return group.keywords.join(" ");
+    const subject = group ? topicSubject(group.keywords, teardown) : undefined;
+    if (subject) return subject;
   }
-  const group = teardown.topics.groups[0];
-  if (group && group.keywords.length > 0) return group.keywords.join(" ");
+  for (const group of teardown.topics.groups) {
+    const subject = topicSubject(group.keywords, teardown);
+    if (subject) return subject;
+  }
   return undefined;
 }
 
@@ -150,19 +155,17 @@ function thumbnailText(teardown: ChannelTeardown, snapshot: ChannelSnapshot | un
   const hue = [...hues.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
   const en: string[] = [];
   const vi: string[] = [];
-  if (brightness !== undefined) {
-    en.push(`median brightness ${brightness.toFixed(2)}`);
-    vi.push(`độ sáng đứng giữa ${brightness.toFixed(2)}`);
-  }
-  if (contrast !== undefined) {
-    en.push(`median contrast ${contrast.toFixed(2)}`);
-    vi.push(`độ tương phản đứng giữa ${contrast.toFixed(2)}`);
+  if (brightness !== undefined && contrast !== undefined) {
+    const wordsEn = thumbnailToneWords(brightness, contrast, "en");
+    const wordsVi = thumbnailToneWords(brightness, contrast, "vi");
+    en.push(wordsEn.brightness, wordsEn.contrast);
+    vi.push(wordsVi.brightness, wordsVi.contrast);
   }
   en.push(`large text on ${teardown.thumbnails.largeText} of ${teardown.thumbnails.read} thumbnails`);
   vi.push(`chữ lớn trên ${teardown.thumbnails.largeText} trên ${teardown.thumbnails.read} ảnh thu nhỏ`);
   if (hue) {
-    en.push(`most common hue ${hue}`);
-    vi.push(`màu hay gặp nhất ${hue}`);
+    en.push(`most common colour: ${hue}`);
+    vi.push(`màu hay gặp nhất: ${hue}`);
   }
   return { en: en.join("; "), vi: vi.join("; ") };
 }
@@ -230,15 +233,17 @@ function positioningOf(teardown: ChannelTeardown): ChannelBlueprintLine[] {
     });
   }
   for (const item of insights.questions.slice(0, 2)) {
+    const example = viewerExample(item);
     gaps.push({
-      en: `Viewer question: ${item.label} (${item.comments} comments).`,
-      vi: `Câu hỏi người xem: ${item.label} (${item.comments} bình luận).`,
+      en: `Viewer question: ${item.label} (${item.comments} comments)${example ? `, for example "${example}"` : ""}.`,
+      vi: `Câu hỏi người xem: ${item.label} (${item.comments} bình luận)${example ? `, ví dụ "${example}"` : ""}.`,
     });
   }
   for (const item of insights.requests.slice(0, 2)) {
+    const example = viewerExample(item);
     gaps.push({
-      en: `Viewer request: ${item.label} (${item.comments} comments).`,
-      vi: `Yêu cầu người xem: ${item.label} (${item.comments} bình luận).`,
+      en: `Viewer request: ${item.label} (${item.comments} comments)${example ? `, for example "${example}"` : ""}.`,
+      vi: `Yêu cầu người xem: ${item.label} (${item.comments} bình luận)${example ? `, ví dụ "${example}"` : ""}.`,
     });
   }
   if (gaps.length === 0) {
@@ -329,11 +334,9 @@ function systemOf(input: ChannelBlueprintInput): ChannelBlueprintPart[] {
 function workingTitleOf(topic: string, teardown: ChannelTeardown, taken: Set<string>): string {
   const frame = teardown.titleForms.frames[0];
   let title = topic.trim();
-  if (frame) {
-    const ing = teardown.longVideos.map((video) => video.title.split(/\s+/).find((item) => /ing$/i.test(item) && item.length >= 5)).find((item) => item !== undefined) ?? "Making";
-    const filled = fillFrame(frame.pattern, topic, FRAME_PLACEHOLDER.launch, ing);
-    if (filled) title = filled;
-  } else if (title !== "") {
+  const filled = frame ? framedDrafts(teardown, topic, [FRAME_PLACEHOLDER.launch], taken, 1)[0] : undefined;
+  if (filled) title = filled;
+  else if (title !== "") {
     title = title.charAt(0).toUpperCase() + title.slice(1);
   }
   let n = 2;
@@ -365,7 +368,8 @@ function roadmapOf(input: ChannelBlueprintInput): ChannelBlueprintSlot[] {
     });
   }
   for (const group of input.teardown.topics.groups) {
-    const topic = group.keywords.join(" ");
+    const topic = topicSubject(group.keywords, input.teardown);
+    if (!topic) continue;
     add(topic, {
       en: `Fits the measured pillar ${topic}, seen in ${group.videos.length} videos.`,
       vi: `Khớp trụ đã đo ${topic}, thấy ở ${group.videos.length} video.`,
@@ -373,7 +377,8 @@ function roadmapOf(input: ChannelBlueprintInput): ChannelBlueprintSlot[] {
   }
   const insights = input.teardown.viewerInsights;
   if (insights.measured) {
-    for (const item of insights.requests) {
+    // A request is a video topic only when it names what viewers asked for. "make a video" or "part 2" is not a topic.
+    for (const item of insights.requests.filter(isRequestTopic)) {
       add(item.label, {
         en: `Viewer request: ${item.label}, ${item.comments} comments.`,
         vi: `Yêu cầu người xem: ${item.label}, ${item.comments} bình luận.`,
@@ -383,12 +388,6 @@ function roadmapOf(input: ChannelBlueprintInput): ChannelBlueprintSlot[] {
       add(item.label, {
         en: `Viewer question: ${item.label}, ${item.comments} comments.`,
         vi: `Câu hỏi người xem: ${item.label}, ${item.comments} bình luận.`,
-      });
-    }
-    for (const item of insights.friction) {
-      add(item.label, {
-        en: `Viewer critique: ${item.label}, ${item.comments} comments.`,
-        vi: `Góp ý người xem: ${item.label}, ${item.comments} bình luận.`,
       });
     }
   }

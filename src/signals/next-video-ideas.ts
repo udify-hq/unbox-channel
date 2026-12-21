@@ -5,7 +5,7 @@
  * A sentence that fails is left off.
  */
 
-import { BREAKDOWN_LINES, TOPICS } from "../config.ts";
+import { BREAKDOWN_LINES, REPORT, TOPICS } from "../config.ts";
 import { ratioShown } from "../stats.ts";
 import type { ChannelTeardown } from "../teardown.ts";
 import { catchphraseMoreNote, type BreakdownKind, type BreakdownLine, type BreakdownResult } from "./breakdown.ts";
@@ -493,17 +493,19 @@ function ideaHeading(kind: NextVideoIdea["kind"]): string {
   }
 }
 
-function writtenDirection(idea: NextVideoIdea): string {
+/** The fact a written direction rests on. Left out where the idea's own line is printed just above it. */
+function writtenDirection(idea: NextVideoIdea, withFact: boolean): string {
   const fact = (idea.lines[0] ?? "a pattern already measured on this channel").replace(/\.$/, "");
+  const tail = withFact ? ` ${fact}.` : "";
   switch (idea.kind) {
     case "topic":
-      return `Direction: a video on the topic already linked to the stronger videos. ${fact}.`;
+      return `Direction: a video on the topic already linked to the stronger videos.${tail}`;
     case "title":
-      return `Direction: a title that uses the angle already linked to the stronger videos. ${fact}.`;
+      return `Direction: a title that uses the angle already linked to the stronger videos.${tail}`;
     case "hook":
-      return `Direction: open with the pattern already seen in the stronger videos. ${fact}.`;
+      return `Direction: open with the pattern already seen in the stronger videos.${tail}`;
     case "keep":
-      return `Direction: use the pattern already seen in the stronger videos. ${fact}.`;
+      return `Direction: use the pattern already seen in the stronger videos.${tail}`;
     default: {
       const never: never = idea.kind;
       return never;
@@ -511,11 +513,24 @@ function writtenDirection(idea: NextVideoIdea): string {
   }
 }
 
-/** The direction line. A missing caller sentence is written from the measured idea. */
-export function nextVideoDirectionLine(sentence: string | undefined, idea?: NextVideoIdea): string {
-  if (sentence === undefined) return idea ? writtenDirection(idea) : "Direction: a pattern already measured on this channel.";
+/**
+ * The direction line. A missing caller sentence is written from the measured idea.
+ * `withFact` false leaves out the idea's first line, for a list that already printed it as a bullet.
+ */
+export function nextVideoDirectionLine(sentence: string | undefined, idea?: NextVideoIdea, withFact = true): string {
+  if (sentence === undefined) return idea ? writtenDirection(idea, withFact) : "Direction: a pattern already measured on this channel.";
   const text = sentence.endsWith(".") ? sentence : `${sentence}.`;
   return `Direction (judgment): ${text}`;
+}
+
+
+/** Evidence titles for one line: the first REPORT.maxEvidence, then "and N more". */
+export function evidenceList(evidence: readonly { videoId: string; title: string }[], lang: "en" | "vi" = "en"): string {
+  const unique = uniqueEvidence([...evidence]);
+  const shown = unique.slice(0, REPORT.maxEvidence).map((item) => `"${item.title}" (${item.videoId})`).join("; ");
+  const more = unique.length - REPORT.maxEvidence;
+  if (more <= 0) return shown;
+  return lang === "vi" ? `${shown}; và ${more} video khác` : `${shown}; and ${more} more`;
 }
 
 /** Up to 3 supporting bullets. Evidence takes the last slot when the idea has any. */
@@ -523,7 +538,7 @@ export function ideaSupportBullets(idea: NextVideoIdea): string[] {
   const room = idea.evidence.length > 0 ? 2 : 3;
   const bullets = idea.lines.slice(0, room).map((line) => `- ${line}`);
   if (idea.evidence.length > 0) {
-    bullets.push(`- Evidence: ${uniqueEvidence(idea.evidence).map((item) => `"${item.title}" (${item.videoId})`).join("; ")}.`);
+    bullets.push(`- Evidence: ${evidenceList(idea.evidence)}.`);
   }
   return bullets.slice(0, 3);
 }
@@ -540,7 +555,7 @@ export function renderNextVideoIdeas(result: NextVideoIdeas, breakdown: Breakdow
     lines.push(`### ${ideaHeading(idea.kind)}`, "");
     for (const bullet of ideaSupportBullets(idea)) lines.push(bullet);
     if (ideaSupportBullets(idea).length > 0) lines.push("");
-    lines.push(nextVideoDirectionLine(idea.sentence, idea), "");
+    lines.push(nextVideoDirectionLine(idea.sentence, idea, idea.lines.length === 0), "");
   }
   if (signatureSentence(breakdown)) lines.push("No signature element found.", "");
   if (breakdown.catchphrasesLeftOut !== undefined) lines.push(catchphraseMoreNote(breakdown.catchphrasesLeftOut), "");

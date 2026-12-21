@@ -1,7 +1,7 @@
 import { CHANNEL_TIER, INFLECTION, LENGTH, OUTPERFORMER, REPORT, THUMBNAILS, TOP_VS_REST, TOPICS, USUAL_LEVEL } from "../config.ts";
 import { ratioShown } from "../stats.ts";
 import { catchphraseMoreNote, catchphraseMoreNoteVi, type BreakdownResult } from "../signals/breakdown.ts";
-import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, renderNextVideoIdeas, type NextVideoIdea, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
+import { EXTENSION_NO_IDEA, EXTENSION_NO_IDEA_VI, evidenceList, renderNextVideoIdeas, type NextVideoIdea, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { allProductionPrompts, buildNextVideoBlueprint, type NextVideoBlueprint } from "../signals/next-video-blueprint.ts";
 import { buildChannelBlueprint, channelBlueprintHasContent, type ChannelBlueprint } from "../signals/channel-blueprint.ts";
 import { visualNoteVi } from "../signals/visual-style.ts";
@@ -698,16 +698,17 @@ function ideaDirectionVi(idea: NextVideoIdea, breakdown: BreakdownResult, teardo
     const text = idea.sentence.endsWith(".") ? idea.sentence : `${idea.sentence}.`;
     return `Hướng đi (đánh giá): ${text}`;
   }
-  const fact = ideaLineVi(idea.lines[0] ?? "a pattern already measured on this channel", idea, breakdown, teardown).replace(/\.$/, "");
+  // The idea's own line is printed just above as a bullet, so the direction does not repeat it.
+  const fact = idea.lines.length === 0 ? ` ${ideaLineVi("a pattern already measured on this channel", idea, breakdown, teardown).replace(/\.$/, "")}.` : "";
   switch (idea.kind) {
     case "topic":
-      return `Hướng đi: một video về chủ đề đã gắn với các video đứng đầu. ${fact}.`;
+      return `Hướng đi: một video về chủ đề đã gắn với các video đứng đầu.${fact}`;
     case "title":
-      return `Hướng đi: một tiêu đề dùng góc đã gắn với các video đứng đầu. ${fact}.`;
+      return `Hướng đi: một tiêu đề dùng góc đã gắn với các video đứng đầu.${fact}`;
     case "hook":
-      return `Hướng đi: mở đầu bằng mẫu đã thấy ở các video đứng đầu. ${fact}.`;
+      return `Hướng đi: mở đầu bằng mẫu đã thấy ở các video đứng đầu.${fact}`;
     case "keep":
-      return `Hướng đi: dùng mẫu đã thấy ở các video đứng đầu. ${fact}.`;
+      return `Hướng đi: dùng mẫu đã thấy ở các video đứng đầu.${fact}`;
     default: {
       const never: never = idea.kind;
       return never;
@@ -751,13 +752,7 @@ function ideasTextVi(input: NextVideoIdeasRender, surface: Surface, teardown: Ch
     const room = idea.evidence.length > 0 ? 2 : 3;
     for (const line of idea.lines.slice(0, room)) lines.push(`- ${ideaLineVi(line, idea, input.breakdown, teardown)}`);
     if (idea.evidence.length > 0) {
-      const seen = new Set<string>();
-      const evidence = idea.evidence.filter((item) => {
-        if (item.videoId === "" || seen.has(item.videoId)) return false;
-        seen.add(item.videoId);
-        return true;
-      });
-      lines.push(`- Bằng chứng: ${evidence.map((item) => `"${item.title}" (${item.videoId})`).join("; ")}.`);
+      lines.push(`- Bằng chứng: ${evidenceList(idea.evidence.filter((item) => item.videoId !== ""), "vi")}.`);
     }
     lines.push(ideaDirectionVi(idea, input.breakdown, teardown));
   }
@@ -937,8 +932,8 @@ ${viewerInsightsBlock(r.teardown, lang)}
 ${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown, opts.markdown, opts.nextVideoIdeas?.breakdown)) : `${opts.markdown ? evidenceBlock("Evidence", `<pre>${esc(evidenceMarkdown(opts.markdown))}</pre>`) : ""}${visualNotes("en", opts.markdown, opts.nextVideoIdeas?.breakdown)}`}
 <details class="section" open><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${transcriptNote}${steps}</ul></details>
 <footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Dùng để tham khảo cấu trúc kênh và tối ưu nội dung gốc của bạn." : "For studying channel structure and optimizing your own original videos."}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${brand} ${esc(VERSION)}.</p></footer>`;
-  // Headlines no longer add the word. Strip a leftover mark that ends a text node, so a title that uses the word in the middle stays.
-  return vi ? html.replace(/ \(provisional\)(?=<\/)/g, "") : html;
+  // Printed text does not add the word; the note lives in "About these numbers". Strip a leftover mark that ends a text node, so a title that uses the word in the middle stays.
+  return html.replace(/ \(provisional\)(?=<\/)/g, "");
 }
 
 function hookVideo(video: HookVideo, lang: "en" | "vi"): string {

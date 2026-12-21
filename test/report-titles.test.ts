@@ -47,7 +47,9 @@ test("title traits are tried in top vs rest and reach Keep when more common amon
   assert.deepEqual(line.count, [6, 6]);
   assert.match(line.note!, /more common among top videos/);
   assert.doesNotMatch(line.note!, /provisional/);
-  assert.equal(line.evidence.length, 6);
+  // Evidence names at most REPORT.maxEvidence videos; the count still covers all 6.
+  assert.equal(line.evidence.length, 3);
+  assert.equal(line.more, 3);
 });
 
 test("the channel's own title frame is a Change line without extras, and reaches the share card", () => {
@@ -103,13 +105,13 @@ test("names still count on a sentence-case channel", () => {
   assert.ok(t.titleForms.frames.some((f) => f.pattern.startsWith("[-ing word] [name] at the")), JSON.stringify(t.titleForms.frames.map((f) => f.pattern)));
 });
 
-test("frame evidence is capped: Markdown and the Change line list at most 10 titles and say how many more", () => {
+test("frame evidence is capped: Markdown and the Change line list at most 3 titles and say how many more", () => {
   const t = teardownChannel(numbered, { now: NOW });
-  assert.match(renderMarkdown(t), /- "\[-ing word\] the \[…\]": 54 of 60 titles\. Evidence: (?:[^;\n]+; ){9}[^;\n]+ and 44 more/);
+  assert.match(renderMarkdown(t), /- "\[-ing word\] the \[…\]": 54 of 60 titles\. Evidence: (?:[^;\n]+; ){2}[^;\n]+ and 51 more/);
   const frame = buildReport(t).change.find((l) => l.id === "frame")!;
-  assert.equal(frame.evidence.length, 10);
-  assert.equal(frame.more, 44);
-  assert.match(renderHtml(buildReport(t)), /and 44 more/);
+  assert.equal(frame.evidence.length, 3);
+  assert.equal(frame.more, 51);
+  assert.match(renderHtml(buildReport(t)), /and 51 more/);
 });
 
 test("Title Case needs 2 or more longer words after the first: short titles keep the capital rule", () => {

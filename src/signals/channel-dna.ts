@@ -141,8 +141,8 @@ export function channelDnaLines(dna: ChannelDna, lang: "en" | "vi"): string[] {
     if (dna.breakout.ratio !== undefined) {
       lines.push(
         lang === "vi"
-          ? `Video nổi bật: ${dna.breakout.title}, ${ratioText(dna.breakout.ratio)} mức thường ngày. ${ESTIMATE_VI}`
-          : `Breakout video: ${dna.breakout.title}, ${ratioText(dna.breakout.ratio)} the usual level. ${ESTIMATE_EN}`,
+          ? `Video nổi bật: ${dna.breakout.title}, ${ratioText(dna.breakout.ratio)} mức thường ngày (gấp ${ratioText(dna.breakout.ratio).replace("×", "")} lần lượt xem của một video bình thường trên kênh). ${ESTIMATE_VI}`
+          : `Breakout video: ${dna.breakout.title}, ${ratioText(dna.breakout.ratio)} the usual level (${ratioText(dna.breakout.ratio).replace("×", "")} times the views of a typical video on this channel). ${ESTIMATE_EN}`,
       );
     } else {
       const views = dna.breakout.views !== undefined ? (lang === "vi" ? `, ${count(dna.breakout.views)} lượt xem` : `, ${count(dna.breakout.views)} views`) : "";

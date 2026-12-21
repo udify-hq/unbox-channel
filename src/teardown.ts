@@ -213,7 +213,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
   const comparison = topVsRest(snapshot, ratio, traits, compare);
   const videoNotes = tier === "ultra" ? long.map(videoNote) : undefined;
   const themes = commentThemes(snapshot, ratio, opts.commentThemeNames);
-  const insights = viewerInsights(snapshot);
+  const insights = viewerInsights(snapshot, titles.frames.map((frame) => frame.pattern));
   const point: Inflection =
     now !== undefined ? inflection(snapshot, now, traits) : { found: false, notMeasured: "no reference time was given, so video ages are unknown.", of: 0, otherRises: [], changes: [] };
   const medianDurationSeconds = median(long.map((v) => v.durationSeconds).filter((d): d is number => d !== undefined));

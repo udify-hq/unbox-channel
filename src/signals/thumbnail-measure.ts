@@ -346,3 +346,18 @@ function floodFill(quantized: Uint8Array, width: number, height: number, start: 
   
   return size;
 }
+
+/**
+ * Plain words for a median brightness and contrast, with the number kept beside them on its 0–1 scale.
+ * The bands are fixed wording, not a judgment of the thumbnails: brightness under 0.35 is dark and from 0.65 bright;
+ * contrast under 0.3 is low and from 0.5 strong.
+ */
+export function thumbnailToneWords(brightness: number, contrast: number, lang: "en" | "vi"): { brightness: string; contrast: string } {
+  const b = brightness.toFixed(2);
+  const c = contrast.toFixed(2);
+  const tone = brightness < 0.35 ? (lang === "vi" ? "tối" : "dark") : brightness < 0.65 ? (lang === "vi" ? "sáng vừa" : "mid-tone") : lang === "vi" ? "sáng" : "bright";
+  const punch = contrast < 0.3 ? (lang === "vi" ? "thấp" : "low") : contrast < 0.5 ? (lang === "vi" ? "vừa" : "medium") : lang === "vi" ? "mạnh" : "strong";
+  return lang === "vi"
+    ? { brightness: `phần lớn ảnh ${tone} (độ sáng đứng giữa ${b}, thang 0 là đen đến 1 là trắng)`, contrast: `độ tương phản ${punch} (${c} trên thang 0 đến 1)` }
+    : { brightness: `mostly ${tone} thumbnails (median brightness ${b}, on a scale from 0 black to 1 white)`, contrast: `${punch} contrast (median ${c} on a 0 to 1 scale)` };
+}

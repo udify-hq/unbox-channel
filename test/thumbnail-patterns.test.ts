@@ -65,8 +65,8 @@ test("test 2: one layout on a flat channel gives a Change line and no top-vs-res
   assert.ok(line);
   assert.equal(line.text, "Thumbnail family (same layout by perceptual hash)");
   assert.deepEqual(line.count, [40, 40]);
-  assert.equal(line.evidence.length, 10);
-  assert.equal(line.more, 30);
+  assert.equal(line.evidence.length, 3);
+  assert.equal(line.more, 37);
   assert.match(cardText(buildCard(r)), /Thumbnail: Same layout family · 40 of 40/);
 });
 

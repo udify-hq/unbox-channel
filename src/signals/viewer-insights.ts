@@ -161,19 +161,97 @@ function gapOf(phrase: string): FrictionGap {
   }
 }
 
-function labelsOf(comment: string, group: Group): { label: string; gap?: FrictionGap }[] {
+/**
+ * The words a title frame keeps around its own topic slot: "never", "want", "meet" in "why […] never […] to meet a […]".
+ * They are the frame's wording, not a topic. A frame with no […] or [name] slot ("[-ing word] the kettle [number]")
+ * keeps its topic as a word, so its words stay topics.
+ */
+export function frameWording(framePatterns: readonly string[]): Set<string> {
+  const out = new Set<string>();
+  for (const pattern of framePatterns) {
+    const tokens: string[] = pattern.toLowerCase().match(/\[[^\]]*\]|\S+/g) ?? [];
+    if (!tokens.includes("[…]") && !tokens.includes("[name]")) continue;
+    for (const token of tokens) if (!token.startsWith("[")) out.add(token);
+  }
+  return out;
+}
+
+/** "squids" and "squid" name the same topic. */
+const singular = (word: string): string => (word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word);
+
+/**
+ * Words that name what this channel is about: in at least 2 long-form titles, and not the wording of a measured title frame. A question or praise theme must use one of them.
+ */
+export function channelTopicWords(snapshot: ChannelSnapshot, framePatterns: readonly string[] = []): Set<string> {
+  const frameWords = frameWording(framePatterns);
+  const titles = snapshot.videos.filter(isLongForm).map((video) => new Set(contentWords(video.title).map(singular)));
+  const counts = new Map<string, number>();
+  for (const set of titles) for (const word of set) counts.set(word, (counts.get(word) ?? 0) + 1);
+  const out = new Set<string>();
+  for (const [word, count] of counts) {
+    if (count >= VIEWER_INSIGHTS.topicMinTitles && !frameWords.has(word)) out.add(word);
+  }
+  return out;
+}
+
+/**
+ * Theme names in one comment. In each run of adjacent content words, the theme runs from the first channel topic
+ * word to the last ("ember squid", or "eel" alone). A loose word that names no channel topic ("back", "coming") is not a theme.
+ */
+function topicLabels(comment: string, topicWords: ReadonlySet<string>): string[] {
+  const tokens = words(comment.toLowerCase());
+  const isContent = (token: string) => !STOPWORDS.has(token) && !GENERIC_WORDS.has(token) && !/^\d+$/.test(token) && token.length >= TOPICS.minKeywordLetters;
+  const out: string[] = [];
+  let run: string[] = [];
+  const flush = () => {
+    const isTopic = (token: string) => topicWords.has(singular(token));
+    const first = run.findIndex(isTopic);
+    if (first >= 0) {
+      let last = run.length - 1;
+      while (!isTopic(run[last]!)) last -= 1;
+      out.push(run.slice(first, last + 1).slice(0, VIEWER_INSIGHTS.requestObjectMaxWords).join(" "));
+    }
+    run = [];
+  };
+  for (const token of tokens) {
+    if (isContent(token)) run.push(token);
+    else flush();
+  }
+  flush();
+  return [...new Set(out)];
+}
+
+const OBJECT_LEAD = /^(?:about|on|of|covering|for|về|nói về)\s+/i;
+
+/** What a request asks for: the words after the request phrase ("make a video about the glass ray" gives "glass ray"). */
+export function requestObject(comment: string, phrase: string): string | undefined {
+  const index = phraseIndex(comment, phrase);
+  if (index < 0) return undefined;
+  const rest = comment.slice(index + phrase.length).split(/[.?!,;:\n]/)[0]!.trim().replace(OBJECT_LEAD, "");
+  const kept = words(rest.toLowerCase()).filter((token) => !STOPWORDS.has(token) && !GENERIC_WORDS.has(token) && !/^(please|pls|plz|next|too|làm|ơi)$/.test(token));
+  if (kept.length === 0) return undefined;
+  return kept.slice(0, VIEWER_INSIGHTS.requestObjectMaxWords).join(" ");
+}
+
+function labelsOf(comment: string, group: Group, topicWords: ReadonlySet<string>): { label: string; gap?: FrictionGap }[] {
   switch (group) {
     case "requests": {
       const phrase = firstPhrase(comment, REQUESTS);
-      return phrase ? [{ label: phrase }] : [];
+      if (!phrase) return [];
+      const object = requestObject(comment, phrase);
+      const topics = object ? topicLabels(object, topicWords) : [];
+      return topics.length > 0 ? topics.map((label) => ({ label })) : [{ label: phrase }];
     }
     case "friction": {
       const phrase = firstPhrase(comment, FRICTION);
       return phrase ? [{ label: phrase, gap: gapOf(phrase) }] : [];
     }
     case "questions":
-    case "praise":
-      return [...new Set(contentWords(comment))].map((label) => ({ label }));
+      return topicLabels(comment, topicWords).map((label) => ({ label }));
+    case "praise": {
+      const phrase = praisePhrase(comment);
+      return phrase ? [{ label: phrase }] : [];
+    }
     default: {
       const never: never = group;
       return never;
@@ -181,8 +259,18 @@ function labelsOf(comment: string, group: Group): { label: string; gap?: Frictio
   }
 }
 
+/** The first excerpt of a theme, so a reader sees what viewers actually asked. It is already redacted. */
+export function viewerExample(item: ViewerInsightItem): string | undefined {
+  return item.excerpts[0]?.text;
+}
+
+/** A request item named after what viewers asked for, not after the request phrase itself ("make a video"). */
+export function isRequestTopic(item: ViewerInsightItem): boolean {
+  return !(REQUESTS as readonly string[]).includes(item.label);
+}
+
 function excerptSentence(comment: string, label: string): string {
-  const sentence = sentences(comment).find((item) => item.toLowerCase().includes(label.toLowerCase()) || contentWords(item).includes(label));
+  const sentence = sentences(comment).find((item) => item.toLowerCase().includes(label.toLowerCase()) || contentWords(item).includes(label) || label.split(" ").every((word) => contentWords(item).includes(word)));
   return redactIdentifiers(sentence ?? comment);
 }
 
@@ -193,10 +281,10 @@ interface Hit {
   gap?: FrictionGap;
 }
 
-function itemsFor(group: Group, hits: Hit[]): ViewerInsightItem[] {
+function itemsFor(group: Group, hits: Hit[], topicWords: ReadonlySet<string>): ViewerInsightItem[] {
   const byLabel = new Map<string, { comments: number; videoIds: string[]; excerpts: ViewerInsightExcerpt[]; gap?: FrictionGap }>();
   for (const hit of hits) {
-    for (const found of labelsOf(hit.comment, group)) {
+    for (const found of labelsOf(hit.comment, group, topicWords)) {
       const stat = byLabel.get(found.label) ?? { comments: 0, videoIds: [], excerpts: [], ...(found.gap ? { gap: found.gap } : {}) };
       stat.comments += 1;
       if (!stat.videoIds.includes(hit.videoId)) stat.videoIds.push(hit.videoId);
@@ -230,7 +318,7 @@ const empty = (notMeasured: string): ViewerInsights => ({
 });
 
 /** Four insight groups from the comments already on the snapshot. */
-export function viewerInsights(snapshot: ChannelSnapshot): ViewerInsights {
+export function viewerInsights(snapshot: ChannelSnapshot, framePatterns: readonly string[] = []): ViewerInsights {
   const long = snapshot.videos.filter(isLongForm);
   const read = long.flatMap((video) => {
     const comments = keptComments(video);
@@ -248,13 +336,14 @@ export function viewerInsights(snapshot: ChannelSnapshot): ViewerInsights {
       buckets[group].push({ videoId: video.id, title: video.title, comment });
     }
   }
+  const topicWords = channelTopicWords(snapshot, framePatterns);
   return {
     measured: true,
     provisional: VIEWER_INSIGHTS.provisional,
-    questions: itemsFor("questions", buckets.questions),
-    requests: itemsFor("requests", buckets.requests),
-    praise: itemsFor("praise", buckets.praise),
-    friction: itemsFor("friction", buckets.friction),
+    questions: itemsFor("questions", buckets.questions, topicWords),
+    requests: itemsFor("requests", buckets.requests, topicWords),
+    praise: itemsFor("praise", buckets.praise, topicWords),
+    friction: itemsFor("friction", buckets.friction, topicWords),
   };
 }
 

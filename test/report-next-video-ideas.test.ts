@@ -159,7 +159,8 @@ test("empty result shows the section, and a report with no ideas argument still 
 test("one idea copies the measured lines, and a withheld idea stays empty", () => {
   const { en } = blocks(render(topicIdeas));
   const section = ideasBlock(en);
-  assert.match(section, /kettle · bench, seen in 4 of 6 top videos vs 1 of 12 others\. Unbox estimate · not YouTube data \(provisional\)/);
+  // Printed text does not add "provisional" (2026-12-21); the note lives in "About these numbers".
+  assert.match(section, /kettle · bench, seen in 4 of 6 top videos vs 1 of 12 others\. Unbox estimate · not YouTube data<\/p>/);
   // Amended 2026-12-21: each evidence title links to its public video, and the id is not printed.
   assert.match(section, /Evidence: <a href="https:\/\/www\.youtube\.com\/watch\?v=fict0000001" rel="noopener noreferrer">Fictional kettle tape<\/a>; <a href="https:\/\/www\.youtube\.com\/watch\?v=fict0000002" rel="noopener noreferrer">Fictional whistle tape<\/a>\./);
   assert.equal(section.includes("(fict0000001)"), false);
@@ -177,7 +178,7 @@ test("one idea copies the measured lines, and a withheld idea stays empty", () =
   assert.doesNotMatch(section, BANNED);
 
   const hookSection = ideasBlock(blocks(render(hookIdeas)).en);
-  assert.match(hookSection, /Main question early, seen in 8 of 10 readable videos \(provisional\)/);
+  assert.match(hookSection, /Main question early, seen in 8 of 10 readable videos<\/p>/);
   assert.match(hookSection, /Direction: /);
   assert.equal(hookSection.includes("Direction (judgment):"), false);
   assert.equal(hookSection.includes("Kind:"), false);

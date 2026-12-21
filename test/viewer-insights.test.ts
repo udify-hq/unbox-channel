@@ -82,9 +82,11 @@ test("four groups are found, and a one-off comment stays out", () => {
 });
 
 test("Vietnamese comments fill the same four groups", () => {
+  // A question theme names a topic of the channel's own titles, so these titles are in Vietnamese too.
   const snap = channel(5, (i) => ({
+    title: `Sửa nắp bình ${i}`,
     comments: i < 2
-      ? ["Tại sao ấm lại kêu?", "Làm thêm về nắp ấm, phần 2.", "Giải thích dễ hiểu.", "Nghe khó nghe và nói nhanh quá."]
+      ? ["Tại sao nắp bình lại kêu?", "Làm thêm về nắp bình, phần 2.", "Giải thích dễ hiểu.", "Nghe khó nghe và nói nhanh quá."]
       : ["Bàn sạch."],
   }));
   const part = viewerInsights(snap);

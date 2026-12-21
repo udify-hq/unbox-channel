@@ -14,8 +14,42 @@ export interface Pixels {
 type WebpDecode = (buffer: ArrayBuffer) => Promise<{ data: Uint8ClampedArray; width: number; height: number }>;
 let webp: Promise<WebpDecode> | undefined;
 
-/** The WebP decoder is WebAssembly that runs on this machine. It is loaded once, the first time a WebP picture is read. */
+interface BrowserImageApi {
+  createImageBitmap(blob: Blob): Promise<{ width: number; height: number; close(): void }>;
+  OffscreenCanvas: new (width: number, height: number) => {
+    getContext(kind: "2d"): { drawImage(image: unknown, x: number, y: number): void; getImageData(x: number, y: number, w: number, h: number): { data: Uint8ClampedArray; width: number; height: number } } | null;
+  };
+}
+
+/** The browser's own picture decoder, where there is one (the Chrome extension). Node has none. */
+function browserImageApi(): BrowserImageApi | undefined {
+  const g = globalThis as Partial<BrowserImageApi>;
+  return typeof g.createImageBitmap === "function" && typeof g.OffscreenCanvas === "function" ? (g as BrowserImageApi) : undefined;
+}
+
+/** Decode with the browser. The picture stays in memory and is dropped after it is measured. */
+function browserDecoder(api: BrowserImageApi): WebpDecode {
+  return async (buffer) => {
+    const bitmap = await api.createImageBitmap(new Blob([buffer], { type: "image/webp" }));
+    try {
+      const context = new api.OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+      if (!context) throw new Error("no 2d context");
+      context.drawImage(bitmap, 0, 0);
+      const image = context.getImageData(0, 0, bitmap.width, bitmap.height);
+      return { data: image.data, width: image.width, height: image.height };
+    } finally {
+      bitmap.close();
+    }
+  };
+}
+
+/**
+ * The WebP decoder. In a browser (the Chrome extension, whose bundle leaves out the WebAssembly decoder) it is the
+ * browser's own decoder. Elsewhere it is WebAssembly that runs on this machine, loaded once, the first time a WebP picture is read.
+ */
 function webpDecoder(): Promise<WebpDecode> {
+  const api = browserImageApi();
+  if (api) return (webp ??= Promise.resolve(browserDecoder(api)));
   return (webp ??= (async () => {
     const g = globalThis as { ImageData?: unknown };
     // The decoder hands back an ImageData, which Node does not have. A plain holder is enough.

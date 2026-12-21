@@ -99,7 +99,7 @@ export function renderChatSummary(input: ChatSummaryInput): string {
   else {
     for (const idea of shown) {
       for (const bullet of ideaSupportBullets(idea)) lines.push(bullet);
-      lines.push(nextVideoDirectionLine(idea.sentence, idea), "");
+      lines.push(nextVideoDirectionLine(idea.sentence, idea, idea.lines.length === 0), "");
     }
   }
   const blueprint = breakdown.nextVideoBlueprint ?? buildNextVideoBlueprint({ teardown: report.teardown, ideas, breakdown });
