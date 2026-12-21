@@ -929,10 +929,11 @@ ${lines.length ? `<ul>${lines.map((line) => `<li>${esc(line)}</li>`).join("")}</
 
 /** One "Download / Share" menu at the top (item 1). The Channel DNA text for Copy summary and the card image rides along, hidden. */
 function reportMenu(r: Report, lang: "en" | "vi", surface: Surface): string {
+  // The extension's panel and its full-report tab have their own Download menu, so the report there carries no menu.
+  if (surface === "extension") return "";
   const vi = lang === "vi";
   const items: string[] = [];
-  // The extension's panel has .pdf in its Download menu, so its report leaves this button out.
-  if (surface === "cli") items.push(`<button type="button" data-print-pdf>${vi ? "Tải PDF" : "Download PDF"}</button>`);
+  items.push(`<button type="button" data-print-pdf>${vi ? "Tải PDF" : "Download PDF"}</button>`);
   const lines = channelDnaLines(r.teardown.channelDna ?? {}, lang);
   let hiddenText = "";
   if (lines.length > 0) {

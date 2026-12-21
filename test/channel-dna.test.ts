@@ -108,7 +108,8 @@ test("Markdown, HTML, the chat summary, and the extension show Channel DNA in En
 
   const extension = renderHtml(report, { markdown, surface: "extension" });
   assert.match(extension, /<section class="this-channel"/);
-  assert.match(extension, /<details class="report-menu">/);
+  // The extension panel and its full-report tab have their own Download menu, so the report carries no Download / Share menu there.
+  assert.doesNotMatch(extension, /<details class="report-menu"|<summary>(?:Download \/ Share|Tải về \/ Chia sẻ)<|<button type="button" data-dna-(?:copy|download)/);
 
   const chat = renderChatSummary({
     report,
