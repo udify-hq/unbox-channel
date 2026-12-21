@@ -155,6 +155,17 @@ describe("panel recent reports", () => {
     assert.deepEqual((store[RECENT_KEY] as RecentReport[]).map((row) => row.channelId), ["UCold"]);
   });
 
+  it("keeps a removed report removed when the panel opens again", async () => {
+    const old = { html: "<h1>Fictional old</h1>", markdown: "", json: JSON.stringify({ channelId: "UCold", channelTitle: "Fictional Old" }), channel: "@fictional-old" };
+    const store: Record<string, unknown> = { savedReport: old, [RECENT_KEY]: [] };
+    const { ids, body, doc, api } = setup(store);
+    body.setAttribute("data-state", "idle");
+    bootPanel(doc, api);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(ids.get("recent-list")!.children.length, 0);
+    assert.equal(body.getAttribute("data-state"), "idle");
+  });
+
   it("empties the list on Clear data", async () => {
     const store: Record<string, unknown> = { [RECENT_KEY]: [entry("UCa", 1)] };
     const { ids, body, doc, api } = setup(store);

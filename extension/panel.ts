@@ -336,7 +336,9 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     // A report saved by an older version joins the list once, so it is not lost on update.
     if (recent.length > 0 && !Array.isArray(all[RECENT_KEY])) void writeRecent(api, recent).then((kept) => (recent = kept));
     renderRecent();
-    if (isSaved(all[SAVED_REPORT_KEY])) openSaved(all[SAVED_REPORT_KEY]);
+    // The last report opens again only while it is still in the list: a removed report stays removed.
+    const last = all[SAVED_REPORT_KEY];
+    if (isSaved(last) && recent.some((row) => row.channelId === reportIdentity(last.json, last.channel).channelId)) openSaved(last);
   });
   fillFromPage();
   onActiveTabChange(fillFromPage, api);

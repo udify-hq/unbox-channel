@@ -46,6 +46,13 @@ describe("recent reports", () => {
     assert.deepEqual(readRecent({}), []);
   });
 
+  it("does not bring back an older saved report once the list has been written", () => {
+    const old = { html: "<h1>old</h1>", markdown: "", json: JSON.stringify({ channelId: "UCold", channelTitle: "Fictional Old" }), channel: "@fictional-old" };
+    const first = readRecent({ savedReport: old });
+    const afterRemove = removeRecent(first, "UCold");
+    assert.deepEqual(readRecent({ [RECENT_KEY]: afterRemove, savedReport: old }), []);
+  });
+
   it("drops the oldest entries until storage takes the list", async () => {
     const writes: number[] = [];
     const api = {

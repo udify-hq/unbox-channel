@@ -48,11 +48,15 @@ export function removeRecent(list: RecentReport[], channelId: string): RecentRep
   return list.filter((row) => row.channelId !== channelId);
 }
 
-/** The stored list. A report saved by an older version (one savedReport) becomes the first entry. */
+/**
+ * The stored list. A report saved by an older version (one savedReport) becomes the first entry,
+ * only while the list has never been written, so a report the creator removed does not come back.
+ */
 export function readRecent(all: Record<string, unknown>): RecentReport[] {
-  const stored = Array.isArray(all[RECENT_KEY]) ? (all[RECENT_KEY] as unknown[]).filter(isRecent) : [];
+  const written = Array.isArray(all[RECENT_KEY]);
+  const stored = written ? (all[RECENT_KEY] as unknown[]).filter(isRecent) : [];
   const old = all[SAVED_REPORT_KEY] as Partial<RecentReport> | undefined;
-  if (old && typeof old.html === "string" && typeof old.json === "string" && typeof old.channel === "string") {
+  if (!written && old && typeof old.html === "string" && typeof old.json === "string" && typeof old.channel === "string") {
     const { channelId, title } = reportIdentity(old.json, old.channel);
     if (!stored.some((row) => row.channelId === channelId)) {
       const moved: RecentReport = { html: old.html, markdown: old.markdown ?? "", json: old.json, channel: old.channel, channelId, title, savedAt: 0 };
