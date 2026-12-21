@@ -118,7 +118,11 @@ export const COMMENT_THEMES = { minComments: 20, minTop: 3, minRest: 5, minShare
  * A group item is recurring at minComments. Each item keeps at most maxExcerpts sample sentences.
  * These cuts are new and stay provisional until calibration. The printed sentence does not add "provisional".
  */
-export const VIEWER_INSIGHTS = { minComments: 2, maxExcerpts: 2, provisional: true } as const;
+/**
+ * A question theme names a channel topic: a word in at least topicMinTitles long-form titles that no measured title frame keeps.
+ * A request is named after at most requestObjectMaxWords words of what it asks for.
+ */
+export const VIEWER_INSIGHTS = { minComments: 2, maxExcerpts: 2, provisional: true, topicMinTitles: 2, requestObjectMaxWords: 4 } as const;
 
 /** Length (same spec, Part 2): periods are quarters when at least 80% of videos are dated, else blocks of 10 by upload order. */
 export const LENGTH = { minVideos: 10, datedShareForQuarters: 0.8, blockSize: 10, minPerPeriod: 3 } as const;

@@ -5,6 +5,9 @@ import type { ChannelSnapshot, Video } from "../types.ts";
 import type { BreakdownResult } from "./breakdown.ts";
 import { HOOK_MARKS, type HookMark } from "./hook-comparison.ts";
 import type { NextVideoIdea, NextVideoIdeas } from "./next-video-ideas.ts";
+import { splitMainPart } from "./title-text.ts";
+import { frameWording, isRequestTopic, viewerExample } from "./viewer-insights.ts";
+import { words } from "../text.ts";
 
 /**
  * Next Video Blueprint (issue #210).
@@ -97,7 +100,7 @@ function publicTitles(teardown: ChannelTeardown, breakdown: BreakdownResult, sna
   return out;
 }
 
-function subjectOf(idea: NextVideoIdea, teardown: ChannelTeardown): string {
+function subjectOf(idea: NextVideoIdea, teardown: ChannelTeardown, used: ReadonlySet<string> = new Set()): string {
   const question = idea.pointsTo.find((point) => point.type === "viewer-question");
   if (question && question.type === "viewer-question") {
     const item = teardown.viewerInsights.questions.find((entry) => entry.id === question.itemId);
@@ -105,19 +108,34 @@ function subjectOf(idea: NextVideoIdea, teardown: ChannelTeardown): string {
   }
   if (idea.id.startsWith("topic:")) {
     const group = teardown.topics.groups.find((entry) => `topic:${entry.id}` === idea.id);
-    if (group && group.keywords.length > 0) return group.keywords.join(" ");
+    const subject = group ? topicSubject(group.keywords, teardown) : undefined;
+    if (subject) return subject;
   }
-  const group = teardown.topics.groups[0];
-  if (group && group.keywords.length > 0) return group.keywords.join(" ");
-  return "this topic";
+  for (const group of teardown.topics.groups) {
+    const subject = topicSubject(group.keywords, teardown);
+    if (subject && !used.has(subject)) return subject;
+  }
+  // No topic group names a subject: a viewer topic that another idea did not take.
+  const insights = teardown.viewerInsights;
+  if (insights.measured) {
+    for (const item of [...insights.questions, ...insights.requests.filter(isRequestTopic)]) {
+      if (!used.has(item.label)) return item.label;
+    }
+  }
+  return NO_SUBJECT;
 }
 
-function ingWord(teardown: ChannelTeardown): string {
-  for (const video of teardown.longVideos) {
-    const word = video.title.split(/\s+/).find((item) => /ing$/i.test(item.replace(/[^A-Za-zÀ-ỹ]/g, "")) && item.length >= 5);
-    if (word) return word.replace(/[^A-Za-zÀ-ỹ]/g, "");
-  }
-  return "Making";
+/** When no measured topic is left. A frame is not filled with it. */
+const NO_SUBJECT = "this topic";
+
+/**
+ * A topic group's keywords as a subject, without a measured title frame's wording ("meet" in "why you'd never
+ * want to meet a […]"): those words are the frame, not what a video is about. Undefined when nothing else is left.
+ */
+export function topicSubject(keywords: readonly string[], teardown: ChannelTeardown): string | undefined {
+  const frameWords = frameWording(teardown.titleForms.frames.map((frame) => frame.pattern));
+  const kept = keywords.filter((word) => !frameWords.has(word.toLowerCase()));
+  return kept.length > 0 ? kept.join(" ") : undefined;
 }
 
 /** Placeholder numbers that fill a measured `[number]` slot. They are not a measured count. */
@@ -126,35 +144,114 @@ export const FRAME_PLACEHOLDER = {
   launch: "21",
 };
 
-const DANGLING_END = new Set(["of", "the", "a", "an", "to", "and", "or", "for", "in", "on", "at", "with", "from", "by", "và", "của", "một", "cho", "với"]);
+const SLOT = /^\[(?:…|name|number|-ing word)\]$/;
+const WIDE_SLOT = new Set(["[…]", "[name]"]);
 
-function trimDanglingEnd(text: string): string {
-  const tokens = text.replace(/[.,;:!?]+$/g, "").split(/\s+/).filter(Boolean);
-  while (tokens.length > 1) {
-    const last = tokens[tokens.length - 1]!.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
-    if (!DANGLING_END.has(last)) break;
-    tokens.pop();
-  }
-  return tokens.join(" ");
+interface FrameSegment {
+  token: string;
+  words: string[];
 }
 
-export function fillFrame(pattern: string, subject: string, number: string, ing: string): string | undefined {
-  const words = subject.split(/\s+/).filter((word) => word !== "");
-  if (words.length === 0) return undefined;
-  let cursor = 0;
-  const nextWord = (): string => {
-    if (cursor >= words.length) return "";
-    const word = words[cursor]!;
-    cursor += 1;
-    return word;
-  };
-  let filled = pattern.replaceAll("[number]", number).replaceAll("[-ing word]", ing);
-  for (const slot of ["[name]", "[…]"] as const) {
-    while (filled.includes(slot)) filled = filled.replace(slot, nextWord());
+/** One title split along a frame's tokens, or undefined when the title does not follow that frame. */
+export function alignFrame(pattern: string, title: string): FrameSegment[] | undefined {
+  const tokens = pattern.match(/\[[^\]]*\]|\S+/g) ?? [];
+  const titleWords = words(splitMainPart(title));
+  const out: FrameSegment[] = [];
+  let j = 0;
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]!;
+    if (!SLOT.test(token)) {
+      if (titleWords[j]?.toLowerCase() !== token) return undefined;
+      out.push({ token, words: [titleWords[j]!] });
+      j += 1;
+      continue;
+    }
+    if (!WIDE_SLOT.has(token)) {
+      if (j >= titleWords.length) return undefined;
+      out.push({ token, words: [titleWords[j]!] });
+      j += 1;
+      continue;
+    }
+    const next = tokens[i + 1];
+    let end: number;
+    if (next === undefined) end = titleWords.length;
+    else if (SLOT.test(next)) end = j + 1;
+    else {
+      end = titleWords.findIndex((word, index) => index > j && word.toLowerCase() === next);
+      if (end < 0) return undefined;
+    }
+    if (end <= j) return undefined;
+    out.push({ token, words: titleWords.slice(j, end) });
+    j = end;
   }
-  filled = trimDanglingEnd(filled.replace(/\s+/g, " ").trim());
-  if (filled === "") return subject;
-  return filled.charAt(0).toUpperCase() + filled.slice(1);
+  return j === titleWords.length ? out : undefined;
+}
+
+const titleCase = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
+
+/**
+ * A draft that follows the frame the way a real title on the channel does: every word of that title stays,
+ * except the topic slot, which takes the subject, and a [number] slot, which takes a placeholder.
+ * The topic slot is the […] or [name] slot whose words change most across the frame's titles (`peers`),
+ * then the widest one, then the first. A frame with no topic slot keeps its own words and changes only a [number] slot.
+ * Returns undefined when the title does not follow the frame, or the frame has neither slot.
+ */
+export function draftFromExample(pattern: string, example: string, subject: string, number: string, peers: readonly string[] = []): string | undefined {
+  const segments = alignFrame(pattern, example);
+  const subjectWords = subject.split(/\s+/).filter(Boolean);
+  if (!segments || subjectWords.length === 0) return undefined;
+  const aligned = [segments, ...peers.map((peer) => alignFrame(pattern, peer)).filter((item): item is FrameSegment[] => item !== undefined && item.length === segments.length)];
+  const variety = (index: number) => new Set(aligned.map((item) => item[index]!.words.join(" ").toLowerCase())).size;
+  let topic = -1;
+  segments.forEach((segment, index) => {
+    if (!WIDE_SLOT.has(segment.token)) return;
+    if (topic < 0) {
+      topic = index;
+      return;
+    }
+    const best = segments[topic]!;
+    const more = variety(index) - variety(topic);
+    if (more > 0 || (more === 0 && segment.words.length > best.words.length)) topic = index;
+  });
+  if (topic < 0) {
+    // The frame names its own topic ("[-ing word] the kettle [number]"). Only its number slot can change.
+    if (!segments.some((segment) => segment.token === "[number]")) return undefined;
+    return segments.flatMap((segment) => (segment.token === "[number]" ? [number] : segment.words)).join(" ");
+  }
+  const capitalised = segments[topic]!.words.every((word) => /^\p{Lu}/u.test(word));
+  const out: string[] = [];
+  segments.forEach((segment, index) => {
+    if (index === topic) out.push(...subjectWords.map((word) => (capitalised ? titleCase(word) : word)));
+    else if (segment.token === "[number]") out.push(number);
+    else out.push(...segment.words);
+  });
+  for (let i = 0; i + 1 < out.length; i++) {
+    const article = out[i]!.toLowerCase();
+    if (article !== "a" && article !== "an") continue;
+    const wanted = /^[aeiou]/i.test(out[i + 1]!) ? "an" : "a";
+    out[i] = /^\p{Lu}/u.test(out[i]!) ? titleCase(wanted) : wanted;
+  }
+  const text = out.join(" ");
+  return /\?\s*$/.test(splitMainPart(example)) ? `${text}?` : text;
+}
+
+/** Drafts from the measured frames, each following one real title of that frame. Public titles and repeats are left out. */
+export function framedDrafts(teardown: ChannelTeardown, subject: string, numbers: readonly string[], taken: ReadonlySet<string>, limit: number): string[] {
+  const titleOf = new Map(teardown.longVideos.map((video) => [video.id, video.title]));
+  const out: string[] = [];
+  const seen = new Set(taken);
+  teardown.titleForms.frames.forEach((frame) => {
+    if (out.length >= limit) return;
+    const examples = frame.titles.map((id) => titleOf.get(id)).filter((title): title is string => title !== undefined);
+    for (const example of examples) {
+      const draft = draftFromExample(frame.pattern, example, subject, numbers[out.length % numbers.length]!, examples);
+      if (out.length >= limit) return;
+      if (!draft || seen.has(norm(draft))) continue;
+      seen.add(norm(draft));
+      out.push(draft);
+    }
+  });
+  return out;
 }
 
 function traitTitle(traitId: string | undefined, subject: string): string {
@@ -196,11 +293,10 @@ function draftTitles(subject: string, teardown: ChannelTeardown, idea: NextVideo
   const traitId = idea.pointsTo.find((point) => point.type === "top-vs-rest" && point.traitId)?.type === "top-vs-rest"
     ? idea.pointsTo.find((point) => point.type === "top-vs-rest")?.traitId
     : teardown.titleForms.traits.slice().sort((a, b) => b.seen - a.seen || a.id.localeCompare(b.id))[0]?.id;
-  const ing = ingWord(teardown);
-  const framed = frame ? fillFrame(frame.pattern, subject, FRAME_PLACEHOLDER.drafts[0], ing) : undefined;
-  const first = framed ?? traitTitle(traitId, subject);
-  const second = frame ? (fillFrame(frame.pattern, subject, FRAME_PLACEHOLDER.drafts[1], ing) ?? `A closer look at ${subject}`) : `A closer look at ${subject}`;
-  let third = frame ? (fillFrame(frame.pattern, subject, FRAME_PLACEHOLDER.drafts[2], ing) ?? `Where ${subject} starts`) : `Where ${subject} starts`;
+  const framed = frame && subject !== NO_SUBJECT ? framedDrafts(teardown, subject, FRAME_PLACEHOLDER.drafts, taken, 3) : [];
+  const first = framed[0] ?? traitTitle(traitId, subject);
+  const second = framed[1] ?? `A closer look at ${subject}`;
+  let third = framed[2] ?? `Where ${subject} starts`;
   if (norm(third) === norm(first) || norm(third) === norm(second)) third = `Where ${subject} starts`;
   const titles = [distinct(first, taken, subject), distinct(second, taken, subject), distinct(third, taken, subject)];
   if (frame) {
@@ -305,11 +401,16 @@ function visualFacts(breakdown: BreakdownResult, paces: readonly number[] | unde
 function viewerFacts(teardown: ChannelTeardown, lang: "en" | "vi"): string[] {
   if (!teardown.viewerInsights.measured) return [];
   const facts: string[] = [];
+  const example = (item: Parameters<typeof viewerExample>[0]): string => {
+    const text = viewerExample(item);
+    if (!text) return "";
+    return lang === "vi" ? `, ví dụ "${text}"` : `, for example "${text}"`;
+  };
   for (const item of teardown.viewerInsights.questions.slice(0, 2)) {
-    facts.push(lang === "vi" ? `Câu hỏi người xem: ${item.label} (${item.comments} bình luận)` : `Viewer question: ${item.label} (${item.comments} comments)`);
+    facts.push(lang === "vi" ? `Câu hỏi người xem: ${item.label} (${item.comments} bình luận${example(item)})` : `Viewer question: ${item.label} (${item.comments} comments${example(item)})`);
   }
   for (const item of teardown.viewerInsights.requests.slice(0, 2)) {
-    facts.push(lang === "vi" ? `Yêu cầu người xem: ${item.label} (${item.comments} bình luận)` : `Viewer request: ${item.label} (${item.comments} comments)`);
+    facts.push(lang === "vi" ? `Yêu cầu người xem: ${item.label} (${item.comments} bình luận${example(item)})` : `Viewer request: ${item.label} (${item.comments} comments${example(item)})`);
   }
   return facts;
 }
@@ -352,8 +453,10 @@ export function buildNextVideoBlueprint(input: BlueprintInput): NextVideoBluepri
   const thumbs = { en: thumbnailFacts(input.teardown, input.snapshot, "en"), vi: thumbnailFacts(input.teardown, input.snapshot, "vi") };
   const visual = { en: visualFacts(input.breakdown, input.visualPaces, "en"), vi: visualFacts(input.breakdown, input.visualPaces, "vi") };
   const viewers = { en: viewerFacts(input.teardown, "en"), vi: viewerFacts(input.teardown, "vi") };
+  const used = new Set<string>();
   const ideas = input.ideas.ideas.slice(0, 3).map((idea) => {
-    const subject = subjectOf(idea, input.teardown);
+    const subject = subjectOf(idea, input.teardown, used);
+    used.add(subject);
     const drafts = draftTitles(subject, input.teardown, idea, taken);
     for (const title of drafts.titles) taken.add(norm(title));
     return {

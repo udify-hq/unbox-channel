@@ -12,7 +12,7 @@ import { viewsDropNote } from "../src/signals/channel-dna.ts";
 import { buildChannelBlueprint, channelBlueprintMarkdown } from "../src/signals/channel-blueprint.ts";
 import { selectBreakdown } from "../src/signals/breakdown-selection.ts";
 import { buildNextVideoIdeas } from "../src/signals/next-video-ideas.ts";
-import { buildNextVideoBlueprint, fillFrame } from "../src/signals/next-video-blueprint.ts";
+import { buildNextVideoBlueprint, draftFromExample } from "../src/signals/next-video-blueprint.ts";
 import { hookComparison } from "../src/signals/hook-comparison.ts";
 import { renderMarkdown, teardownChannel } from "../src/teardown.ts";
 import type { ChannelSnapshot, TranscriptSegment, Video } from "../src/types.ts";
@@ -297,10 +297,10 @@ test("views-drop leaves out videos under 7 days and explains when too few older 
   assert.match(matureDrop.en, /The 5 newest videos have 4,500 to 82,000 views/);
 });
 
-test("an empty frame slot does not leave a dangling connector", () => {
-  assert.equal(fillFrame("Fixing [name] of [name]", "lantern", "11", "Fixing"), "Fixing lantern");
-  assert.equal(fillFrame("[-ing word] […] of […]", "kettle", "11", "Fixing"), "Fixing kettle");
-  assert.equal(fillFrame("Fixing the […] of the […]", "lantern", "11", "Fixing"), "Fixing the lantern");
+test("a frame draft keeps the example title's words and leaves no dangling connector", () => {
+  assert.equal(draftFromExample("fixing [name] of [name]", "Fixing Brass Lamps of Old Harbor", "lantern", "11"), "Fixing Lantern of Old Harbor");
+  assert.equal(draftFromExample("[-ing word] the […] of […]", "Mending the kettle of grandma", "toaster", "11"), "Mending the toaster of grandma");
+  assert.equal(draftFromExample("fixing the […] of the […]", "Fixing the lamp of the old shed", "lantern", "11", ["Fixing the rope of the old shed"]), "Fixing the lantern of the old shed");
 });
 
 test("the chat summary still names a series when catchphrases fill the first 3 what-not-to-copy lines", () => {
