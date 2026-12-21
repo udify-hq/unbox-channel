@@ -197,7 +197,7 @@ describe("extension ui states", { concurrency: 1 }, () => {
     }
   });
 
-  it("returns the language pill to EN after a new run", async () => {
+  it("keeps the chosen language after a new run", async () => {
     const dir = mkdtempSync(join(tmpdir(), "unbox-ui-lang-"));
     dirs.push(dir);
     process.env.UNBOX_CACHE_DIR = dir;
@@ -273,8 +273,10 @@ describe("extension ui states", { concurrency: 1 }, () => {
       }
       assert.equal(ids.status.className.includes("error"), false, ids.status.textContent);
       assert.match(shownReport(ids.report), /Fictional Harbour/);
-      assert.equal(ids["lang-en-btn"].getAttribute("aria-pressed"), "true");
-      assert.equal(ids["lang-vi-btn"].getAttribute("aria-pressed"), "false");
+      assert.equal(ids["lang-en-btn"].getAttribute("aria-pressed"), "false");
+      assert.equal(ids["lang-vi-btn"].getAttribute("aria-pressed"), "true");
+      assert.match(shownReport(ids.report), /id="lang-vi" checked/);
+      assert.equal(store.panelLang, "vi");
     } finally {
       globalThis.fetch = previous;
     }

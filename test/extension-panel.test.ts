@@ -13,11 +13,20 @@ interface FakeNode {
   dataset: Record<string, string>;
   addEventListener(type: string, cb: (event: { preventDefault(): void }) => void): void;
   dispatch(type: string): void;
+  setAttribute(name: string, value: string): void;
+  getAttribute(name: string): string | null;
 }
 
 function node(): FakeNode {
   const listeners = new Map<string, Array<(event: { preventDefault(): void }) => void>>();
+  const attrs = new Map<string, string>();
   return {
+    setAttribute(name, value) {
+      attrs.set(name, value);
+    },
+    getAttribute(name) {
+      return attrs.get(name) ?? null;
+    },
     value: "",
     disabled: false,
     hidden: false,
