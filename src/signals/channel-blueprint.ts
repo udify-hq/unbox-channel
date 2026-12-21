@@ -1,11 +1,11 @@
 import { SHORTS_MAX_SECONDS, THUMBNAILS } from "../config.ts";
-import { cadenceBigVi } from "../report/wording.ts";
+import { cadenceBigVi, visualLineVi } from "../report/wording.ts";
 import { median } from "../stats.ts";
 import { clock, type ChannelTeardown } from "../teardown.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import type { BreakdownResult } from "./breakdown.ts";
 import { cadenceWording, channelDnaLines } from "./channel-dna.ts";
-import { thumbnailToneWords } from "./thumbnail-measure.ts";
+import { TONE_ONLY, thumbnailToneWords } from "./thumbnail-measure.ts";
 import { HOOK_MARKS, type HookMark } from "./hook-comparison.ts";
 import { FRAME_PLACEHOLDER, framedDrafts, topicSubject } from "./next-video-blueprint.ts";
 import { isRequestTopic, viewerExample } from "./viewer-insights.ts";
@@ -24,7 +24,7 @@ export interface ChannelBlueprintLine {
 }
 
 export interface ChannelBlueprintPart {
-  id: "topics" | "titles" | "opening" | "length" | "thumbnail" | "visual" | "cadence";
+  id: "topics" | "titles" | "opening" | "script" | "length" | "thumbnail" | "visual" | "cadence";
   label: ChannelBlueprintLine;
   text: ChannelBlueprintLine;
 }
@@ -80,6 +80,7 @@ const PART_LABEL: Record<ChannelBlueprintPart["id"], ChannelBlueprintLine> = {
   topics: { en: "Topic pillars", vi: "Trụ chủ đề" },
   titles: { en: "Title patterns", vi: "Mẫu tiêu đề" },
   opening: { en: "Opening", vi: "Mở đầu" },
+  script: { en: "Script structure", vi: "Cấu trúc kịch bản" },
   length: { en: "Usual length", vi: "Độ dài thường gặp" },
   thumbnail: { en: "Thumbnail patterns", vi: "Mẫu ảnh thu nhỏ" },
   visual: { en: "Visual style", vi: "Phong cách hình ảnh" },
@@ -163,7 +164,7 @@ function thumbnailText(teardown: ChannelTeardown, snapshot: ChannelSnapshot | un
   }
   en.push(`large text on ${teardown.thumbnails.largeText} of ${teardown.thumbnails.read} thumbnails`);
   vi.push(`chữ lớn trên ${teardown.thumbnails.largeText} trên ${teardown.thumbnails.read} ảnh thu nhỏ`);
-  if (hue) {
+  if (hue && !TONE_ONLY.has(hue)) {
     en.push(`most common colour: ${hue}`);
     vi.push(`màu hay gặp nhất: ${hue}`);
   }
@@ -171,9 +172,9 @@ function thumbnailText(teardown: ChannelTeardown, snapshot: ChannelSnapshot | un
 }
 
 function visualText(breakdown: BreakdownResult, paces: readonly number[] | undefined): ChannelBlueprintLine | undefined {
-  const lines = [...(breakdown.keep ?? []), ...(breakdown.change ?? [])].filter((line) => line.id.startsWith("visual-")).map((line) => line.text);
-  const en = [...lines];
-  const vi = [...lines];
+  const lines = [...(breakdown.keep ?? []), ...(breakdown.change ?? [])].filter((line) => line.id.startsWith("visual-"));
+  const en = lines.map((line) => line.text);
+  const vi = lines.map(visualLineVi);
   if (paces && paces.length > 0) {
     const mid = median([...paces]);
     if (mid !== undefined) {
@@ -301,6 +302,18 @@ function systemOf(input: ChannelBlueprintInput): ChannelBlueprintPart[] {
       },
     });
   }
+  // How the scripts are built answers the same question as the opening: how this channel's videos are put together.
+  const script = teardown.scriptStructure;
+  if (script?.measured && script.lines.length > 0) {
+    parts.push({
+      id: "script",
+      label: PART_LABEL.script,
+      text: {
+        en: [...script.lines, ...script.comparison].map((line) => line.en).join(" "),
+        vi: [...script.lines, ...script.comparison].map((line) => line.vi).join(" "),
+      },
+    });
+  }
   const range = teardown.length.distribution;
   if (range) {
     parts.push({
@@ -349,6 +362,18 @@ function workingTitleOf(topic: string, teardown: ChannelTeardown, taken: Set<str
   return title || base;
 }
 
+/** Why a launch slot whose topic is not a measured pillar is there: the viewer question it came from, when there is one. */
+function viewerReason(topic: string, teardown: ChannelTeardown): ChannelBlueprintLine {
+  const item = teardown.viewerInsights.measured ? teardown.viewerInsights.questions.find((entry) => norm(entry.label) === norm(topic)) : undefined;
+  if (item) {
+    return {
+      en: `Viewer question: ${item.label}, ${item.comments} comments. Next video idea already chosen from measured lines.`,
+      vi: `Câu hỏi người xem: ${item.label}, ${item.comments} bình luận. Ý video tiếp theo đã chọn từ dòng đã đo.`,
+    };
+  }
+  return { en: "Next video idea already chosen from measured lines.", vi: "Ý video tiếp theo đã chọn từ dòng đã đo." };
+}
+
 function roadmapOf(input: ChannelBlueprintInput): ChannelBlueprintSlot[] {
   const takenTitles = publicTitles(input.teardown, input.breakdown, input.snapshot);
   const used = new Set<string>();
@@ -359,13 +384,17 @@ function roadmapOf(input: ChannelBlueprintInput): ChannelBlueprintSlot[] {
     used.add(key);
     slots.push({ topic: topic.trim(), workingTitle: workingTitleOf(topic, input.teardown, takenTitles), why });
   };
+  const pillars = new Set(input.teardown.topics.groups.map((group) => norm(topicSubject(group.keywords, input.teardown) ?? "")).filter(Boolean));
   for (const idea of input.ideas.ideas) {
     const topic = ideaTopic(idea, input.teardown);
     if (!topic) continue;
-    add(topic, {
-      en: `Fits the measured pillar ${topic}. Next video idea already chosen from measured lines.`,
-      vi: `Khớp trụ đã đo ${topic}. Ý video tiếp theo đã chọn từ dòng đã đo.`,
-    });
+    // A topic that came from a viewer question is not a measured pillar, so the slot does not call it one.
+    add(
+      topic,
+      pillars.has(norm(topic))
+        ? { en: `Fits the measured pillar ${topic}. Next video idea already chosen from measured lines.`, vi: `Khớp trụ đã đo ${topic}. Ý video tiếp theo đã chọn từ dòng đã đo.` }
+        : viewerReason(topic, input.teardown),
+    );
   }
   for (const group of input.teardown.topics.groups) {
     const topic = topicSubject(group.keywords, input.teardown);
@@ -414,7 +443,7 @@ function promptOf(blueprint: Omit<ChannelBlueprint, "prompt">): ChannelBlueprint
     blueprint.system.some((part) => part.id === "opening") ? "" : " Chưa so mở đầu, đừng bịa số lần mở đầu.",
   ].join("");
   return {
-    en: `Write a launch plan for one original channel. Positioning already measured: ${positioning} Propose original naming and branding ideas. Launch sequence: ${roadmap || "No launch slot had enough measured evidence."} Production system, including title templates, 30-second opening rules, thumbnail rules, and visual style: ${system || "No production measure was available."}${missingEn} Use the creator's own words, titles, and shots. Do not predict views.`,
+    en: `Write a launch plan for one original channel. Positioning already measured: ${positioning} Propose original naming and branding ideas. Launch sequence: ${roadmap || "No launch slot had enough measured evidence."} Production system, including title templates, 30-second opening rules, script structure, thumbnail rules, and visual style: ${system || "No production measure was available."}${missingEn} Use the creator's own words, titles, and shots. Do not predict views.`,
     vi: `Viết kế hoạch mở một kênh gốc. Định vị đã đo: ${positioningVi} Đề xuất ý tưởng đặt tên và thương hiệu gốc. Chuỗi mở kênh: ${roadmapVi || "Chưa có ô mở kênh đủ bằng chứng đã đo."} Hệ sản xuất: ${systemVi || "Chưa có số đo sản xuất."}${missingVi} Dùng lời, tiêu đề và cảnh của chính người làm. Không dự đoán lượt xem.`,
   };
 }

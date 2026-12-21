@@ -184,14 +184,48 @@ const singular = (word: string): string => (word.length > 3 && word.endsWith("s"
  */
 export function channelTopicWords(snapshot: ChannelSnapshot, framePatterns: readonly string[] = []): Set<string> {
   const frameWords = frameWording(framePatterns);
-  const titles = snapshot.videos.filter(isLongForm).map((video) => new Set(contentWords(video.title).map(singular)));
+  const longTitles = snapshot.videos.filter(isLongForm).map((video) => video.title);
+  const titles = longTitles.map((title) => new Set(contentWords(title).map(singular)));
   const counts = new Map<string, number>();
   for (const set of titles) for (const word of set) counts.set(word, (counts.get(word) ?? 0) + 1);
   const out = new Set<string>();
   for (const [word, count] of counts) {
-    if (count >= VIEWER_INSIGHTS.topicMinTitles && !frameWords.has(word)) out.add(word);
+    if (count >= VIEWER_INSIGHTS.topicMinTitles && !frameWords.has(word) && !onlyInOnePhrase(word, longTitles)) out.add(word);
   }
   return out;
+}
+
+/** The three-word windows of a title around each place it uses a word, singular forms. */
+function windowsAround(word: string, title: string): Set<string> {
+  const tokens = words(title.toLowerCase()).map(singular);
+  const out = new Set<string>();
+  tokens.forEach((token, index) => {
+    if (token !== word) return;
+    for (let start = Math.max(0, index - 2); start <= index && start + 3 <= tokens.length; start++) out.add(tokens.slice(start, start + 3).join(" "));
+  });
+  return out;
+}
+
+/**
+ * A word that every title using it holds inside the same three words, with a pronoun among them
+ * ("deeper" in "… get deadlier the deeper you dive" and "… the deeper you go"), is the wording of that repeated phrase, not a topic.
+ */
+function onlyInOnePhrase(word: string, titles: readonly string[]): boolean {
+  const using = titles.map((title) => windowsAround(word, title)).filter((set) => set.size > 0);
+  if (using.length < 2) return false;
+  const [first, ...rest] = using;
+  // A shared window with a pronoun in it is wording ("the deeper you"); "fixing the kettle" or "fictional kettle repair" names a topic.
+  return [...first!].some((window) => rest.every((set) => set.has(window)) && window.split(" ").some((token) => PRONOUNS.has(token)));
+}
+
+const PRONOUNS = new Set(["you", "you'd", "you're", "your", "we", "i", "they", "it", "he", "she", "us", "them"]);
+
+/** A theme is named the way a title names it when a title has its singular form: "mist whales" is "mist whale". */
+function titleForm(label: string, titles: readonly string[]): string {
+  const singularLabel = words(label).map(singular).join(" ");
+  if (singularLabel === label) return label;
+  const padded = titles.map((title) => ` ${words(title.toLowerCase()).join(" ")} `);
+  return padded.some((title) => title.includes(` ${singularLabel} `)) ? singularLabel : label;
 }
 
 /**
@@ -281,15 +315,16 @@ interface Hit {
   gap?: FrictionGap;
 }
 
-function itemsFor(group: Group, hits: Hit[], topicWords: ReadonlySet<string>): ViewerInsightItem[] {
+function itemsFor(group: Group, hits: Hit[], topicWords: ReadonlySet<string>, titles: readonly string[]): ViewerInsightItem[] {
   const byLabel = new Map<string, { comments: number; videoIds: string[]; excerpts: ViewerInsightExcerpt[]; gap?: FrictionGap }>();
   for (const hit of hits) {
-    for (const found of labelsOf(hit.comment, group, topicWords)) {
+    for (const raw of labelsOf(hit.comment, group, topicWords)) {
+      const found = { ...raw, label: titleForm(raw.label, titles) };
       const stat = byLabel.get(found.label) ?? { comments: 0, videoIds: [], excerpts: [], ...(found.gap ? { gap: found.gap } : {}) };
       stat.comments += 1;
       if (!stat.videoIds.includes(hit.videoId)) stat.videoIds.push(hit.videoId);
-      if (stat.excerpts.length < VIEWER_INSIGHTS.maxExcerpts && !stat.excerpts.some((excerpt) => excerpt.videoId === hit.videoId && excerpt.text === excerptSentence(hit.comment, found.label))) {
-        stat.excerpts.push({ videoId: hit.videoId, title: hit.title, text: excerptSentence(hit.comment, found.label) });
+      if (stat.excerpts.length < VIEWER_INSIGHTS.maxExcerpts && !stat.excerpts.some((excerpt) => excerpt.videoId === hit.videoId && excerpt.text === excerptSentence(hit.comment, raw.label))) {
+        stat.excerpts.push({ videoId: hit.videoId, title: hit.title, text: excerptSentence(hit.comment, raw.label) });
       }
       byLabel.set(found.label, stat);
     }
@@ -337,13 +372,14 @@ export function viewerInsights(snapshot: ChannelSnapshot, framePatterns: readonl
     }
   }
   const topicWords = channelTopicWords(snapshot, framePatterns);
+  const titles = long.map((video) => video.title);
   return {
     measured: true,
     provisional: VIEWER_INSIGHTS.provisional,
-    questions: itemsFor("questions", buckets.questions, topicWords),
-    requests: itemsFor("requests", buckets.requests, topicWords),
-    praise: itemsFor("praise", buckets.praise, topicWords),
-    friction: itemsFor("friction", buckets.friction, topicWords),
+    questions: itemsFor("questions", buckets.questions, topicWords, titles),
+    requests: itemsFor("requests", buckets.requests, topicWords, titles),
+    praise: itemsFor("praise", buckets.praise, topicWords, titles),
+    friction: itemsFor("friction", buckets.friction, topicWords, titles),
   };
 }
 

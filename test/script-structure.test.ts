@@ -10,6 +10,7 @@ import { buildBreakdown } from "../src/signals/breakdown.ts";
 import { selectBreakdown } from "../src/signals/breakdown-selection.ts";
 import { buildNextVideoIdeas } from "../src/signals/next-video-ideas.ts";
 import { buildNextVideoBlueprint } from "../src/signals/next-video-blueprint.ts";
+import { buildChannelBlueprint } from "../src/signals/channel-blueprint.ts";
 import type { ChannelSnapshot, TranscriptSegment, Video } from "../src/types.ts";
 
 const DAY = 86_400_000;
@@ -155,4 +156,27 @@ test("a list marked with #3 is a list", () => {
   const part = scriptStructure(snapshot, teardownChannel(snapshot, { now: NOW }));
   assert.equal(part.videos[0]!.format, "list");
   assert.equal(part.videos[0]!.sections, 7);
+});
+
+test("with a channel blueprint, script structure sits in Production system right after Opening, and the blueprint prompt carries it", () => {
+  const snapshot = lampLab(["list", "list", "list", "story", "story", "story"]);
+  const t = teardownChannel(snapshot, { now: NOW });
+  assert.ok(t.scriptStructure?.measured);
+  const breakdown = buildBreakdown(snapshot, selectBreakdown(snapshot), { videos: snapshot.videos.map((item) => ({ videoId: item.id, segments: item.transcriptSegments ?? [] })) });
+  const ideas = buildNextVideoIdeas(t, breakdown, {});
+  const plan = buildChannelBlueprint({ teardown: t, ideas, breakdown, snapshot });
+  const ids = plan.system.map((part) => part.id);
+  const script = plan.system.find((part) => part.id === "script");
+  assert.ok(script, ids.join(", "));
+  assert.equal(script.label.en, "Script structure");
+  assert.equal(script.label.vi, "Cấu trúc kịch bản");
+  if (ids.includes("opening")) assert.equal(ids.indexOf("script"), ids.indexOf("opening") + 1, ids.join(", "));
+  assert.match(plan.prompt.en, /Script structure: /);
+  assert.match(plan.prompt.vi, /Cấu trúc kịch bản: /);
+  const html = renderHtml(buildReport(t), { markdown: renderMarkdown(t), nextVideoIdeas: { ideas, breakdown: { ...breakdown, channelBlueprint: plan } } });
+  const [en, vi] = html.split('<div class="vi"');
+  assert.doesNotMatch(en ?? "", /<h2>Script structure<\/h2>/);
+  assert.match(en ?? "", /<strong>Script structure:<\/strong>/);
+  assert.doesNotMatch(vi ?? "", /<h2>Cấu trúc kịch bản<\/h2>/);
+  assert.match(vi ?? "", /<strong>Cấu trúc kịch bản:<\/strong>/);
 });

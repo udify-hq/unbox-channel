@@ -416,6 +416,10 @@ const CHANNEL_TALK = [
   "for watching", "the comments", "in the comments", "subscribe", "subscribed", "the description", "the bell", "next video", "video like this",
   "videos like this", "welcome back", "hey guys", "hi guys", "hey everyone", "hello everyone", "see you next", "see you in", "cảm ơn các bạn",
   "đã xem", "đăng ký", "hẹn gặp lại", "bình luận bên dưới", "xin chào các bạn", "video tiếp theo",
+  // An outro read the same way in every video, cut into windows: "if you enjoyed watching this one", "if there's another
+  // animal you'd like us to cover let us know in the comments", "to see another video like this one check it out".
+  "comments", "you enjoyed", "enjoyed watching", "watching this", "another video", "check it", "let us know", "let me know",
+  "like us to", "you'd like us", "you want us", "thanks for", "thank you for",
 ] as const;
 
 /** A window that is a greeting, a sign-off or a call to comment or subscribe. */

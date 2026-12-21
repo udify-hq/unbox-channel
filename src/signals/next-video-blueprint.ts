@@ -1,9 +1,10 @@
 import { SHORTS_MAX_SECONDS, THUMBNAILS } from "../config.ts";
 import { median } from "../stats.ts";
 import { clock, type ChannelTeardown } from "../teardown.ts";
+import { visualLineVi } from "../report/wording.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import type { BreakdownResult } from "./breakdown.ts";
-import { thumbnailToneWords } from "./thumbnail-measure.ts";
+import { TONE_ONLY, thumbnailToneWords } from "./thumbnail-measure.ts";
 import { HOOK_MARKS, type HookMark } from "./hook-comparison.ts";
 import type { NextVideoIdea, NextVideoIdeas } from "./next-video-ideas.ts";
 import { scriptStructureNote } from "./script-structure.ts";
@@ -384,14 +385,14 @@ function thumbnailFacts(teardown: ChannelTeardown, snapshot: ChannelSnapshot | u
     facts.push(words.brightness, words.contrast);
   }
   facts.push(lang === "vi" ? `chữ lớn trên ${teardown.thumbnails.largeText} trên ${teardown.thumbnails.read} ảnh thu nhỏ` : `large text on ${teardown.thumbnails.largeText} of ${teardown.thumbnails.read} thumbnails`);
-  if (hue) facts.push(lang === "vi" ? `màu hay gặp nhất: ${hue}` : `most common colour: ${hue}`);
+  if (hue && !TONE_ONLY.has(hue)) facts.push(lang === "vi" ? `màu hay gặp nhất: ${hue}` : `most common colour: ${hue}`);
   return facts;
 }
 
 function visualFacts(breakdown: BreakdownResult, paces: readonly number[] | undefined, lang: "en" | "vi"): string[] {
   const facts: string[] = [];
   for (const line of [...(breakdown.keep ?? []), ...(breakdown.change ?? [])]) {
-    if (line.id.startsWith("visual-")) facts.push(line.text);
+    if (line.id.startsWith("visual-")) facts.push(lang === "vi" ? visualLineVi(line) : line.text);
   }
   if (paces && paces.length > 0) {
     const mid = median([...paces]);

@@ -302,6 +302,13 @@ function visualLineText(id: string): string | undefined {
   return undefined;
 }
 
+/** Vietnamese for a measured visual line printed in a blueprint ("Most frames look dark, seen in 6 of 10 videos."). */
+export function visualLineVi(line: { id: string; text: string; seen?: number; of?: number }): string {
+  const text = visualLineText(line.id);
+  if (!text) return line.text;
+  return typeof line.seen === "number" && typeof line.of === "number" ? `${text}, thấy ở ${line.seen} trên ${line.of} video.` : `${text}.`;
+}
+
 /** Vietnamese text of one Keep or Change line, from its id. */
 export function lineText(id: string, english: string, t: ChannelTeardown): string {
   if (id === "title-you") return 'Tiêu đề: Gọi thẳng người xem ("you")';

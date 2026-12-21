@@ -133,20 +133,20 @@ export function channelDnaLines(dna: ChannelDna, lang: "en" | "vi"): string[] {
   if (dna.length) {
     lines.push(
       lang === "vi"
-        ? `Độ dài vàng: phần lớn nằm giữa ${clock(dna.length.q25)} và ${clock(dna.length.q75)}`
-        : `Sweet-spot video length: most are between ${clock(dna.length.q25)} and ${clock(dna.length.q75)}`,
+        ? `Độ dài thường gặp: phần lớn nằm giữa ${clock(dna.length.q25)} và ${clock(dna.length.q75)}`
+        : `Usual video length: most are between ${clock(dna.length.q25)} and ${clock(dna.length.q75)}`,
     );
   }
   if (dna.breakout) {
     if (dna.breakout.ratio !== undefined) {
       lines.push(
         lang === "vi"
-          ? `Video nổi bật: ${dna.breakout.title}, ${ratioText(dna.breakout.ratio)} mức thường ngày (gấp ${ratioText(dna.breakout.ratio).replace("×", "")} lần lượt xem của một video bình thường trên kênh). ${ESTIMATE_VI}`
-          : `Breakout video: ${dna.breakout.title}, ${ratioText(dna.breakout.ratio)} the usual level (${ratioText(dna.breakout.ratio).replace("×", "")} times the views of a typical video on this channel). ${ESTIMATE_EN}`,
+          ? `Video có lượt xem cao nhất so với mức thường ngày: ${dna.breakout.title}, ${ratioText(dna.breakout.ratio)} mức thường ngày (gấp ${ratioText(dna.breakout.ratio).replace("×", "")} lần lượt xem của một video bình thường trên kênh). ${ESTIMATE_VI}`
+          : `Highest views against the usual level: ${dna.breakout.title}, ${ratioText(dna.breakout.ratio)} the usual level (${ratioText(dna.breakout.ratio).replace("×", "")} times the views of a typical video on this channel). ${ESTIMATE_EN}`,
       );
     } else {
       const views = dna.breakout.views !== undefined ? (lang === "vi" ? `, ${count(dna.breakout.views)} lượt xem` : `, ${count(dna.breakout.views)} views`) : "";
-      lines.push(lang === "vi" ? `Video nổi bật: ${dna.breakout.title}${views}` : `Breakout video: ${dna.breakout.title}${views}`);
+      lines.push(lang === "vi" ? `Video nhiều lượt xem nhất: ${dna.breakout.title}${views}` : `Most viewed video: ${dna.breakout.title}${views}`);
     }
   }
   if (dna.cadence) {

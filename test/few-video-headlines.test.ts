@@ -142,8 +142,8 @@ test("a one-day gap stays singular in the report", () => {
   assert.equal(r.headline.text.includes("1 days"), false);
   const html = renderHtml(r);
   assert.match(html, /cách nhau 1 ngày/);
-  assert.match(html, /Sweet-spot video length/);
-  assert.match(html, /Độ dài vàng/);
+  assert.match(html, /Usual video length/);
+  assert.match(html, /Độ dài thường gặp/);
   assert.match(html, /Some labels may be tuned as we learn more\./);
   assert.equal(html.includes("Labels marked provisional"), false);
   assert.match(html, /Một số cách gọi có thể được chỉnh khi chúng tôi biết thêm\./);

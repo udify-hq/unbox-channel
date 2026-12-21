@@ -77,8 +77,8 @@ test("Markdown, HTML, the chat summary, and the extension show Channel DNA in En
   assert.match(markdown, /## Channel DNA/);
   assert.ok(markdown.indexOf("## Channel DNA") < markdown.indexOf("## Most viewed"));
   assert.match(markdown, /Strongest title pattern/);
-  assert.match(markdown, /Sweet-spot video length/);
-  assert.match(markdown, /Breakout video/);
+  assert.match(markdown, /Usual video length/);
+  assert.match(markdown, /Highest views against the usual level/);
   assert.match(markdown, /Upload cadence/);
   assert.doesNotMatch(markdown, /Views drop to note/);
   assert.doesNotMatch(markdown, BANNED);
@@ -90,7 +90,7 @@ test("Markdown, HTML, the chat summary, and the extension show Channel DNA in En
   assert.match(english, /<details class="report-menu">/);
   assert.match(english, /<section class="this-channel" id="this-channel-en"><h2>This channel<\/h2>/);
   assert.match(english, /Strongest title pattern/);
-  assert.match(english, /Sweet-spot video length/);
+  assert.match(english, /Usual video length/);
   assert.match(english, /Copy summary/);
   assert.match(english, /Download card image/);
   assert.match(english, /Share to X/);
@@ -99,7 +99,7 @@ test("Markdown, HTML, the chat summary, and the extension show Channel DNA in En
   assert.match(english, /rel="noopener noreferrer"/);
   assert.match(vietnamese, /<h2>Kênh này<\/h2>/);
   assert.match(vietnamese, /Mẫu tiêu đề lặp lại nhiều nhất/);
-  assert.match(vietnamese, /Độ dài vàng/);
+  assert.match(vietnamese, /Độ dài thường gặp/);
   assert.match(vietnamese, /Nhịp đăng/);
   assert.match(vietnamese, /Sao chép tóm tắt/);
   const dnaCard = english.slice(english.indexOf('class="report-menu"'), english.indexOf("<h1>"));
