@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1] - 2026-12-21
+
+- **One Download menu in the extension (#263).** The report in the side panel and in See full report no longer has its own Download / Share menu; the panel's Download menu (.md, .json, .pdf, .html) is the one place to save it. The CLI's HTML report keeps its menu.
+- **Publishing (#262).** The publish workflow installs Chromium, so the extension load test runs before npm publish.
+
+The extension manifest is 0.6.1.
+
 ## [0.6.0] - 2026-12-21
 
 Unbox 0.6.0 is the UX review of 0.5.3: the report is shorter and describes patterns only, and the Chrome extension speaks Vietnamese, keeps recent reports, compares channels, breaks down one video and puts your own channel next to the one you study.
