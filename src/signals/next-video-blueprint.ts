@@ -271,7 +271,7 @@ export function framedDrafts(teardown: ChannelTeardown, subject: string, numbers
 const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/iu;
 
 /** Most of the channel's long-form titles are written in Vietnamese. */
-function vietnameseChannel(teardown: ChannelTeardown): boolean {
+export function vietnameseChannel(teardown: ChannelTeardown): boolean {
   const titles = teardown.longVideos.map((video) => video.title);
   return titles.length > 0 && titles.filter((title) => VIETNAMESE.test(title)).length * 2 >= titles.length;
 }

@@ -73,3 +73,17 @@ test("a Vietnamese subject gets Vietnamese title templates, an English one keeps
   assert.equal(traitTitle("colon-or-dash", "kettle care"), "kettle care, from the first step");
   assert.equal(traitTitle("colon-or-dash", "haveasip", true), "Haveasip: từ bước đầu tiên", "a Vietnamese channel's plain-letter subject");
 });
+
+test("a mostly Vietnamese channel counts as Vietnamese for title drafts; one Vietnamese title on an English channel does not", async () => {
+  const { vietnameseChannel } = await import("../src/signals/next-video-blueprint.ts");
+  const { teardownChannel } = await import("../src/teardown.ts");
+  const make = (list: string[]) =>
+    teardownChannel({
+      channel: { id: "UCfictionallanguage000001", title: "Fictional Language" },
+      source: "file",
+      videos: list.map((title, i) => ({ id: `fictlng${String(i).padStart(4, "0")}`, title, durationSeconds: 900, views: 1000 + i })),
+    });
+  assert.equal(vietnameseChannel(make(titles)), true);
+  const english = ["Kettle repair at dawn", "Fixing a lamp cord", "Bench grinder basics", "Ngủ trưa có cần thiết", "Old radio rescue"];
+  assert.equal(vietnameseChannel(make(english)), false);
+});

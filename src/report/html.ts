@@ -346,7 +346,7 @@ function evidenceVi(t: ChannelTeardown, markdown?: string, breakdown?: Breakdown
     ...(t.confidence ? [`<p>${esc(t.confidence.vi)}</p>`] : []),
     ...(t.videoNotes?.length ? [`<h3>Từng video</h3><ul>${t.videoNotes.map((note) => `<li>${esc(note.title)}: ${esc(videoNoteVi(note.titleStructure))}. ${esc(videoNoteVi(note.hook))}. ${esc(videoNoteVi(note.topic))}. ${esc(videoNoteVi(note.thumbnail))}.</li>`).join("")}</ul>`] : []),
     fewVideoMode(t) && t.excluded.shorts > 0
-      ? `<p>${esc(sourceReadLineVi(t.source))} ${esc(longFormCountLineVi(t.videos, t.excluded.shorts, true))}.</p>`
+      ? `<p>${esc(sourceReadLineVi(t.source))} ${esc(longFormCountLineVi(t.videos, t.excluded.shorts))}.</p>`
       : `<p>${esc(sourceReadLineVi(t.source))} Số video dài: ${t.videos} (để ngoài: ${shorts(t.excluded.shorts)}).</p>`,
     `<p>Thời lượng đứng giữa: ${med}.</p>`,
     `<h3>Nhiều lượt xem nhất</h3>${wrapTable(`<table><thead>${videoHead}</thead><tbody>${videoRows(t.mostViewed)}</tbody></table>`)}`,
@@ -966,10 +966,9 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const vi = lang === "vi";
   const surface = surfaceOf(opts);
   const h = r.headline;
-  const few = fewVideoMode(r.teardown);
   const count = vi
-    ? longFormCountLineVi(r.videos, r.teardown.excluded.shorts, few)
-    : longFormCountLine(r.videos, r.teardown.excluded.shorts, few);
+    ? longFormCountLineVi(r.videos, r.teardown.excluded.shorts)
+    : longFormCountLine(r.videos, r.teardown.excluded.shorts);
   const meta = vi
     ? `Unbox · mổ xẻ kênh · ${channelAnchor(r.channel)} · ${esc(count)}${r.readDate ? ` · đọc ${esc(r.readDate)}` : ""}`
     : `Unbox channel breakdown · ${channelAnchor(r.channel)} · ${esc(count)}${r.readDate ? ` · read ${esc(r.readDate)}` : ""}`;

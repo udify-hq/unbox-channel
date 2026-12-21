@@ -125,14 +125,14 @@ export const longFormTitles = (n: number) => `${n} ${n === 1 ? "long-form title"
  * are always named, so a Shorts-heavy channel is not described as having
  * only the long-form count.
  */
-export function longFormCountLine(videos: number, shortsN: number, _few?: boolean): string {
+export function longFormCountLine(videos: number, shortsN: number): string {
   const base = longFormVideos(videos);
   if (shortsN === 0) return base;
   return `${base} (${shortsN} ${shortsN === 1 ? "Short is" : "Shorts are"} not counted)`;
 }
 
 /** Same count line in Vietnamese. The noun "video dài" does not change with the count. */
-export function longFormCountLineVi(videos: number, shortsN: number, _few?: boolean): string {
+export function longFormCountLineVi(videos: number, shortsN: number): string {
   const base = `${videos} video dài`;
   if (shortsN === 0) return base;
   return `${base} (${shorts(shortsN)} không được tính)`;
@@ -410,7 +410,7 @@ export function renderMarkdown(t: ChannelTeardown): string {
     "",
     ...(t.confidence ? [t.confidence.en, ""] : []),
     fewVideoMode(t) && t.excluded.shorts > 0
-      ? `${sourceReadLine(t.source)} ${longFormCountLine(t.videos, t.excluded.shorts, true)}.`
+      ? `${sourceReadLine(t.source)} ${longFormCountLine(t.videos, t.excluded.shorts)}.`
       : `${sourceReadLine(t.source)} ${t.videos === 1 ? "Long-form video counted" : "Long-form videos counted"}: ${t.videos} (left out: ${shorts(t.excluded.shorts)}).`,
     `Median length: ${t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "Not measured"}.`,
     "",

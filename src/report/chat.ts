@@ -9,7 +9,6 @@ import { inShortMarkdown } from "../signals/in-short.ts";
 import { hookComparisonMarkdown } from "../signals/hook-comparison.ts";
 import { longFormCountLine } from "../teardown.ts";
 import type { NotMeasuredLine, Report } from "./build.ts";
-import { fewVideoMode } from "./headline.ts";
 import { printedLine } from "./wording.ts";
 
 /**
@@ -34,7 +33,7 @@ export interface ChatSummaryInput {
 
 function header(report: Report): string {
   const read = report.readDate ? ` · read ${report.readDate}` : "";
-  return `Unbox channel breakdown · ${channelMarkdown(report.channel)} · ${longFormCountLine(report.videos, report.teardown.excluded.shorts, fewVideoMode(report.teardown))}${read}`;
+  return `Unbox channel breakdown · ${channelMarkdown(report.channel)} · ${longFormCountLine(report.videos, report.teardown.excluded.shorts)}${read}`;
 }
 
 function followUps(report: Report, mineCompared: boolean): { text: string; command?: string }[] {
