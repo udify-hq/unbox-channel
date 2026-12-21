@@ -24,14 +24,14 @@ Release notes from 0.5.1 on are in [CHANGELOG.md](CHANGELOG.md). The full text o
 From the UX review of 0.5.3, approved by the maintainer on 2026-12-21:
 
 1. **Easier report.** Title drafts that read as sentences, comment themes with the viewer's own question, no greeting phrases under What not to copy, numbers with their meaning, one "not measured" line at the end, a 3-line summary at the top.
-2. **Short CLI help, API key link, store link.** `--help` on one screen and `<command> --help` for details; the partial-read banner links to Options, which explains how to get a key.
+2. **Short CLI help, API key link, store link** (on main, #248). `--help` on one screen and `<command> --help` for details; the partial-read banner links to Options, which explains how to get a key.
 3. **Panel in Vietnamese.** The panel follows the browser language and remembers the choice.
-4. **Each fact once in the report** (spec pending approval): one "This channel" block, empty sections hidden, Evidence drawn as tables and closed, the Data table closed.
-5. **Recent reports in the panel** (spec pending approval).
+4. **Each fact once in the report** (spec approved: see design/specs): one "This channel" block, empty sections hidden, Evidence drawn as tables and closed, the Data table closed.
+5. **Recent reports in the panel** (spec approved: see design/specs).
 
 ## Next
 
-- **Compare channels, my channel and one video in the extension** (spec pending approval).
+- **Compare channels, my channel and one video in the extension** (spec approved: see design/specs).
 - **Calibration** on more channels and niches on the maintainer's machine. Issue #17 is not finished, and the "provisional" marks stay.
 
 ## Later
