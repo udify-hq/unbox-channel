@@ -278,7 +278,7 @@ const sameWord = (titleWord: string, subjectWord: string): boolean => titleWord 
 
 /**
  * A subject a channel title names as a thing: in some title its words follow one another and either begin the title
- * or have "a", "an" or "the" one or two words before them ("a Colossal Squid"). A verb such as "survive" or a word
+ * or have "a", "an" or "the" one or two words before them ("a Colossal Squid"); any place in a Vietnamese title counts. A verb such as "survive" or a word
  * that only describes a place ("every prehistoric ocean") does not fill a frame's topic slot.
  */
 export function namedAsThing(subject: string, titles: readonly string[]): boolean {
@@ -288,7 +288,8 @@ export function namedAsThing(subject: string, titles: readonly string[]): boolea
     const have = words(splitMainPart(title)).map((word) => word.toLowerCase());
     for (let i = 0; i + want.length <= have.length; i++) {
       if (!want.every((word, k) => sameWord(have[i + k]!, word))) continue;
-      if (i === 0 || ARTICLES.has(have[i - 1]!) || (i >= 2 && ARTICLES.has(have[i - 2]!))) return true;
+      // Vietnamese titles have no articles, so any place in a Vietnamese title counts.
+      if (i === 0 || VIETNAMESE.test(title) || ARTICLES.has(have[i - 1]!) || (i >= 2 && ARTICLES.has(have[i - 2]!))) return true;
     }
     return false;
   });

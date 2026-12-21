@@ -101,6 +101,8 @@ test("only a subject a title names as a thing fills a frame", () => {
   assert.equal(namedAsThing("ocean", titles), false);
   assert.equal(namedAsThing("eel", titles), true);
   assert.equal(namedAsThing("glass ray", titles), true);
+  // A Vietnamese title has no articles, so a subject anywhere in it counts.
+  assert.equal(namedAsThing("cá voi", ["Vì sao bạn không muốn gặp cá voi đèn lồng"]), true);
 });
 
 test("a viewer theme inside a longer channel topic takes the topic's full name", () => {
