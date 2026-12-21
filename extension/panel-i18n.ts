@@ -42,6 +42,8 @@ const EN = {
   needChannel: "Type a channel, or open a channel or video page.",
   verification: "YouTube asked for a quick verification. Open YouTube in a tab and try again.",
   connection: "YouTube didn't answer. Check your connection and try again.",
+  recent: "Recent",
+  removeRecent: "Remove",
 };
 
 export type PanelKey = keyof typeof EN;
@@ -82,6 +84,8 @@ const VI: Record<PanelKey, string> = {
   needChannel: "Nhập một kênh, hoặc mở trang kênh hay trang video.",
   verification: "YouTube yêu cầu xác minh nhanh. Hãy mở YouTube trong một tab rồi thử lại.",
   connection: "YouTube không phản hồi. Hãy kiểm tra kết nối rồi thử lại.",
+  recent: "Gần đây",
+  removeRecent: "Xóa",
 };
 
 export const PANEL_TEXT: Record<PanelLang, Record<PanelKey, string>> = { en: EN, vi: VI };
