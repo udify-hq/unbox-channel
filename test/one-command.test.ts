@@ -590,8 +590,8 @@ test("the channel-breakdown skill returns the chat summary unchanged", () => {
   assert.match(skill, /When someone asks for a breakdown, call `break_down_channel`\. Return the tool's summary unchanged\./);
 });
 
-test("the package version is 0.5.2", () => {
+test("the package version is 0.5.3", () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
-  assert.equal(pkg.version, "0.5.2");
-  assert.equal(VERSION, "0.5.2");
+  assert.equal(pkg.version, "0.5.3");
+  assert.equal(VERSION, "0.5.3");
 });
