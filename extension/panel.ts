@@ -120,7 +120,12 @@ export function panelStep(line: string, lang: PanelLang = "en"): PanelStep | und
     return { id: "captions", label: `${panelText(lang, "readingChannel")} ${channel[3]} · ${at} ${panelText(lang, "of")} ${total}`, done: at - 1, total };
   }
   const videos = /^Read video (\d+) of (\d+)/.exec(text);
-  if (videos) return { id: "channel", label: panelText(lang, "readingChannel"), done: Number(videos[1]), total: Number(videos[2]) };
+  if (videos) {
+    // Video pages are read after the upload history, so they share its slice of the bar.
+    const done = Number(videos[1]);
+    const total = Number(videos[2]);
+    return { id: "history", label: `${panelText(lang, "readingVideos")} · ${done} ${panelText(lang, "of")} ${total}`, done, total };
+  }
   if (text.startsWith("Reading the upload history")) return { id: "history", label: panelText(lang, "readingHistory") };
   const mine = /^Also reading your channel (.+)\.$/.exec(text);
   if (mine) return { id: "history", label: `${panelText(lang, "readingMine")} · ${mine[1]}` };

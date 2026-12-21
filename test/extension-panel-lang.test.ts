@@ -61,7 +61,7 @@ describe("panel language", () => {
     assert.equal(panelStep("Reading channel 2 of 2: @fictional-meadow", "vi")?.label, "Đang đọc kênh @fictional-meadow · 2 trên 2");
     assert.equal(panelStep("Read preview frames 1 of 4\n", "vi")?.label, "Đang đọc khung hình xem trước · 1 trên 4");
     assert.equal(panelStep("Reading the upload history\n", "vi")?.label, "Đang đọc lịch sử tải lên");
-    assert.equal(panelStep("Read video 2 of 40\n", "vi")?.label, "Đang đọc kênh");
+    assert.equal(panelStep("Read video 2 of 40\n", "vi")?.label, "Đang đọc trang video · 2 trên 40");
     assert.equal(plainRunError("Failed to fetch\n", "vi"), "YouTube không phản hồi. Hãy kiểm tra kết nối rồi thử lại.");
     assert.equal(plainRunError("asked for a verification\n", "vi"), "YouTube yêu cầu xác minh nhanh. Hãy mở YouTube trong một tab rồi thử lại.");
   });

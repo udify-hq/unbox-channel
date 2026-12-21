@@ -10,7 +10,7 @@ import { renderChatSummary } from "../src/report/chat.ts";
 import { selectBreakdown } from "../src/signals/breakdown-selection.ts";
 import { buildChannelBlueprint } from "../src/signals/channel-blueprint.ts";
 import { buildNextVideoIdeas, renderNextVideoIdeas } from "../src/signals/next-video-ideas.ts";
-import { buildNextVideoBlueprint, draftFromExample } from "../src/signals/next-video-blueprint.ts";
+import { buildNextVideoBlueprint, draftFromExample, namedAsThing, viewerSubject } from "../src/signals/next-video-blueprint.ts";
 import { thumbnailToneWords } from "../src/signals/thumbnail-measure.ts";
 import { requestObject, viewerInsights } from "../src/signals/viewer-insights.ts";
 import { renderMarkdown, teardownChannel } from "../src/teardown.ts";
@@ -84,6 +84,34 @@ test("a draft title keeps a real title's words and swaps only the topic slot", (
   assert.equal(draftFromExample(pattern, peers[0]!, "whale", "11", peers), "Why You'd Never Want To Meet A Whale");
   // A title that does not follow the frame gives no draft.
   assert.equal(draftFromExample(pattern, "Lantern Eel Facts", "whale", "11", peers), undefined);
+});
+
+test("a frame that keeps a word after its topic slot takes only a subject ending with that word", () => {
+  const pattern = "why […] never […] to meet a […] whale";
+  const peers = ["Why You'd Never Want To Meet A Mist Whale", "Why You'd Never Want To Meet A False Ember Whale"];
+  // "Meet A Velvet Seal Whale" names a seal as a whale.
+  assert.equal(draftFromExample(pattern, peers[0]!, "velvet seal", "11", peers), undefined);
+  // A whale subject keeps "Whale" once.
+  assert.equal(draftFromExample(pattern, peers[0]!, "lantern whale", "11", peers), "Why You'd Never Want To Meet A Lantern Whale");
+});
+
+test("only a subject a title names as a thing fills a frame", () => {
+  const titles = ["Why You'd Never Survive In Every Cold Ocean", "Why You'd Never Want To Meet A Colossal Eel", "Glass Rays At Night", "Why The Ocean's Edge Moves"];
+  assert.equal(namedAsThing("survive", titles), false);
+  assert.equal(namedAsThing("ocean", titles), false);
+  assert.equal(namedAsThing("eel", titles), true);
+  assert.equal(namedAsThing("glass ray", titles), true);
+});
+
+test("a viewer theme inside a longer channel topic takes the topic's full name", () => {
+  const { teardown } = built(deepWater());
+  const withTopic = {
+    ...teardown,
+    topics: { ...teardown.topics, groups: [{ id: "lantern-whale", keywords: ["lantern", "whale"], phrase: "lantern whale", videos: [] }] },
+  } as unknown as typeof teardown;
+  // Comments say "lantern" alone; the channel's titles name the "lantern whale".
+  assert.equal(viewerSubject("lantern", withTopic), "lantern whale");
+  assert.equal(viewerSubject("tide pools", withTopic), "tide pools");
 });
 
 test("drafts and launch titles read as whole titles and never put a loose comment word in the frame", () => {

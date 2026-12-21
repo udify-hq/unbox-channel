@@ -104,11 +104,27 @@ function publicTitles(teardown: ChannelTeardown, breakdown: BreakdownResult, sna
   return out;
 }
 
+/**
+ * A viewer theme as a subject. When a channel topic holds every word of the theme and more ("sperm" and the topic
+ * "sperm whale"), the topic's fuller name is the subject, so a draft does not cut a name in half.
+ */
+export function viewerSubject(label: string, teardown: ChannelTeardown): string {
+  const want = words(label).map((word) => word.toLowerCase());
+  if (want.length === 0) return label.trim();
+  for (const group of teardown.topics.groups) {
+    const keys = group.keywords.map((word) => word.toLowerCase());
+    if (keys.length <= want.length || !want.every((word) => keys.includes(word))) continue;
+    const subject = topicSubject(group, teardown);
+    if (subject && words(subject).length > want.length) return subject;
+  }
+  return label.trim();
+}
+
 function subjectOf(idea: NextVideoIdea, teardown: ChannelTeardown, used: ReadonlySet<string> = new Set()): string {
   const question = idea.pointsTo.find((point) => point.type === "viewer-question");
   if (question && question.type === "viewer-question") {
     const item = teardown.viewerInsights.questions.find((entry) => entry.id === question.itemId);
-    if (item?.label.trim()) return item.label.trim();
+    if (item?.label.trim()) return viewerSubject(item.label, teardown);
   }
   if (idea.id.startsWith("topic:")) {
     const group = teardown.topics.groups.find((entry) => `topic:${entry.id}` === idea.id);
@@ -231,10 +247,19 @@ export function draftFromExample(pattern: string, example: string, subject: stri
     if (!segments.some((segment) => segment.token === "[number]")) return undefined;
     return segments.flatMap((segment) => (segment.token === "[number]" ? [number] : segment.words)).join(" ");
   }
+  // Words that end the frame right after the topic slot ("meet a […] whale") name a kind of thing.
+  // A subject fills that slot only when it ends with those words, and then they are not written twice.
+  const after = segments.slice(topic + 1).map((segment) => segment.token);
+  let fill = subjectWords;
+  if (after.length > 0 && !after.some((token) => SLOT.test(token))) {
+    const tail = subjectWords.slice(-after.length).map((word) => word.toLowerCase());
+    if (subjectWords.length <= after.length || !after.every((word, k) => sameWord(tail[k]!, word) || sameWord(word, tail[k]!))) return undefined;
+    fill = subjectWords.slice(0, -after.length);
+  }
   const capitalised = segments[topic]!.words.every((word) => /^\p{Lu}/u.test(word));
   const out: string[] = [];
   segments.forEach((segment, index) => {
-    if (index === topic) out.push(...subjectWords.map((word) => (capitalised ? titleCase(word) : word)));
+    if (index === topic) out.push(...fill.map((word) => (capitalised ? titleCase(word) : word)));
     else if (segment.token === "[number]") out.push(number);
     else out.push(...segment.words);
   });
@@ -248,10 +273,32 @@ export function draftFromExample(pattern: string, example: string, subject: stri
   return /\?\s*$/.test(splitMainPart(example)) ? `${text}?` : text;
 }
 
+const ARTICLES = new Set(["a", "an", "the"]);
+const sameWord = (titleWord: string, subjectWord: string): boolean => titleWord === subjectWord || titleWord === `${subjectWord}s`;
+
+/**
+ * A subject a channel title names as a thing: in some title its words follow one another and either begin the title
+ * or have "a", "an" or "the" one or two words before them ("a Colossal Squid"). A verb such as "survive" or a word
+ * that only describes a place ("every prehistoric ocean") does not fill a frame's topic slot.
+ */
+export function namedAsThing(subject: string, titles: readonly string[]): boolean {
+  const want = words(subject).map((word) => word.toLowerCase());
+  if (want.length === 0) return false;
+  return titles.some((title) => {
+    const have = words(splitMainPart(title)).map((word) => word.toLowerCase());
+    for (let i = 0; i + want.length <= have.length; i++) {
+      if (!want.every((word, k) => sameWord(have[i + k]!, word))) continue;
+      if (i === 0 || ARTICLES.has(have[i - 1]!) || (i >= 2 && ARTICLES.has(have[i - 2]!))) return true;
+    }
+    return false;
+  });
+}
+
 /** Drafts from the measured frames, each following one real title of that frame. Public titles and repeats are left out. */
 export function framedDrafts(teardown: ChannelTeardown, subject: string, numbers: readonly string[], taken: ReadonlySet<string>, limit: number): string[] {
   const titleOf = new Map(teardown.longVideos.map((video) => [video.id, video.title]));
   const out: string[] = [];
+  if (!namedAsThing(subject, teardown.longVideos.map((video) => video.title))) return out;
   const seen = new Set(taken);
   teardown.titleForms.frames.forEach((frame) => {
     if (out.length >= limit) return;

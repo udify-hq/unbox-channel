@@ -17,7 +17,8 @@ describe("panel states", () => {
       total: 10,
     });
     assert.equal(panelStep("Reading the upload history\n")?.label, "Reading upload history");
-    assert.equal(panelStep("Read video 2 of 40\n")?.id, "channel");
+    // Video pages are read after the upload history, so they share its slice of the bar and show their count.
+    assert.deepEqual(panelStep("Read video 2 of 40\n"), { id: "history", label: "Reading video pages · 2 of 40", done: 2, total: 40 });
     assert.equal(panelStep("Read preview frames 1 of 4\n")?.label, "Reading preview frames · 1 of 4");
     assert.equal(plainRunError("Failed to fetch\n"), "YouTube didn't answer. Check your connection and try again.");
     assert.equal(plainRunError("The breakdown takes one channel. A second channel was given, and nothing was read.\n"), "The breakdown takes one channel. A second channel was given, and nothing was read.");
@@ -30,7 +31,9 @@ describe("panel states", () => {
     mark = advanceProgress(mark, panelStep("Reading the upload history\n")!);
     assert.ok(mark);
     const history = mark.pct;
-    assert.equal(advanceProgress(mark, panelStep("Read video 40 of 40\n")!), undefined);
+    const videos = advanceProgress(mark, panelStep("Read video 20 of 40\n")!);
+    assert.ok(videos && videos.pct > history);
+    mark = videos;
     mark = advanceProgress(mark, panelStep("Read transcript 1 of 10. About 9 transcript reads left.\n")!);
     assert.ok(mark);
     assert.ok(mark.pct >= history);

@@ -8,7 +8,7 @@ import type { BreakdownResult } from "./breakdown.ts";
 import { cadenceWording, channelDnaLines } from "./channel-dna.ts";
 import { TONE_ONLY, thumbnailToneWords } from "./thumbnail-measure.ts";
 import { HOOK_MARKS, type HookMark } from "./hook-comparison.ts";
-import { FRAME_PLACEHOLDER, framedDrafts, topicName, topicSubject } from "./next-video-blueprint.ts";
+import { FRAME_PLACEHOLDER, framedDrafts, topicName, topicSubject, viewerSubject } from "./next-video-blueprint.ts";
 import { isRequestTopic, viewerExample } from "./viewer-insights.ts";
 import type { NextVideoIdea, NextVideoIdeas } from "./next-video-ideas.ts";
 import { isShortVideo } from "../shorts.ts";
@@ -109,7 +109,7 @@ function ideaTopic(idea: NextVideoIdea, teardown: ChannelTeardown): string | und
   const question = idea.pointsTo.find((point) => point.type === "viewer-question");
   if (question && question.type === "viewer-question") {
     const item = teardown.viewerInsights.questions.find((entry) => entry.id === question.itemId);
-    if (item?.label.trim()) return item.label.trim();
+    if (item?.label.trim()) return viewerSubject(item.label, teardown);
   }
   if (idea.id.startsWith("topic:")) {
     const group = teardown.topics.groups.find((entry) => `topic:${entry.id}` === idea.id);
@@ -416,7 +416,7 @@ function roadmapOf(input: ChannelBlueprintInput): ChannelBlueprintSlot[] {
       });
     }
     for (const item of insights.questions) {
-      add(item.label, {
+      add(viewerSubject(item.label, input.teardown), {
         en: `Viewer question: ${item.label}, ${item.comments} comments.`,
         vi: `Câu hỏi người xem: ${item.label}, ${item.comments} bình luận.`,
       });
