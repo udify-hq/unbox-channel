@@ -1,4 +1,4 @@
-import { catchphraseMoreNote, type BreakdownLine, type BreakdownResult } from "../signals/breakdown.ts";
+import { catchphraseMoreNote, type BreakdownResult } from "../signals/breakdown.ts";
 import { viewerInsightLines } from "../signals/viewer-insights.ts";
 import { ideaSupportBullets, nextVideoDirectionLine, type NextVideoIdeas } from "../signals/next-video-ideas.ts";
 import { buildNextVideoBlueprint, nextVideoBlueprintMarkdown } from "../signals/next-video-blueprint.ts";
@@ -34,11 +34,6 @@ export interface ChatSummaryInput {
 function header(report: Report): string {
   const read = report.readDate ? ` · read ${report.readDate}` : "";
   return `Unbox channel breakdown · ${channelMarkdown(report.channel)} · ${longFormCountLine(report.videos, report.teardown.excluded.shorts, fewVideoMode(report.teardown))}${read}`;
-}
-
-function policyClause(item: BreakdownLine): string {
-  if (!item.policy) return "";
-  return ` Policy: ${item.policy.sections.join("; ")} (${item.policy.evidenceLevel}).`;
 }
 
 function followUps(report: Report, mineCompared: boolean): { text: string; command?: string }[] {
@@ -80,11 +75,11 @@ export function renderChatSummary(input: ChatSummaryInput): string {
 
   lines.push("## Channel playbook", "");
   const change = breakdown.change[0];
-  lines.push(change ? `- ${printedLine(change.id, change.text, "en", report.teardown, change.ofWhat)}${policyClause(change)}` : "No playbook line.", "");
+  lines.push(change ? `- ${printedLine(change.id, change.text, "en", report.teardown, change.ofWhat)}` : "No playbook line.", "");
   const leave = breakdown.notToCopy.slice(0, 3);
   const series = breakdown.notToCopy.filter((item) => item.id.startsWith("series-") && !leave.some((shown) => shown.id === item.id));
   if (leave.length === 0 && !change) lines.push("No signature element found.", "");
-  else for (const item of [...leave, ...series]) lines.push(`- ${printedLine(item.id, item.text, "en", report.teardown, item.ofWhat)}${policyClause(item)}`, "");
+  else for (const item of [...leave, ...series]) lines.push(`- ${printedLine(item.id, item.text, "en", report.teardown, item.ofWhat)}`, "");
   const catchphrases = breakdown.notToCopy.filter((item) => item.id.startsWith("catchphrase-")).length;
   const shownCatchphrases = leave.filter((item) => item.id.startsWith("catchphrase-")).length;
   const hiddenCatchphrases = catchphrases - shownCatchphrases + (breakdown.catchphrasesLeftOut ?? 0);

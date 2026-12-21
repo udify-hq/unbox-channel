@@ -343,8 +343,8 @@ function openingOf(teardown: ChannelTeardown): { en: string; vi: string } | unde
   const win = winningMark(teardown);
   if (!win) return undefined;
   return {
-    en: `In the first 30 seconds, ${MARK_EN[win.mark]}. Top openings do this, seen in ${win.seen} of ${win.of}.`,
-    vi: `Trong 30 giây đầu, ${MARK_VI[win.mark]}. Mở đầu nhóm cao làm vậy, thấy ở ${win.seen} trên ${win.of} video.`,
+    en: `Top openings ${MARK_EN[win.mark]} in the first 30 seconds, seen in ${win.seen} of ${win.of}.`,
+    vi: `Trong 30 giây đầu, các video đứng đầu ${MARK_VI[win.mark]}, thấy ở ${win.seen} trên ${win.of} video.`,
   };
 }
 
@@ -352,8 +352,8 @@ function lengthOf(teardown: ChannelTeardown): { en: string; vi: string } | undef
   const range = teardown.length.distribution;
   if (!range) return undefined;
   return {
-    en: `Target length: between ${clock(range.q25)} and ${clock(range.q75)}.`,
-    vi: `Độ dài mục tiêu: từ ${clock(range.q25)} đến ${clock(range.q75)}.`,
+    en: `Usual length: between ${clock(range.q25)} and ${clock(range.q75)}.`,
+    vi: `Độ dài thường gặp: từ ${clock(range.q25)} đến ${clock(range.q75)}.`,
   };
 }
 

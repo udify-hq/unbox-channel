@@ -79,7 +79,7 @@ test("the Vietnamese next-video block writes idea lines and directions in Vietna
   const vi = viOf(html);
   const next = vi.slice(vi.indexOf("Bản thiết kế video tiếp theo"));
   assert.match(next, /Video tiếp theo có thể trả lời câu hỏi của người xem về kettle/);
-  assert.match(next, /Hướng đi:/);
+  assert.match(next, /Mẫu ở các video đứng đầu:/);
   assert.doesNotMatch(next, /A next video can answer/);
   assert.doesNotMatch(next, /a video on the topic already linked/);
   assert.doesNotMatch(next, /a title that uses the angle/);

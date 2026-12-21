@@ -21,7 +21,7 @@ const NOW = Date.parse("2026-12-01T00:00:00Z");
 const BANNED = /\b(clone|viral score|safe|guaranteed|secret|formula)\b|copy what works|\bmakes\b|this will get views/i;
 const EMPTY = "No idea with enough evidence. No topic or title trait is more common among top videos, and no keep line has recurrence medium or high. More channels, or the same breakdown with --more 10, would add evidence.";
 const INTRO = "Ideas come from what this channel already does. They are directions, not titles.";
-const DIRECTION = "Direction:";
+const DIRECTION = "Pattern in the stronger videos:";
 const CHANGE_TEXT = 'Title frame "how to [verb]", seen in 6 of 10 titles.';
 const ASIDE_TEXT = "Whistle, seen in 7 of 10 readable videos.";
 const TOPIC_LINE = "kettle · bench, seen in 4 of 6 top videos vs 1 of 12 others. Unbox estimate · not YouTube data (provisional)";
@@ -145,7 +145,7 @@ test("empty result shows the section, and a report with no ideas argument still 
   assert.match(section, /Ideas come from what this channel already does\. They are directions, not titles\./);
   assert.match(section, /No idea with enough evidence/);
   assert.match(section, /More channels, or the same breakdown with --more 10, would add evidence\./);
-  assert.equal(section.includes("Direction:"), false);
+  assert.equal(section.includes("Pattern in the stronger videos:"), false);
 
   const plain = render();
   const quiet = blocks(plain);
@@ -167,7 +167,7 @@ test("one idea copies the measured lines, and a withheld idea stays empty", () =
   const viSection = ideasBlock(blocks(render(topicIdeas)).vi);
   assert.match(viSection, /Bằng chứng: <a href="https:\/\/www\.youtube\.com\/watch\?v=fict0000001" rel="noopener noreferrer">Fictional kettle tape<\/a>;/);
   assert.equal(viSection.includes("(fict0000001)"), false);
-  assert.match(section, /Direction: /);
+  assert.match(section, /Pattern(?: in the stronger videos)?: /);
   assert.equal(section.includes("Stand apart:"), false);
   assert.equal(section.includes("title-frame"), false);
   const playbook = playbookBlock(en);
@@ -179,7 +179,7 @@ test("one idea copies the measured lines, and a withheld idea stays empty", () =
 
   const hookSection = ideasBlock(blocks(render(hookIdeas)).en);
   assert.match(hookSection, /Main question early, seen in 8 of 10 readable videos<\/p>/);
-  assert.match(hookSection, /Direction: /);
+  assert.match(hookSection, /Pattern(?: in the stronger videos)?: /);
   assert.equal(hookSection.includes("Direction (judgment):"), false);
   assert.equal(hookSection.includes("Kind:"), false);
 

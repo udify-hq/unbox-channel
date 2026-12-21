@@ -56,7 +56,7 @@ const MARK_EN: Record<HookMark, string> = {
   question: "ask a question",
   greeting: "greet the viewer",
   intro: "introduce the video",
-  throat: "a filler phrase shows up at the start",
+  throat: "start with a filler phrase",
   promise: "promise what the viewer will see",
   stakes: "name a problem",
   scene: "open on a scene",
@@ -68,7 +68,7 @@ const MARK_VI: Record<HookMark, string> = {
   question: "đặt một câu hỏi",
   greeting: "chào người xem",
   intro: "giới thiệu video",
-  throat: "có một cụm đệm ở đầu",
+  throat: "mở bằng một cụm đệm",
   promise: "hứa điều người xem sẽ thấy",
   stakes: "nêu một vấn đề",
   scene: "mở bằng một cảnh",
@@ -80,9 +80,9 @@ const PART_LABEL: Record<ChannelBlueprintPart["id"], ChannelBlueprintLine> = {
   topics: { en: "Topic pillars", vi: "Trụ chủ đề" },
   titles: { en: "Title patterns", vi: "Mẫu tiêu đề" },
   opening: { en: "Opening", vi: "Mở đầu" },
-  length: { en: "Target length", vi: "Độ dài mục tiêu" },
-  thumbnail: { en: "Thumbnail rules", vi: "Quy tắc ảnh thu nhỏ" },
-  visual: { en: "Visual direction", vi: "Hướng hình ảnh" },
+  length: { en: "Usual length", vi: "Độ dài thường gặp" },
+  thumbnail: { en: "Thumbnail patterns", vi: "Mẫu ảnh thu nhỏ" },
+  visual: { en: "Visual style", vi: "Phong cách hình ảnh" },
   cadence: { en: "Upload cadence", vi: "Nhịp đăng" },
 };
 
@@ -287,8 +287,8 @@ function systemOf(input: ChannelBlueprintInput): ChannelBlueprintPart[] {
       id: "opening",
       label: PART_LABEL.opening,
       text: {
-        en: `In the first 30 seconds, ${MARK_EN[win.mark]}. Top openings do this, seen in ${win.seen} of ${win.of}.`,
-        vi: `Trong 30 giây đầu, ${MARK_VI[win.mark]}. Mở đầu nhóm cao làm vậy, thấy ở ${win.seen} trên ${win.of} video.`,
+        en: `Top openings ${MARK_EN[win.mark]} in the first 30 seconds, seen in ${win.seen} of ${win.of}.`,
+        vi: `Trong 30 giây đầu, các video đứng đầu ${MARK_VI[win.mark]}, thấy ở ${win.seen} trên ${win.of} video.`,
       },
     });
   } else if (teardown.hookComparison?.measured) {

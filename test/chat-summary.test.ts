@@ -266,11 +266,12 @@ test("the summary copies existing lines, caps each part, and stays quiet when a 
   assert.ok(capped.includes("KEEP-2, seen in 3 of 6 videos · recurrence medium (provisional)"));
   assert.ok(capped.includes("KEEP-3, seen in 3 of 6 videos · recurrence low (provisional)"));
   assert.equal(capped.includes("KEEP-4 should stay out"), false);
-  assert.ok(capped.includes('Title frame, seen in 4 of 6 titles. Policy: Reused content (official example).'));
+  assert.ok(capped.includes("Title frame, seen in 4 of 6 titles."));
+  assert.doesNotMatch(capped, /Policy:/);
   assert.equal(capped.includes("CHANGE-2 should stay out"), false);
-  assert.doesNotMatch(capped.split("Policy: Reused content (official example).")[0]?.split("\n").at(-1) ?? "", /recurrence/);
-  assert.ok(capped.includes("LEAVE-1, seen in 2 of 6 videos. Policy: Impersonation (Community Guidelines) (creators' reports)."));
-  assert.ok(capped.includes("LEAVE-3, seen in 2 of 6 videos. Policy: Impersonation (Community Guidelines) (creators' reports)."));
+  assert.doesNotMatch(capped.split("Title frame, seen in 4 of 6 titles.")[0]?.split("\n").at(-1) ?? "", /recurrence/);
+  assert.ok(capped.includes("LEAVE-1, seen in 2 of 6 videos."));
+  assert.ok(capped.includes("LEAVE-3, seen in 2 of 6 videos."));
   assert.equal(capped.includes("LEAVE-4"), false);
   assert.ok(capped.includes("IDEA-1 line one"));
   assert.ok(capped.includes("IDEA-1 line two"));
@@ -278,7 +279,7 @@ test("the summary copies existing lines, caps each part, and stays quiet when a 
   assert.equal(capped.includes("IDEA-4"), false);
   assert.ok(capped.includes(`Evidence: "Fictional lamp 1" (${idOf(1)}).`));
   assert.ok(capped.includes("Direction (judgment): The next one stays on lamps."));
-  assert.ok(capped.includes("Direction:"));
+  assert.ok(capped.includes("Pattern in the stronger videos:"));
   assert.doesNotMatch(capped, /Stand apart/);
   const changeBlock = capped.split("## Channel playbook")[1] ?? "";
   assert.doesNotMatch(changeBlock.split("##")[0] ?? "", /\brecurrence\b/);
@@ -401,8 +402,9 @@ test("the fourth key figure is transcripts read, and the locked choices stay", a
   assert.ok(levels.includes("recurrence high (provisional)"));
   const changeBlock = levels.split("## Channel playbook")[1]?.split("##")[0] ?? "";
   const leaveBlock = levels.split("## Channel playbook")[1]?.split("##")[0] ?? "";
-  assert.match(changeBlock, /Policy: Reused content \(official example\)\./);
-  assert.match(leaveBlock, /Policy: Impersonation \(Community Guidelines\) \(creators' reports\)\./);
+  // The JSON keeps the policy; the printed summary does not (spec 2026-12-21-patterns-summary-script-structure, part A).
+  assert.doesNotMatch(changeBlock, /Policy:/);
+  assert.doesNotMatch(leaveBlock, /Policy:/);
   assert.doesNotMatch(changeBlock, /\brecurrence\b/);
   assert.doesNotMatch(leaveBlock, /\brecurrence\b/);
   const explain = readFileSync(new URL("../src/explain.ts", import.meta.url), "utf8");
@@ -586,7 +588,7 @@ test("--format chat prints the summary, writes the card, and a plain run does no
     assert.ok(chat.stdout.includes("No playbook line."));
     assert.ok(chat.stdout.includes("No signature element found."));
     assert.ok(chat.stdout.includes('Evidence: "How you fix a lantern 1" (fict0000001)'));
-    assert.ok(chat.stdout.includes("Direction:"));
+    assert.ok(chat.stdout.includes("Pattern in the stronger videos:"));
     assert.equal(chat.stdout.includes(EMPTY_IDEA), false);
     assert.doesNotMatch(chat.stdout, /Stand apart|Mổ xẻ|video dài|Chưa thấy mẫu/);
     const reportPath = chat.stdout.split("\n").find((row) => row.startsWith("Report: "))?.slice("Report: ".length);
