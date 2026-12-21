@@ -87,7 +87,6 @@ export function lcs(a: string[], b: string[]): string[] {
   return out;
 }
 
-/** Function words. A title frame made only of these ("Why do we ...?") is not a template. */
 /**
  * Vietnamese function words and fillers, one syllable each, since Vietnamese words are written syllable by syllable.
  * Also their plain-letter spellings that show up in hashtags ("minh", "khong").
@@ -101,6 +100,7 @@ const VI_STOPWORDS = `và của là có không những các một được cho v
   .split(/\s+/)
   .filter(Boolean);
 
+/** Function words. A title frame made only of these ("Why do we ...?") is not a template. */
 export const STOPWORDS = new Set(
   `a an the and or but nor so yet if then than that this these those there here
   of in on at by for from to into onto with without within about over under after before between through during against across around behind beyond near off out up down

@@ -56,12 +56,12 @@ export async function fetchUploads(fetcher: PageFetcher, channelId: string, max:
   return (await readPages(fetcher, channelId, max)).videos;
 }
 
-/** The note for an upload history cut short. It starts with the shared sentence, so the panel shows its banner. */
 /** The list stopped at the video limit, not at the oldest upload. */
 export function cappedNote(count: number): string {
   return `Upload history: only the newest ${count} uploads were read (the limit for one read); older uploads are left out.`;
 }
 
+/** The note for an upload history cut short. It starts with the shared sentence, so the panel shows its banner. */
 export function partialNote(count: number, why: string): string {
   return `${UPLOAD_HISTORY_UNREAD} in full (${why}) Only the newest ${count} uploads were listed.`;
 }
