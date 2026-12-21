@@ -103,7 +103,7 @@ Binding. A change that breaks a principle is not merged.
 
 | Mode | Source | Coverage |
 | --- | --- | --- |
-| No key | Public uploads playlist (whole history: id, title, length, rounded views, upload order), feed (15 newest, with dates), video pages of sampled videos (date, views, description, category) | Whole history; exact dates only for the newest and sampled videos |
+| No key | Public uploads playlist (whole history: id, title, length, rounded views, upload order), feed (15 newest, with dates), video pages of sampled videos (date, views, description, category) | Whole history; exact dates only for the newest and sampled videos. When the feed fails, the channel page and the uploads playlist are read instead, and dates come only from video pages |
 | With `YOUTUBE_API_KEY` | YouTube Data API | Whole history, with exact dates and views |
 
 **Output:**
