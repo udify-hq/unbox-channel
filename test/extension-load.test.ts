@@ -74,6 +74,8 @@ describe("built extension in Chrome", { concurrency: 1 }, () => {
       );
       await page.reload();
       const frame = page.frameLocator("#report");
+      // Copy summary sits in the closed Download / Share menu; a reader opens it first.
+      await frame.locator(".en details.report-menu > summary").click();
       await frame.locator(".en [data-dna-copy]").click();
       await frame.locator(".en [data-dna-copy]", { hasText: "Copied" }).waitFor({ timeout: 10_000 });
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), expected);
@@ -93,8 +95,9 @@ describe("built extension in Chrome", { concurrency: 1 }, () => {
         { html, markdown: "# Fictional", json: "{}", channel: "@fictional-outliers" },
       );
       await page.reload();
-      await page.frameLocator("#report").locator(".en [data-dna-copy]").waitFor();
+      await page.frameLocator("#report").locator(".en details.report-menu > summary").waitFor();
       const [tab] = await Promise.all([context.waitForEvent("page"), page.locator("#open").click()]);
+      await tab.locator(".en details.report-menu > summary").click();
       await tab.locator(".en [data-dna-copy]").click();
       await tab.locator(".en [data-dna-copy]", { hasText: "Copied" }).waitFor({ timeout: 10_000 });
     });

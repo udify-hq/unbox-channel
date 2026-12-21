@@ -87,8 +87,8 @@ test("Markdown, HTML, the chat summary, and the extension show Channel DNA in En
   const html = renderHtml(report, { markdown });
   const english = html.split('<div class="vi"')[0] ?? "";
   const vietnamese = html.split('<div class="vi"')[1] ?? "";
-  assert.match(english, /<details class="dna" open>/);
-  assert.match(english, /Channel DNA/);
+  assert.match(english, /<details class="report-menu">/);
+  assert.match(english, /<section class="this-channel" id="this-channel-en"><h2>This channel<\/h2>/);
   assert.match(english, /Strongest title pattern/);
   assert.match(english, /Sweet-spot video length/);
   assert.match(english, /Copy summary/);
@@ -97,18 +97,18 @@ test("Markdown, HTML, the chat summary, and the extension show Channel DNA in En
   assert.match(english, /Share to Facebook/);
   assert.match(english, /Share to LinkedIn/);
   assert.match(english, /rel="noopener noreferrer"/);
-  assert.match(vietnamese, /DNA kênh/);
+  assert.match(vietnamese, /<h2>Kênh này<\/h2>/);
   assert.match(vietnamese, /Mẫu tiêu đề lặp lại nhiều nhất/);
   assert.match(vietnamese, /Độ dài vàng/);
   assert.match(vietnamese, /Nhịp đăng/);
   assert.match(vietnamese, /Sao chép tóm tắt/);
-  const dnaCard = english.slice(english.indexOf('class="dna"'), english.indexOf("<h1>"));
+  const dnaCard = english.slice(english.indexOf('class="report-menu"'), english.indexOf("<h1>"));
   assert.doesNotMatch(dnaCard, BANNED);
   assert.doesNotMatch(html, /<script>alert/);
 
   const extension = renderHtml(report, { markdown, surface: "extension" });
-  assert.match(extension, /Channel DNA/);
-  assert.match(extension, /<details class="dna" open>/);
+  assert.match(extension, /<section class="this-channel"/);
+  assert.match(extension, /<details class="report-menu">/);
 
   const chat = renderChatSummary({
     report,
@@ -143,7 +143,7 @@ test("a small channel omits unmeasured DNA slots without a not-measured line", (
   assert.doesNotMatch(dna, /Not measured/);
   assert.doesNotMatch(dna, /usual level/);
   const html = renderHtml(buildReport(teardown), { markdown });
-  const card = html.slice(html.indexOf('class="dna"'), html.indexOf("<h1>"));
+  const card = html.slice(html.indexOf('class="report-menu"'), html.indexOf("</section>", html.indexOf('class="this-channel"')));
   assert.doesNotMatch(card, /Upload cadence/);
   assert.doesNotMatch(card, /Not measured/);
 });
@@ -185,12 +185,11 @@ test("a breakout ratio uses the report estimate label, and the HTML sheet still 
   const report = buildReport(teardown);
   const html = renderHtml(report, { markdown });
   const sheet = html.split('<div class="vi"')[0] ?? "";
-  const card = sheet.slice(sheet.indexOf('class="dna"'), sheet.indexOf("<h1>"));
-  const visible = card.slice(card.indexOf("<ul>"), card.indexOf("</ul>"));
+  // "This channel" shows the breakout as a figure and prints the estimate label once, above its bullets.
+  const card = sheet.slice(sheet.indexOf('class="this-channel"'), sheet.indexOf("</section>", sheet.indexOf('class="this-channel"')));
   assert.doesNotMatch(card, /Unbox estimate · not YouTube data/);
-  assert.match(visible, /the usual level \([\d.]+ times the views of a typical video on this channel\)\. Our estimate, not YouTube(?:'|&#39;)s numbers\./);
-  assert.doesNotMatch(sheet, /<p class="est">Our estimate, not YouTube's numbers\.<\/p>/);
-  assert.equal((visible.match(/Our estimate, not YouTube(?:'|&#39;)s numbers\./g) ?? []).length, 1);
+  assert.match(card, /<div class="big">[\d.]+×<\/div>/);
+  assert.equal((card.match(/Our estimate, not YouTube(?:'|&#39;)s numbers\./g) ?? []).length, 1);
   assert.match(shareSummary(dna, "en"), /Our estimate, not YouTube's numbers\./);
 
   const chat = renderChatSummary({

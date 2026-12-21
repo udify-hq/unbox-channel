@@ -81,13 +81,13 @@ test("a line with nothing measured says so and names why", () => {
   assert.equal(quiet[2]!.en, "What viewers ask most: no clear pattern yet. No question or request repeats in the comments read.");
 });
 
-test("the block opens the Markdown and the HTML, above Channel DNA, in both languages", () => {
+test("the block opens the Markdown above Channel DNA, and the HTML above This channel, in both languages", () => {
   const markdown = renderMarkdown(base);
   assert.ok(markdown.indexOf("## In short") > 0);
   assert.ok(markdown.indexOf("## In short") < markdown.indexOf("## Channel DNA"));
   assert.deepEqual(inShortMarkdown(base).slice(0, 2), ["## In short", ""]);
   const html = renderHtml(buildReport(base), { markdown });
   const [en, vi] = html.split('<div class="vi"');
-  assert.ok((en ?? "").indexOf("In short") < (en ?? "").indexOf("Channel DNA"));
-  assert.ok((vi ?? "").indexOf("Tóm tắt") > 0 && (vi ?? "").indexOf("Tóm tắt") < (vi ?? "").indexOf("DNA kênh"));
+  assert.ok((en ?? "").indexOf("In short") > 0 && (en ?? "").indexOf("In short") < (en ?? "").indexOf('class="this-channel"'));
+  assert.ok((vi ?? "").indexOf("Tóm tắt") > 0 && (vi ?? "").indexOf("Tóm tắt") < (vi ?? "").indexOf('class="this-channel"'));
 });

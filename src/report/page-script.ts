@@ -4,7 +4,7 @@
  */
 export const PAGE_SCRIPT = `(function(){
 function lang(){var vi=document.getElementById("lang-vi");return vi&&vi.checked?"vi":"en";}
-function card(){return document.querySelector((lang()==="vi"?".vi":".en")+" details.dna");}
+function card(){return document.querySelector((lang()==="vi"?".vi":".en")+" details.report-menu");}
 function summaryText(){var node=card();var pre=node&&node.querySelector(".dna-summary");return pre?pre.textContent||"":"";}
 function fallbackCopy(text){
   var area=document.createElement("textarea");
@@ -81,7 +81,7 @@ function wrap(ctx,line){
 }
 function download(){
   var node=card();if(!node)return;
-  var lines=[].map.call(node.querySelectorAll("li"),function(li){return li.textContent||"";});
+  var lines=[].map.call(node.querySelectorAll(".dna-lines li"),function(li){return li.textContent||"";});
   var canvas=document.createElement("canvas");
   var ctx=canvas.getContext("2d");if(!ctx)return;
   ctx.font="28px system-ui, sans-serif";

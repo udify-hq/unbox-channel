@@ -203,6 +203,7 @@ test("a channel with no repeated trait stays quiet", () => {
   const html = renderHtml(report);
   assert.match(enOf(html), /No clear pattern among top videos yet\./);
   assert.match(enOf(html), /No playbook pattern yet\./);
-  assert.equal(cardTexts(section(enOf(html), "keep-en")).length, 0);
-  assert.equal(cardTexts(section(enOf(html), "change-en")).length, 0);
+  // Both sections are hidden, so no card can show; About gives the reasons above.
+  assert.equal(enOf(html).includes('id="keep-en"'), false);
+  assert.equal(enOf(html).includes('id="change-en"'), false);
 });

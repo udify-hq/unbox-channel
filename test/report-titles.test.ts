@@ -69,7 +69,8 @@ test("Markdown and HTML evidence carry a Title forms section", () => {
   assert.match(md, /\| Contains a number \| 6 of 60 \|/);
   assert.match(md, /- "\[-ing word\] the \[…\]": 54 of 60 titles\./);
   const html = renderHtml(buildReport(t), { markdown: md });
-  assert.match(html, /## Title forms/);
+  assert.match(html, /<h\d>Title forms<\/h\d>/);
+  assert.doesNotMatch(html, /## Title forms/);
 });
 
 test("varied titles: no frame line, no Change line from titles", () => {

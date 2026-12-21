@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, it } from "node:test";
-import { chromium, type Browser, type Page } from "playwright-core";
+import { chromium, type Browser, type Frame, type Page } from "playwright-core";
 import { buildReport } from "../src/report/build.ts";
 import { renderHtml } from "../src/report/html.ts";
 import { buildBreakdown } from "../src/signals/breakdown.ts";
@@ -98,6 +98,13 @@ function reportPagePolicy(): string {
     .join("; ");
 }
 
+/** Download / Share is a closed menu at the top; open it, as a reader would, before clicking what is inside. */
+async function openMenus(target: Page | Frame): Promise<void> {
+  await target.evaluate(() => {
+    for (const menu of document.querySelectorAll("details.report-menu")) (menu as HTMLDetailsElement).open = true;
+  });
+}
+
 async function withReport(run: (page: Page, file: string) => Promise<void>): Promise<void> {
   const html = reportHtml();
   const dir = mkdtempSync(join(tmpdir(), "unbox-copy-"));
@@ -108,6 +115,7 @@ async function withReport(run: (page: Page, file: string) => Promise<void>): Pro
     const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
     const page = await context.newPage();
     await page.goto(pathToFileURL(file).href);
+    await openMenus(page);
     await run(page, file);
   } finally {
     await browser.close();
@@ -161,6 +169,7 @@ describe("copy summary", { concurrency: 1 }, () => {
       const file = join(dir, "report.html");
       writeFileSync(file, html);
       await page.goto(pathToFileURL(file).href);
+      await openMenus(page);
       await page.locator(".en [data-dna-copy]").click();
       await page.waitForFunction(() => document.querySelector(".en [data-dna-copy]")?.textContent === "Copied");
       const reader = await context.newPage();
@@ -169,6 +178,7 @@ describe("copy summary", { concurrency: 1 }, () => {
 
       const rejecting = await context.newPage();
       await rejecting.goto(pathToFileURL(file).href);
+      await openMenus(rejecting);
       await rejecting.evaluate(() => {
         navigator.clipboard.writeText = () => Promise.reject(new Error("denied"));
       });
@@ -239,6 +249,8 @@ describe("copy summary", { concurrency: 1 }, () => {
       }, html);
       const frame = page.frames().find((item) => item !== page.mainFrame());
       assert.ok(frame);
+      // The srcdoc may still be loading, so click the menu as a reader would; the locator waits for it.
+      await frame.locator(".en details.report-menu > summary").click();
       await frame.locator(".en [data-dna-copy]").click();
       await frame.waitForFunction(() => document.querySelector(".en [data-dna-copy]")?.textContent === "Copied");
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), summaries().en);
@@ -263,7 +275,7 @@ describe("PDF export", { concurrency: 1 }, () => {
     assert.match(print, /print-color-adjust:\s*exact/);
     assert.match(print, /break-inside:\s*avoid/);
     assert.match(print, /\.lang-switch/);
-    assert.match(print, /\.report-actions,button\{display:none !important\}/);
+    assert.match(print, /\.top-row,[^{]*button\{display:none !important\}/);
     assert.match(print, /details,details>\*\{display:block !important\}/);
     assert.match(print, /#lang-en:checked ~ \.report \.vi\{display:none !important\}/);
     assert.match(print, /#lang-vi:checked ~ \.report \.en\{display:none !important\}/);
@@ -355,7 +367,7 @@ async function clickCopyButtons(page: Page, lang: "en" | "vi"): Promise<number> 
     const target = await button.getAttribute("data-copy-target");
     const expected = target
       ? ((await page.locator(`#${target}`).textContent()) ?? "")
-      : ((await page.locator(`${sheet} details.dna .dna-summary`).textContent()) ?? "");
+      : ((await page.locator(`${sheet} details.report-menu .dna-summary`).textContent()) ?? "");
     assert.ok(expected.length > 0);
     await button.click();
     await page.waitForFunction(
@@ -387,6 +399,7 @@ describe("every copy button", { concurrency: 1 }, () => {
       const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
       const page = await context.newPage();
       await page.goto(pathToFileURL(file).href);
+      await openMenus(page);
       const english = await clickCopyButtons(page, "en");
       assert.ok(english >= 6, `expected every English copy button, clicked ${english}`);
       await page.locator('label[for="lang-vi"]').click();
@@ -430,8 +443,9 @@ describe("every copy button", { concurrency: 1 }, () => {
       await page.evaluate((report) => {
         (document.getElementById("report") as HTMLIFrameElement).srcdoc = report;
       }, html);
-      await page.frameLocator("#report").locator(".en [data-dna-copy]").waitFor();
+      await page.frameLocator("#report").locator(".en [data-dna-copy]").waitFor({ state: "attached" });
       const frame = page.frames().find((item) => item !== page.mainFrame());
+      if (frame) await openMenus(frame);
       assert.ok(frame);
       await frame.evaluate(() => {
         Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
@@ -447,7 +461,7 @@ describe("every copy button", { concurrency: 1 }, () => {
 
       await frame.locator(".en [data-dna-copy]").click();
       await frame.waitForFunction(() => document.querySelector(".en [data-dna-copy]")?.textContent === "Copied");
-      const summary = (await frame.locator(".en details.dna .dna-summary").textContent()) ?? "";
+      const summary = (await frame.locator(".en details.report-menu .dna-summary").textContent()) ?? "";
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), summary);
     } finally {
       await browser.close();

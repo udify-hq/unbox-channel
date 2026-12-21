@@ -39,7 +39,6 @@ test("one-day gaps say a day apart, and a measured cadence names the month", () 
   assert.match(daily.lead.join(" "), /Posts almost every day \(since \w+ \d{4}\)\./);
   const html = renderHtml(daily);
   assert.match(viOf(html), /lần đăng gần nhất cách nhau 1 ngày/);
-  assert.match(viOf(html), /Đăng gần như mỗi ngày \(từ \d+\/\d{4}\)\./);
 });
 
 test("figure cards never say Not measured, and the list has one period", () => {
@@ -55,25 +54,24 @@ test("figure cards never say Not measured, and the list has one period", () => {
   assert.doesNotMatch(about, /Nothing for you to do/);
 });
 
-test("the three rows use the plain titles, including when a column is empty", () => {
+test("the plain section titles name an empty section in About these numbers", () => {
+  // Spec 2026-12-21-report-one-fact-once, item 4: an empty section is not drawn; its reason is listed at the end.
   const html = renderHtml(buildReport(teardownChannel(example("small-channel"), { now: NOW })));
   const en = enOf(html);
-  assert.match(en, /What drives views/);
-  assert.match(en, /Channel playbook/);
-  assert.match(en, /Next video ideas/);
-  assert.match(en, /No playbook pattern yet\./);
+  assert.match(en, /<b>What drives views<\/b>: No clear pattern among top videos yet\./);
+  assert.match(en, /<b>Channel playbook<\/b>: No playbook pattern yet\./);
+  assert.match(en, /<b>Next video patterns<\/b>/);
   assert.doesNotMatch(en, /No step to take in this version/);
   assert.doesNotMatch(en, /No clear inflection\./);
   const estimate = en.match(/Our estimate, not YouTube's numbers\./g) ?? [];
   assert.ok(estimate.length <= 1);
   const vi = viOf(html);
-  assert.match(vi, /Công thức kéo view/);
-  assert.match(vi, /Khuôn mẫu & dấu ấn kênh/);
-  assert.match(vi, /Bản thiết kế video tiếp theo/);
-  assert.match(vi, /Chưa thấy khuôn mẫu\./);
+  assert.match(vi, /<b>Công thức kéo view<\/b>/);
+  assert.match(vi, /<b>Khuôn mẫu &amp; dấu ấn kênh<\/b>: Chưa thấy khuôn mẫu\./);
+  assert.match(vi, /<b>Mẫu cho video tiếp theo<\/b>/);
 });
 
-test("the extension surface hides CLI and agent hints, and the CLI keeps the evidence hint", () => {
+test("the extension surface hides CLI and agent hints, and the CLI says the evidence hint in words", () => {
   const report = buildReport(teardownChannel(example("small-channel"), { now: NOW }));
   const ideas: NextVideoIdeas = {
     ideas: [],
@@ -83,7 +81,8 @@ test("the extension surface hides CLI and agent hints, and the CLI keeps the evi
   const cli = enOf(renderHtml(report, { nextVideoIdeas }));
   const extension = enOf(renderHtml(report, { nextVideoIdeas, surface: "extension" }));
   const viaOrg = enOf(renderHtml(report, { nextVideoIdeas, orgLinks: false }));
-  assert.match(cli, /--more 10/);
+  assert.match(cli, /a breakdown of more videos/);
+  assert.doesNotMatch(cli, /--more/);
   for (const en of [extension, viaOrg]) {
     assert.doesNotMatch(en, /--more/);
     assert.doesNotMatch(en, /What thumbnails show/);

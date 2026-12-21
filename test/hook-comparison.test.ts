@@ -158,7 +158,9 @@ test("Markdown, HTML, the chat summary, and the extension show the comparison in
   if (teardown.channelDna.breakout?.ratio !== undefined && teardown.hookComparison?.estimate) {
     const hooks = english.slice(english.indexOf('class="hooks"'), english.indexOf("Evidence"));
     assert.doesNotMatch(hooks, /Our estimate, not YouTube(?:'|&#39;)s numbers\./);
-    assert.doesNotMatch(english, /<p class="est">Our estimate, not YouTube's numbers\.<\/p>/);
+    // "This channel" shows the breakout ratio and carries the one estimate label.
+    const top = english.slice(english.indexOf('class="this-channel"'), english.indexOf("</section>", english.indexOf('class="this-channel"')));
+    assert.equal((top.match(/Our estimate, not YouTube(?:'|&#39;)s numbers\./g) ?? []).length, 1);
   }
 
   const extension = renderHtml(report, { markdown, surface: "extension" });

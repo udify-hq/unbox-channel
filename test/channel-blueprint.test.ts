@@ -209,20 +209,20 @@ test("Markdown, HTML, the chat summary, and the extension show the channel bluep
   const vietnamese = html.split('<div class="vi"')[1] ?? "";
   assert.match(english, /<details class="col channel" id="channel-en" open>/);
   assert.doesNotMatch(english, /data-blueprint-tab/);
-  assert.match(english, /Build Your Channel Blueprint/);
+  assert.match(english, /<h2>Channel blueprint<\/h2>/);
   assert.match(english, /Copy A-to-Z Channel Blueprint Prompt/);
-  assert.match(english, /Next Video Blueprint/);
+  assert.match(english, /Next video patterns/);
   assert.match(english, /<pre class="prompt-text" id="channel-prompt-en">[^<]+<\/pre>/);
   assert.doesNotMatch(english, /<pre[^>]*hidden[^>]*id="channel-prompt-en"/);
   assert.ok(english.indexOf('id="channel-en"') > english.indexOf('id="next-en"'));
   assert.match(html, /execCommand\("copy"\)/);
-  assert.match(vietnamese, /Bản thiết kế xây kênh/);
+  assert.match(vietnamese, /<h2>Bản thiết kế kênh<\/h2>/);
   assert.match(vietnamese, /Sao chép prompt bản thiết kế kênh A→Z/);
   assert.doesNotMatch(english, BANNED);
   assert.doesNotMatch(html, /Udify/);
 
   const extension = renderHtml(report, { markdown: renderMarkdown(teardown), nextVideoIdeas: { ideas, breakdown }, surface: "extension" });
-  assert.match(extension, /Build Your Channel Blueprint/);
+  assert.match(extension, /<h2>Channel blueprint<\/h2>/);
   assert.match(extension, /Copy A-to-Z Channel Blueprint Prompt/);
   assert.doesNotMatch(extension, /Udify/);
 
@@ -258,5 +258,5 @@ test("a breakdown run stores the channel blueprint on the JSON and prints it in 
   assert.match(saved.channelBlueprint?.prompt?.en ?? "", /Do not predict views/);
   const htmlName = result.stderr.match(/Report: (.+\.html)/)?.[1];
   assert.ok(htmlName);
-  assert.match(readFileSync(htmlName, "utf8"), /Build Your Channel Blueprint/);
+  assert.match(readFileSync(htmlName, "utf8"), /<h2>Channel blueprint<\/h2>/);
 });

@@ -207,7 +207,7 @@ test("Markdown, HTML, the chat summary, and the extension show the blueprint in 
   const english = html.split('<div class="vi"')[0] ?? "";
   const vietnamese = html.split('<div class="vi"')[1] ?? "";
   assert.match(english, /<details class="col next" id="next-en" open>/);
-  assert.match(english, /Next Video Blueprint/);
+  assert.match(english, /Next video patterns/);
   assert.doesNotMatch(english, /data-blueprint-tab/);
   assert.match(english, /<details class="col channel" id="channel-en" open>/);
   assert.match(english, /Copy Video Production Prompt/);
@@ -217,7 +217,7 @@ test("Markdown, HTML, the chat summary, and the extension show the blueprint in 
   assert.doesNotMatch(english, /<pre[^>]*hidden[^>]*id="all-en"/);
   assert.match(html, /execCommand\("copy"\)/);
   assert.match(english, /Copied|data-blueprint-copy/);
-  assert.match(vietnamese, /Bản thiết kế video tiếp theo/);
+  assert.match(vietnamese, /Mẫu cho video tiếp theo/);
   assert.match(vietnamese, /Sao chép prompt sản xuất video/);
   assert.doesNotMatch(english, BANNED);
 
@@ -258,5 +258,5 @@ test("a breakdown run stores the blueprint on the JSON and prints it in Markdown
   const htmlName = result.stderr.match(/Report: (.+\.html)/)?.[1];
   assert.ok(htmlName);
   const html = readFileSync(htmlName, "utf8");
-  assert.match(html, /Next Video Blueprint/);
+  assert.match(html, /Next video patterns/);
 });

@@ -16,6 +16,8 @@ export interface ExtensionRunInput {
   snapshot?: ChannelSnapshot;
   fetcher?: PageFetcher;
   apiKey?: string;
+  /** Options > My channel. Read after the reference and shown as Your channel; empty keeps today's run. */
+  mine?: string;
   lang?: "en" | "vi";
   now?: number;
   cache?: boolean;
@@ -80,6 +82,7 @@ export async function runExtensionBreakdown(input: ExtensionRunInput): Promise<E
     ...(input.snapshot ? { snapshot: input.snapshot } : {}),
     ...(input.fetcher ? { fetcher: input.fetcher } : {}),
     ...(input.apiKey ? { apiKey: input.apiKey } : {}),
+    ...(input.mine && input.mine.trim() !== "" ? { mineRef: input.mine.trim() } : {}),
     ...(input.now !== undefined ? { now: input.now } : {}),
     ...(input.isCurrent ? { isCurrent: input.isCurrent } : {}),
     ...(input.imageFetcher !== undefined ? { imageFetcher: input.imageFetcher } : {}),

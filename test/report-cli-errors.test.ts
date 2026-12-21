@@ -66,12 +66,13 @@ test("the Vietnamese HTML heading is capitalized, and the footer list stays lowe
     nextVideoIdeas: { ideas: { ideas: [], empty: "No idea with enough evidence." }, breakdown: { channelId: "UCfictionalIdeas19800001", order: [], selected: 0, readable: 0, videos: [], patternsTried: 0, patternsShown: 0, keep: [], change: [], notToCopy: [], notMeasured: [], longFormTitles: [] } },
   });
   const vi = viOf(withIdeas);
-  assert.match(vi, /<h2>Bản thiết kế video tiếp theo<\/h2>/);
+  // With no idea the section is hidden and About names it, still capitalized.
+  assert.match(vi, /<(h2|b)>Mẫu cho video tiếp theo<\/\1>/);
   assert.equal(vi.includes("<h2>ý tưởng video tiếp theo</h2>"), false);
 
   const quiet = renderHtml(buildReport(teardownChannel(example("outliers-channel"), { now: NOW })));
   const quietVi = viOf(quiet);
-  assert.match(quietVi, /<h2>Bản thiết kế video tiếp theo<\/h2>/);
+  assert.match(quietVi, /<(h2|b)>Mẫu cho video tiếp theo<\/\1>/);
   assert.match(footer(quietVi), /ý tưởng video tiếp theo/);
   assert.equal(footer(quietVi).includes("Ý tưởng video tiếp theo"), false);
 });

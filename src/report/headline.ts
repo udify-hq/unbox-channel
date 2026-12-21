@@ -189,15 +189,19 @@ export function summaryBullets(t: ChannelTeardown): string[] {
 }
 
 /** Bullets for "What we can already tell". Empty when nothing can be said. Shown on every channel. */
-export function fewVideoBullets(t: ChannelTeardown): { en: string; vi: string }[] {
+/** What each "What we can already tell" bullet is about, so the HTML report can print each fact once. */
+export type FewVideoTopic = "cadence" | "top" | "title-style" | "frame" | "length";
+
+export function fewVideoBulletsWithTopic(t: ChannelTeardown): { topic: FewVideoTopic; en: string; vi: string }[] {
   const facts = tellFacts(t);
   if (!facts) return [];
-  const rows: { en: string; vi: string }[] = [];
-  if (facts.gapDays !== undefined) rows.push({ en: rhythmEn(facts), vi: rhythmVi(facts) });
-  if (facts.top) rows.push({ en: topVersusEn(facts.top, true), vi: topVersusVi(facts.top, true) });
+  const rows: { topic: FewVideoTopic; en: string; vi: string }[] = [];
+  if (facts.gapDays !== undefined) rows.push({ topic: "cadence", en: rhythmEn(facts), vi: rhythmVi(facts) });
+  if (facts.top) rows.push({ topic: "top", en: topVersusEn(facts.top, true), vi: topVersusVi(facts.top, true) });
   if (facts.titleStyle) {
     const s = facts.titleStyle;
     rows.push({
+      topic: "title-style",
       en: `Title style: ${s.label}, in ${s.seen} of ${noun(s.of, "title", "titles")}.`,
       vi: `Kiểu tiêu đề "${lineLabel(s.id)}" có ở ${s.seen} trên ${s.of} tiêu đề.`,
     });
@@ -205,12 +209,17 @@ export function fewVideoBullets(t: ChannelTeardown): { en: string; vi: string }[
   if (facts.frame) {
     const f = facts.frame;
     rows.push({
+      topic: "frame",
       en: `Title frame "${f.pattern}", in ${f.n} of ${noun(f.of, "title", "titles")}.`,
       vi: `Khung tiêu đề "${f.pattern}" có ở ${f.n} trên ${f.of} tiêu đề.`,
     });
   }
-  if (facts.minutes !== undefined) rows.push({ en: `Typical length is ${noun(facts.minutes, "minute", "minutes")}.`, vi: `Độ dài thường gặp là ${facts.minutes} phút.` });
+  if (facts.minutes !== undefined) rows.push({ topic: "length", en: `Typical length is ${noun(facts.minutes, "minute", "minutes")}.`, vi: `Độ dài thường gặp là ${facts.minutes} phút.` });
   return rows;
+}
+
+export function fewVideoBullets(t: ChannelTeardown): { en: string; vi: string }[] {
+  return fewVideoBulletsWithTopic(t).map(({ en, vi }) => ({ en, vi }));
 }
 
 function findingHeadline(facts: FewVideoFacts): Headline | undefined {

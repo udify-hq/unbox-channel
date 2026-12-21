@@ -17,7 +17,10 @@ import { VERSION } from "../version.ts";
 import { PAGE_SCRIPT } from "./page-script.ts";
 import { watchUrl, type Figure, type Report, type ReportLine } from "./build.ts";
 import { limitsVi } from "./limits-vi.ts";
-import { fewVideoMode, reportedTrait, rhythmVi, TEMPLATES_VI, topVersusVi } from "./headline.ts";
+import { fewVideoBulletsWithTopic, fewVideoMode, reportedTrait, rhythmVi, TEMPLATES_VI, topVersusVi, type FewVideoTopic } from "./headline.ts";
+import { mineSection } from "./mine-html.ts";
+import type { MineComparison } from "../signals/mine.ts";
+import { markdownToHtml } from "./markdown-html.ts";
 import { timelineSvg } from "./timeline-svg.ts";
 import { unlockVi, withoutOrgLinks, type NotMeasuredCode } from "./unlock.ts";
 import {
@@ -191,9 +194,11 @@ function column(title: string, sub: string, cls: string, body: string, id: strin
   return `<details class="col ${cls}" id="${id}" open><summary><h2>${title}</h2></summary>${aside}${body}</details>`;
 }
 
-function jumpBar(lang: "en" | "vi", cols: { keep: { title: string }; change: { title: string }; next: { title: string }; channel: { title: string } }): string {
+/** Links only to the sections the page shows. */
+function jumpBar(lang: "en" | "vi", shown: { id: string; title: string }[]): string {
+  if (shown.length < 2) return "";
   const label = lang === "vi" ? "Chuyển tới phần" : "Jump to section";
-  return `<nav class="jump" aria-label="${label}"><a href="#keep-${lang}">${esc(cols.keep.title)}</a><a href="#change-${lang}">${esc(cols.change.title)}</a><a href="#next-${lang}">${esc(cols.next.title)}</a><a href="#channel-${lang}">${esc(cols.channel.title)}</a></nav>`;
+  return `<nav class="jump" aria-label="${label}">${shown.map((col) => `<a href="#${col.id}-${lang}">${esc(col.title)}</a>`).join("")}</nav>`;
 }
 
 function cardGrid(body: string): string {
@@ -245,7 +250,19 @@ function headlineVi(r: Report): string {
 /** Keep a wide table scrolling inside its own box, so a phone page does not grow sideways. */
 const wrapTable = (table: string) => `<div class="table-wrap">${table}</div>`;
 
-function dataTable(r: Report, lang: "en" | "vi"): string {
+const DATA_ROWS_SHOWN = 5;
+
+/** The first rows stay in view; the whole table is one click away (spec 2026-12-21-report-one-fact-once, item 6). */
+function dataBlock(r: Report, lang: "en" | "vi"): string {
+  const vi = lang === "vi";
+  const total = r.timeline.points.length;
+  if (total === 0) return "";
+  const top = `<div class="data-top"><p class="small">${total > DATA_ROWS_SHOWN ? (vi ? `${DATA_ROWS_SHOWN} video nhiều lượt xem nhất` : `${DATA_ROWS_SHOWN} most viewed videos`) : vi ? "Số liệu" : "Data"}</p>${dataTable(r, lang, DATA_ROWS_SHOWN)}</div>`;
+  if (total <= DATA_ROWS_SHOWN) return top;
+  return `${top}<details class="data"><summary class="small">${vi ? `Xem cả ${total} video` : `Show all ${total} videos`}</summary>${dataTable(r, lang)}</details>`;
+}
+
+function dataTable(r: Report, lang: "en" | "vi", limit?: number): string {
   const vi = lang === "vi";
   const head = vi
     ? "<tr><th>#</th><th>Tiêu đề</th><th>Lượt xem</th><th>Lượt xem thường</th><th>Tỷ lệ</th><th>Ngày</th></tr>"
@@ -253,7 +270,9 @@ function dataTable(r: Report, lang: "en" | "vi"): string {
   const none = vi ? "không có tỷ lệ" : "no ratio";
   const na = vi ? "không có" : "n/a";
   const mark = vi ? "video bứt phá" : "breakout";
-  const rows = r.timeline.points
+  // The short table shows the most viewed videos; the full one keeps upload order.
+  const points = limit === undefined ? r.timeline.points : [...r.timeline.points].sort((a, b) => b.views - a.views || a.order - b.order).slice(0, limit);
+  const rows = points
     .map(
       (p) =>
         `<tr><td>${p.order}</td><td>${esc(p.title)}</td><td>${grouped(p.views)}</td><td>${p.usualLevel !== undefined ? grouped(Math.round(p.usualLevel)) : none}</td><td>${p.ratio !== undefined ? `${p.ratio.toFixed(1)}×${p.outperformer ? ` ${mark}` : ""}` : ""}</td><td>${p.date ?? na}${r.teardown.usualLevel.videos.find((video) => video.id === p.id)?.earlyViews ? (vi ? " · view sớm" : " · early views") : ""}</td></tr>`,
@@ -566,9 +585,9 @@ function nextVi(text: string, r: Report): string {
   throw new Error(`no Vietnamese line for ${text}`);
 }
 
-/** The raw evidence dump starts open, as every details element in this report does. */
+/** Evidence starts closed: the page above already says each fact once (spec 2026-12-21-report-one-fact-once, item 7). */
 function evidenceBlock(title: string, body: string): string {
-  return `<details class="section evidence-block" open><summary><h2>${title}</h2></summary>${body}</details>`;
+  return `<details class="evidence-block"><summary><h2>${title}</h2></summary>${body}</details>`;
 }
 
 function viewerInsightsBlock(t: ChannelTeardown, lang: "en" | "vi"): string {
@@ -588,8 +607,20 @@ function viewerInsightsBlock(t: ChannelTeardown, lang: "en" | "vi"): string {
   return `<details class="section" open><summary><h2>${esc(view.heading)}</h2></summary><p>${esc(view.intro)}</p>${quiet}${groups}</details>`;
 }
 
-/** The HTML section already shows Viewer insights, so the evidence dump keeps one copy. */
+/** The page above already shows In short, Channel DNA and Viewer insights, so Evidence keeps one copy of each. */
 function evidenceMarkdown(markdown: string): string {
+  return ["In short", "Channel DNA"].reduce((text, heading) => withoutSection(text, heading), withoutViewerInsights(markdown));
+}
+
+function withoutSection(markdown: string, heading: string): string {
+  const marker = `\n## ${heading}\n`;
+  const start = markdown.indexOf(marker);
+  if (start < 0) return markdown;
+  const next = markdown.indexOf("\n## ", start + marker.length);
+  return markdown.slice(0, start) + (next >= 0 ? markdown.slice(next) : "\n");
+}
+
+function withoutViewerInsights(markdown: string): string {
   const marker = "\n## Viewer insights\n";
   const start = markdown.indexOf(marker);
   if (start < 0) return markdown;
@@ -822,14 +853,107 @@ function playbookLines(r: Report, breakdown: BreakdownResult | undefined): Repor
   return lines;
 }
 
-function fewSection(r: Report, lang: "en" | "vi"): string {
-  const rows = r.fewVideo;
-  if (!rows?.length) return "";
-  const title = lang === "vi" ? "Những gì đã thấy được" : "What we can already tell";
-  return `<section class="few"><h2>${title}</h2><ul>${rows.map((row) => `<li>${esc(lang === "vi" ? row.vi : row.en)}</li>`).join("")}</ul></section>`;
+/** A sentence that names a command-line flag says it in words on the HTML page (item 5). Markdown keeps the flag. */
+function wordFlags(text: string, lang: "en" | "vi"): string {
+  return lang === "vi"
+    ? text
+        .replace(/chạy lại phân tích với --more \d+/g, "phân tích thêm video")
+        .replace(/Đưa một file transcript: unbox video <id> --transcript file\.srt/g, "Đưa một file transcript cho lệnh video.")
+    : text
+        .replace(/the same breakdown with --more \d+/g, "a breakdown of more videos")
+        .replace(/Give a transcript file: unbox video <id> --transcript file\.srt/g, "Give the video command a transcript file.");
 }
 
-function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVideoIdeas?: NextVideoIdeasRender; orgLinks?: boolean; surface?: Surface } = {}): string {
+/** The empty ideas text without its intro line, as one sentence for "About these numbers". */
+function ideasProseReason(text: string): string {
+  return text
+    .split("\n")
+    .filter((line) => !/^(?:Ideas come from what this channel already does|Gợi ý dựa trên những gì kênh đang làm)/.test(line))
+    .map((line) => line.replace(/^-\s*/, "").trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** Which facts the cards of "This channel" already carry. */
+function cardTopics(r: Report): ShownTopics {
+  const topics: ShownTopics = new Set();
+  for (const f of r.figures) {
+    if ("notMeasured" in f) continue;
+    if (f.id === "cadence") topics.add("cadence");
+    if (f.id === "highest-ratio") topics.add("top");
+    if (f.id === "usual-level" && f.standIn === "length") topics.add("length");
+  }
+  return topics;
+}
+
+/** Channel DNA lines with what each is about, in channelDnaLines order. */
+function dnaItems(r: Report, lang: "en" | "vi"): { topic: FewVideoTopic | "drop"; text: string }[] {
+  const dna = r.teardown.channelDna ?? {};
+  const topics: (FewVideoTopic | "drop")[] = [];
+  if (dna.titlePattern) topics.push("frame");
+  if (dna.length) topics.push("length");
+  if (dna.breakout) topics.push("top");
+  if (dna.cadence) topics.push("cadence");
+  if (dna.viewsDrop) topics.push("drop");
+  return channelDnaLines(dna, lang).map((text, index) => ({ topic: topics[index] ?? "drop", text }));
+}
+
+/** The bullets of "This channel": Channel DNA, then what we can already tell, each topic once and none a card already shows. */
+function thisChannelBullets(r: Report, lang: "en" | "vi"): { topics: ShownTopics; lines: string[] } {
+  const topics = cardTopics(r);
+  const lines: string[] = [];
+  const few = fewVideoBulletsWithTopic(r.teardown).map((row) => ({ topic: row.topic, text: lang === "vi" ? row.vi : row.en }));
+  for (const item of [...dnaItems(r, lang), ...few]) {
+    if (item.topic !== "drop" && topics.has(item.topic)) continue;
+    if (item.topic !== "drop") topics.add(item.topic);
+    lines.push(item.text);
+  }
+  return { topics, lines };
+}
+
+function shownTopics(r: Report): ShownTopics {
+  return thisChannelBullets(r, "en").topics;
+}
+
+/** Channel DNA, what we can already tell and the key figures, as one block (item 2). */
+function thisChannelBlock(r: Report, lang: "en" | "vi", showEstimate: boolean): string {
+  const vi = lang === "vi";
+  const { lines } = thisChannelBullets(r, lang);
+  const figs = r.figures.map((f) => figure(f, lang, r)).join("");
+  return `<section class="this-channel" id="this-channel-${lang}"><h2>${vi ? "Kênh này" : "This channel"}</h2>
+${figs ? `<div class="figs">${figs}</div>` : ""}
+${showEstimate ? `<p class="est">${vi ? ESTIMATE_VI : ESTIMATE}</p>` : ""}
+${lines.length ? `<ul>${lines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>` : ""}
+</section>`;
+}
+
+/** One "Download / Share" menu at the top (item 1). The Channel DNA text for Copy summary and the card image rides along, hidden. */
+function reportMenu(r: Report, lang: "en" | "vi", surface: Surface): string {
+  const vi = lang === "vi";
+  const items: string[] = [];
+  // The extension's panel has .pdf in its Download menu, so its report leaves this button out.
+  if (surface === "cli") items.push(`<button type="button" data-print-pdf>${vi ? "Tải PDF" : "Download PDF"}</button>`);
+  const lines = channelDnaLines(r.teardown.channelDna ?? {}, lang);
+  let hiddenText = "";
+  if (lines.length > 0) {
+    const summary = shareSummary(r.teardown.channelDna ?? {}, lang);
+    items.push(`<button type="button" data-dna-copy>${vi ? "Sao chép tóm tắt" : "Copy summary"}</button>`, `<button type="button" data-dna-download>${vi ? "Tải ảnh thẻ" : "Download card image"}</button>`);
+    const page = channelPageUrl(r.channel);
+    if (page) {
+      const links = shareIntents(summary, page);
+      items.push(
+        `<a href="${esc(links.x)}" target="_blank" rel="noopener noreferrer">${vi ? "Chia sẻ lên X" : "Share to X"}</a>`,
+        `<a href="${esc(links.facebook)}" target="_blank" rel="noopener noreferrer">${vi ? "Chia sẻ lên Facebook" : "Share to Facebook"}</a>`,
+        `<a href="${esc(links.linkedin)}" target="_blank" rel="noopener noreferrer">${vi ? "Chia sẻ lên LinkedIn" : "Share to LinkedIn"}</a>`,
+      );
+    }
+    hiddenText = `<pre class="dna-summary" hidden>${esc(summary)}</pre><ul class="dna-lines" hidden>${lines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`;
+  }
+  if (items.length === 0) return "";
+  return `<div class="top-row"><details class="report-menu"><summary>${vi ? "Tải về / Chia sẻ" : "Download / Share"}</summary><div class="menu-items">${items.join("\n")}</div>${hiddenText}</details></div>\n`;
+}
+
+function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVideoIdeas?: NextVideoIdeasRender; orgLinks?: boolean; surface?: Surface; mine?: MineComparison } = {}): string {
   const vi = lang === "vi";
   const surface = surfaceOf(opts);
   const h = r.headline;
@@ -851,15 +975,48 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
     ? (opts.nextVideoIdeas.breakdown.channelBlueprint ?? buildChannelBlueprint({ teardown: r.teardown, ideas: opts.nextVideoIdeas.ideas, breakdown: opts.nextVideoIdeas.breakdown }))
     : undefined;
   const channelPlan = builtPlan && channelBlueprintHasContent(builtPlan) ? builtPlan : undefined;
-  const nextBody = opts.nextVideoIdeas
-    ? `${ideasProse(ideasText(opts.nextVideoIdeas, lang, surface, r.teardown))}${blueprint ? nextBlueprintBody(blueprint, lang) : ""}`
-    : `<p class="empty">${vi ? "Ý tưởng video tiếp theo hiện sau khi phân tích kênh." : "Next video ideas appear after a channel breakdown."}</p>`;
-  const channelBody = opts.nextVideoIdeas
-    ? channelPlan
-      ? channelBlueprintPanel(channelPlan, lang)
-      : `<p class="empty">${vi ? "Chưa có bản thiết kế xây kênh." : "No channel blueprint yet."}</p>`
-    : `<p class="empty">${vi ? "Bản thiết kế xây kênh hiện sau khi phân tích kênh." : "The channel blueprint appears after a channel breakdown."}</p>`;
-  const tidy = (text: string) => text.replace(/^(?:Not measured:\s*)+/i, "").replace(/\.+$/, "");
+  const shown = shownTopics(r);
+  const dnaEn = channelDnaLines(r.teardown.channelDna ?? {}, "en");
+  const ideasEmpty = opts.nextVideoIdeas !== undefined && opts.nextVideoIdeas.ideas.ideas.length === 0;
+  const blueprintBody = blueprint ? nextBlueprintBody(blueprint, lang) : "";
+  const nextBody = opts.nextVideoIdeas && !(ideasEmpty && blueprintBody === "") ? `${ideasProse(wordFlags(ideasText(opts.nextVideoIdeas, lang, surface, r.teardown), lang))}${blueprintBody}` : "";
+  const channelBody = channelPlan ? channelBlueprintPanel(channelPlan, lang, shown, dnaEn) : "";
+  const cols = vi
+    ? COL_VI
+    : {
+        keep: { title: "What drives views", sub: "" },
+        change: { title: "Channel playbook", sub: "Patterns this channel repeats across its titles, thumbnails, length, and topics." },
+        next: { title: "Next video patterns", sub: "" },
+        channel: { title: "Channel blueprint", sub: "" },
+      };
+  // A section with nothing measured is not drawn; its reason joins "About these numbers" (item 4).
+  const emptyNext = !opts.nextVideoIdeas
+    ? vi
+      ? "hiện sau khi phân tích kênh"
+      : "appears after a channel breakdown"
+    : ideasProseReason(wordFlags(ideasText(opts.nextVideoIdeas, lang, surface, r.teardown), lang));
+  const emptyChannel = !opts.nextVideoIdeas ? (vi ? "hiện sau khi phân tích kênh" : "appears after a channel breakdown") : vi ? "chưa có số đo cho bản thiết kế kênh" : "no measure for a channel blueprint yet";
+  const sections = [
+    { id: "keep", col: cols.keep, body: r.keep.length ? keepBody : "", empty: vi ? EMPTY_VI.keep : "No clear pattern among top videos yet." },
+    { id: "change", col: cols.change, body: playbook.length ? changeBody : "", empty: vi ? EMPTY_VI.change : "No playbook pattern yet." },
+    { id: "next", col: cols.next, body: nextBody, empty: emptyNext },
+    { id: "channel", col: cols.channel, body: channelBody, empty: emptyChannel },
+  ];
+  const drawn = sections.filter((section) => section.body !== "");
+  const hidden = sections.filter((section) => section.body === "").map((section) => ({ part: section.col.title, why: section.empty }));
+  // The estimate label prints once, in "This channel" when a ratio shows there, else under Opening hooks.
+  const ratioAbove = h.estimate || r.figures.some((f) => !("notMeasured" in f) && f.estimate) || (r.fewVideo ?? []).some((row) => row.en.includes("the median views of"));
+  const lineLabels = thisChannelBullets(r, lang).lines.some((text) => text.includes(vi ? ESTIMATE_VI : ESTIMATE));
+  const showEstimate = ratioAbove && !lineLabels;
+  const hooks = hookBlock(r.teardown.hookComparison, lang, ratioAbove || lineLabels);
+  const hookNote = r.teardown.hookComparison?.note && !r.teardown.hookComparison.measured ? (vi ? r.teardown.hookComparison.note.vi : r.teardown.hookComparison.note.en) : undefined;
+  if (hookNote) hidden.push({ part: vi ? "Mở đầu video" : "Opening hooks", why: hookNote });
+  const script = r.teardown.scriptStructure;
+  const scriptNote = script && script.readable > 0 && !script.measured && script.notMeasured ? (vi ? script.notMeasured.vi : script.notMeasured.en) : undefined;
+  if (scriptNote) hidden.push({ part: vi ? "Cấu trúc kịch bản" : "Script structure", why: scriptNote });
+  const viewers = viewerInsightView(r.teardown.viewerInsights, lang);
+  if (viewers.groups.length === 0) hidden.push({ part: viewers.heading, why: viewers.quiet ?? (vi ? "chưa đọc bình luận" : "no comments were read") });
+  const tidy = (text: string) => text.replace(/^(?:Not measured:\s*|Chưa đo được:\s*)+/i, "").replace(/\.+$/, "");
   const printedActions = new Set<string>();
   const notMeasured = r.notMeasured
     .filter((n) => !(surface === "extension" && (n.code === "needs-agent" || n.part === "What thumbnails show")))
@@ -875,15 +1032,17 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
         printedActions.add(n.unlock);
       }
       if (why.includes("YOUTUBE_API_KEY")) printedActions.add(n.unlock);
-      return `<li><b>${esc(part)}</b>: ${esc(why)}.${action ? ` ${esc(action)}` : ""}</li>`;
+      return `<li><b>${esc(part)}</b>: ${esc(why)}.${action ? ` ${esc(wordFlags(action, lang))}` : ""}</li>`;
     })
     .join("");
+  const hiddenNotes = hidden
+    .filter((item) => !r.notMeasured.some((n) => (vi ? partVi(n.part) : n.part) === item.part))
+    .map((item) => `<li><b>${esc(item.part)}</b>: ${esc(tidy(item.why))}.</li>`)
+    .join("");
+  // Commands stay in the Markdown and on the command line; the HTML page names no flag (item 5).
   const steps = r.next
     .filter((n) => !printedActions.has(n.text))
-    .map((n) => {
-      const command = surface === "cli" && n.command ? ` <code>${esc(n.command)}</code>` : "";
-      return `<li>${esc(vi ? nextVi(n.text, r) : n.text)}${command}</li>`;
-    })
+    .map((n) => `<li>${esc(wordFlags(vi ? nextVi(n.text, r) : n.text, lang))}</li>`)
     .join("");
   const transcriptGap = r.figures.find((f) => f.id === "transcripts-read" && "notMeasured" in f);
   const transcriptNote =
@@ -892,50 +1051,33 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
       : "";
   const shownLater = opts.nextVideoIdeas ? r.notInThisVersion.filter((item) => item !== "next video ideas") : r.notInThisVersion;
   const later = vi ? shownLater.map((item) => NOT_IN_THIS_VERSION_VI[item] ?? "phần này chưa có câu tiếng Việt") : shownLater;
-  const lead = vi ? leadVi(r) : r.lead;
   const headlineText = vi ? headlineVi(r) : h.text;
-  const cols = vi
-    ? COL_VI
-    : {
-        keep: { title: "What drives views", sub: "" },
-        change: { title: "Channel playbook", sub: "Patterns this channel repeats across its titles, thumbnails, length, and topics." },
-        next: { title: "Next Video Blueprint", sub: "" },
-        channel: { title: "Build Your Channel Blueprint", sub: "" },
-      };
-  const summary = vi ? "Số liệu" : "Data";
   const brand = opts.orgLinks === false ? "Unbox" : link("https://github.com/udify-hq/unbox-channel", "Unbox");
-  const dnaLabelsRatio = !vi && r.teardown.channelDna?.breakout?.ratio !== undefined;
-  const hooksLabelRatio = !vi && r.teardown.hookComparison?.estimate !== undefined;
-  const showEstimate = !dnaLabelsRatio && !hooksLabelRatio && (h.estimate || r.figures.some((f) => !("notMeasured" in f) && f.estimate) || (r.fewVideo ?? []).some((row) => row.en.includes("the median views of")));
   const badge = r.teardown.confidence ? `<p class="confidence">${esc(vi ? r.teardown.confidence.vi : r.teardown.confidence.en)}</p>` : "";
-  // The extension's panel has .pdf in its Download menu, so its report leaves this button out.
-  const pdfButton = surface === "cli" ? `<p class="report-actions"><button type="button" data-print-pdf>${vi ? "Tải PDF" : "Download PDF"}</button></p>\n` : "";
-  const html = `${pdfButton}${inShortCard(r, lang)}${dnaCard(r, lang)}<p class="meta">${meta}</p>
+  const evidence = vi
+    ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown, opts.markdown, opts.nextVideoIdeas?.breakdown))
+    : opts.markdown
+      ? evidenceBlock("Evidence", `<div class="evidence-body">${markdownToHtml(evidenceMarkdown(opts.markdown), { headingOffset: 2 })}${visualNotes("en", opts.markdown, opts.nextVideoIdeas?.breakdown)}</div>`)
+      : visualNotes("en", opts.markdown, opts.nextVideoIdeas?.breakdown);
+  const html = `${reportMenu(r, lang, surface)}<p class="meta">${meta}</p>
 ${badge}
 <h1>${esc(headlineText)}</h1>
+${inShortCard(r, lang)}
 ${renderWhatChangedHtml(r.teardown.whatChanged, lang)}
-${lead.length ? `<p class="lead">${lead.map(esc).join(" ")}</p>` : ""}
-${fewSection(r, lang)}
-<div class="figs">${r.figures.map((f) => figure(f, lang, r)).join("")}</div>
-${showEstimate ? `<p class="est">${vi ? ESTIMATE_VI : ESTIMATE}</p>` : ""}
+${thisChannelBlock(r, lang, showEstimate)}
 <div class="chart">${timelineSvg(r.timeline, lang)}
-<details open><summary class="small">${summary}</summary>${dataTable(r, lang)}</details>
+${dataBlock(r, lang)}
 </div>
-${jumpBar(lang, cols)}
-<div class="cols">
-${column(cols.keep.title, cols.keep.sub, "keep", keepBody, `keep-${lang}`)}
-${column(cols.change.title, cols.change.sub, "change", changeBody, `change-${lang}`)}
-${column(cols.next.title, cols.next.sub, "next", nextBody, `next-${lang}`)}
-${column(cols.channel.title, cols.channel.sub, "channel", channelBody, `channel-${lang}`)}
-</div>
+${jumpBar(lang, drawn.map((section) => ({ id: section.id, title: section.col.title })))}
+${drawn.length ? `<div class="cols">\n${drawn.map((section) => column(section.col.title, section.col.sub, section.id, section.body, `${section.id}-${lang}`)).join("\n")}\n</div>` : ""}
+${mineSection(opts.mine, lang)}
 ${r.oneChannel ? `<p class="small">${vi ? ONE_CHANNEL_VI : "These are this channel's patterns, which may be its own style. Add 2–4 channels of the same niche to see what they share."}</p>` : ""}
-${hookBlock(r.teardown.hookComparison, lang, dnaLabelsRatio)}
-${scriptBlock(r.teardown.scriptStructure, lang)}
-${viewerInsightsBlock(r.teardown, lang)}
-${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown, opts.markdown, opts.nextVideoIdeas?.breakdown)) : `${opts.markdown ? evidenceBlock("Evidence", `<pre>${esc(evidenceMarkdown(opts.markdown))}</pre>`) : ""}${visualNotes("en", opts.markdown, opts.nextVideoIdeas?.breakdown)}`}
-<details class="section" open><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${transcriptNote}${steps}</ul></details>
+${hookNote ? "" : hooks}
+${scriptNote ? "" : scriptBlock(r.teardown.scriptStructure, lang)}
+${viewers.groups.length ? viewerInsightsBlock(r.teardown, lang) : ""}
+${evidence}
+<details class="section about" open><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${hiddenNotes}${transcriptNote}${steps}</ul></details>
 <footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Dùng để tham khảo cấu trúc kênh và tối ưu nội dung gốc của bạn." : "For studying channel structure and optimizing your own original videos."}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${brand} ${esc(VERSION)}.</p></footer>`;
-  // Printed text does not add the word; the note lives in "About these numbers". Strip a leftover mark that ends a text node, so a title that uses the word in the middle stays.
   return html.replace(/ \(provisional\)(?=<\/)/g, "");
 }
 
@@ -960,7 +1102,7 @@ function scriptBlock(part: ScriptStructure | undefined, lang: "en" | "vi"): stri
   return `${head}<p>${vi ? `Đo trên ${part.readable} transcript đọc được.` : `Measured on ${part.readable} readable transcripts.`}</p><ul>${lines}</ul>${compared}<p class="small">${vi ? "Tương quan, không phải nguyên nhân." : "Correlation, not cause."}</p></details>`;
 }
 
-function hookBlock(comparison: HookComparison | undefined, lang: "en" | "vi", dnaLabelsRatio: boolean): string {
+function hookBlock(comparison: HookComparison | undefined, lang: "en" | "vi", labelShownAbove: boolean): string {
   if (comparison?.note && !comparison.measured) {
     const vi = lang === "vi";
     return `<details class="hooks" open><summary><h2>${vi ? "Mở đầu video" : "Opening hooks"}</h2></summary>
@@ -969,7 +1111,7 @@ function hookBlock(comparison: HookComparison | undefined, lang: "en" | "vi", dn
   }
   if (!comparison?.measured) return "";
   const vi = lang === "vi";
-  const estimate = comparison.estimate && (vi || !dnaLabelsRatio) ? `<p class="est">${esc(vi ? comparison.estimate.vi : comparison.estimate.en)}</p>` : "";
+  const estimate = comparison.estimate && !labelShownAbove ? `<p class="est">${esc(vi ? comparison.estimate.vi : comparison.estimate.en)}</p>` : "";
   return `<details class="hooks" open><summary><h2>${vi ? "Mở đầu video" : "Opening hooks"}</h2></summary>
 <p>${esc(vi ? comparison.heading.vi : comparison.heading.en)}</p>
 <p class="hook-callout">${esc(vi ? comparison.callout.vi : comparison.callout.en)}</p>
@@ -982,20 +1124,34 @@ ${estimate}
 </details>`;
 }
 
-function channelBlueprintPanel(plan: ChannelBlueprint, lang: "en" | "vi"): string {
+/** The facts "This channel" already prints. The channel blueprint does not repeat them. */
+type ShownTopics = Set<FewVideoTopic | "drop">;
+
+function channelBlueprintPanel(plan: ChannelBlueprint, lang: "en" | "vi", shown: ShownTopics, dnaEn: string[]): string {
   const vi = lang === "vi";
-  const position = plan.positioning.map((line) => `<li>${esc(vi ? line.vi : line.en)}</li>`).join("");
-  const system = plan.system.map((part) => `<li><strong>${esc(vi ? part.label.vi : part.label.en)}:</strong> ${esc(vi ? part.text.vi : part.text.en)}</li>`).join("");
+  const repeated = (line: { en: string }) => dnaEn.includes(line.en) || (shown.has("frame") && line.en.startsWith("Format seen in titles:"));
+  const ownParts = plan.system.filter((part) => !((part.id === "titles" && shown.has("frame")) || (part.id === "length" && shown.has("length")) || (part.id === "cadence" && shown.has("cadence"))));
+  const positionLines = plan.positioning.filter((line) => !repeated(line));
+  const position = positionLines.map((line) => `<li>${esc(vi ? line.vi : line.en)}</li>`).join("");
+  const system = ownParts.map((part) => `<li><strong>${esc(vi ? part.label.vi : part.label.en)}:</strong> ${esc(vi ? part.text.vi : part.text.en)}</li>`).join("");
   const roadmap = plan.roadmap.length
     ? `<ol>${plan.roadmap.map((slot) => `<li>${esc(slot.workingTitle)} — ${esc(vi ? slot.why.vi : slot.why.en)}</li>`).join("")}</ol>`
     : `<p>${vi ? "Chưa có ô mở kênh đủ bằng chứng đã đo." : "No launch slot had enough measured evidence."}</p>`;
   const copy = vi ? "Sao chép prompt bản thiết kế kênh A→Z" : "Copy A-to-Z Channel Blueprint Prompt";
   const prompt = vi ? plan.prompt.vi : plan.prompt.en;
-  return `${cardGrid(`<article class="blueprint-card"><h3>${vi ? "Định vị" : "Positioning"}</h3><ul>${position}</ul></article>
-<article class="blueprint-card"><h3>${vi ? "Hệ sản xuất" : "Production system"}</h3><ul>${system}</ul></article>
-<article class="blueprint-card"><h3>${vi ? "Chuỗi video mở kênh" : "Launch sequence"}</h3>${roadmap}</article>`)}
-<div class="prompt-box"><p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="channel-prompt-${lang}">${copy}</button></p>
-<pre class="prompt-text" id="channel-prompt-${lang}">${esc(prompt)}</pre></div>`;
+  const cards = [
+    position ? `<article class="blueprint-card"><h3>${vi ? "Định vị" : "Positioning"}</h3><ul>${position}</ul></article>` : "",
+    system ? `<article class="blueprint-card"><h3>${vi ? "Hệ sản xuất" : "Production system"}</h3><ul>${system}</ul></article>` : "",
+    `<article class="blueprint-card"><h3>${vi ? "Chuỗi video mở kênh" : "Launch sequence"}</h3>${roadmap}</article>`,
+  ].join("\n");
+  return `${cardGrid(cards)}
+${promptBox(copy, `channel-prompt-${lang}`, prompt, lang)}`;
+}
+
+/** A prompt to copy: the button stays in view, the text is one click away. */
+function promptBox(label: string, id: string, text: string, lang: "en" | "vi"): string {
+  return `<div class="prompt-box"><p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="${id}">${label}</button></p>
+<details><summary class="small">${lang === "vi" ? "Xem prompt" : "Show the prompt"}</summary><pre class="prompt-text" id="${id}">${esc(text)}</pre></details></div>`;
 }
 
 function nextBlueprintBody(blueprint: NextVideoBlueprint, lang: "en" | "vi"): string {
@@ -1022,8 +1178,7 @@ function nextBlueprintBody(blueprint: NextVideoBlueprint, lang: "en" | "vi"): st
       return `<section class="blueprint-idea"><h3>${vi ? `Ý ${index + 1}` : `Idea ${index + 1}`}</h3><p class="small">${esc(vi ? idea.patternNote.vi : idea.patternNote.en)}</p><ul class="blueprint-titles">${titles}</ul>${opening}${length}${prompts}</section>`;
     })
     .join("");
-  return `<div class="prompt-box"><p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="all-${lang}">${copyAll}</button></p>
-<pre class="prompt-text" id="all-${lang}">${esc(allProductionPrompts(blueprint, lang))}</pre></div>
+  return `${promptBox(copyAll, `all-${lang}`, allProductionPrompts(blueprint, lang), lang)}
 ${cardGrid(ideas)}`;
 }
 
@@ -1031,27 +1186,6 @@ ${cardGrid(ideas)}`;
 function inShortCard(r: Report, lang: "en" | "vi"): string {
   const lines = inShort(r.teardown).map((line) => (lang === "vi" ? line.vi : line.en));
   return `<section class="in-short"><h2>${lang === "vi" ? "Tóm tắt" : "In short"}</h2><ul>${lines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul></section>`;
-}
-
-function dnaCard(r: Report, lang: "en" | "vi"): string {
-  const lines = channelDnaLines(r.teardown.channelDna ?? {}, lang);
-  if (lines.length === 0) return "";
-  const vi = lang === "vi";
-  const summary = shareSummary(r.teardown.channelDna ?? {}, lang);
-  const page = channelPageUrl(r.channel);
-  const links = shareIntents(summary, page);
-  const share = page
-    ? `<a href="${esc(links.x)}" target="_blank" rel="noopener noreferrer">${vi ? "Chia sẻ lên X" : "Share to X"}</a>
-<a href="${esc(links.facebook)}" target="_blank" rel="noopener noreferrer">${vi ? "Chia sẻ lên Facebook" : "Share to Facebook"}</a>
-<a href="${esc(links.linkedin)}" target="_blank" rel="noopener noreferrer">${vi ? "Chia sẻ lên LinkedIn" : "Share to LinkedIn"}</a>`
-    : "";
-  return `<details class="dna" open><summary><h2>${vi ? "DNA kênh" : "Channel DNA"}</h2></summary>
-<ul>${lines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>
-<p class="dna-actions"><button type="button" data-dna-copy>${vi ? "Sao chép tóm tắt" : "Copy summary"}</button>
-<button type="button" data-dna-download>${vi ? "Tải ảnh thẻ" : "Download card image"}</button>
-${share}</p>
-<pre class="dna-summary" hidden>${esc(summary)}</pre>
-</details>`;
 }
 
 const CSS = `
@@ -1069,15 +1203,17 @@ summary:hover{color:var(--ink)}
 summary:hover::after{border-color:var(--ink)}
 summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
 .en,.vi{max-width:1080px;margin:0 auto;padding:8px 32px 72px}
-.few{margin:4px 0 20px}.few h2{font-size:18px;margin:0 0 8px}.few ul{margin:0;padding-left:1.2em}
+.top-row{display:flex;justify-content:flex-end;margin:-30px 0 0;min-height:30px}
+.report-menu{position:relative;font-size:14px}.report-menu>summary{border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:#fff;gap:8px}
+.report-menu .menu-items{position:absolute;right:0;z-index:2;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:220px;margin-top:6px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.menu-items button,.menu-items a{font:inherit;font-size:14px;text-align:left;border:0;background:none;padding:4px 6px;color:var(--ink);text-decoration:none;cursor:pointer;border-radius:6px}
+.menu-items button:hover,.menu-items a:hover{background:var(--bg)}
+.dna-lines{display:none}
+.this-channel{margin:22px 0 8px}.this-channel h2{margin:0;font-size:22px;letter-spacing:-.02em}.this-channel .figs{margin:14px 0 10px}.this-channel ul{margin:8px 0 0;padding-left:1.2em}.this-channel li{margin:0 0 6px}
+.data-top{margin:10px 0 0}.data-top>p{margin:0 0 4px}details.data{margin:8px 0 0}
+.evidence-body h3{font-size:20px;margin:16px 0 8px}.evidence-body h4{font-size:16px;margin:14px 0 6px}
 .in-short{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:18px 0 8px;box-shadow:var(--shadow)}
 .in-short h2{margin:0;font-size:22px;letter-spacing:-.02em}.in-short ul{margin:12px 0 0;padding-left:1.2em}.in-short li{margin:0 0 6px}
-.dna{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:18px 0 8px;box-shadow:var(--shadow)}
-.dna h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
-.dna ul{margin:12px 0 0;padding-left:1.2em}.dna li{margin:0 0 6px}
-.dna-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
-.dna-actions button,.dna-actions a,.report-actions button{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer}
-.report-actions{margin:12px 0 0}
 .dna-summary{display:none}
 .blueprint-idea{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
 .blueprint-card{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
@@ -1103,7 +1239,7 @@ input[name="unbox-lang"]{position:absolute;width:1px;height:1px;padding:0;margin
 #lang-en:checked ~ .report .vi{display:none}
 #lang-vi:checked ~ .report .en{display:none}
 .meta{color:var(--muted);font-size:13.5px;margin:18px 0 0}.confidence{display:inline-block;margin:12px 0 0;padding:3px 12px;border-radius:999px;background:#e7eefc;color:#1d4fa8;font-size:13px;font-weight:700}.badge{background:var(--hot);color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px;margin-right:10px}
-h1{font-size:42px;line-height:1.12;letter-spacing:-.025em;font-weight:700;margin:12px 0 10px;color:var(--ink)}.lead{color:#3d4658;max-width:720px;font-size:17.5px;line-height:1.55;margin:0 0 6px}.est{color:var(--muted);font-size:12.5px}
+h1{font-size:42px;line-height:1.12;letter-spacing:-.025em;font-weight:700;margin:12px 0 10px;color:var(--ink)}.est{color:var(--muted);font-size:12.5px}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:28px 0 22px}
 .fig{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px 16px;box-shadow:var(--shadow)}
 .fig.hot{border:2px solid var(--hot);padding:17px 19px 15px}.fig.hot .big{color:var(--hot)}
@@ -1144,10 +1280,10 @@ table{max-width:none}
 body{background:#fff;color:#000;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif}
 details,details>*{display:block !important}
 summary::after{display:none !important}
-.lang-switch,.jump,.dna-actions,.blueprint-actions,.report-actions,button{display:none !important}
+.lang-switch,.jump,.top-row,.blueprint-actions,button{display:none !important}
 .cols{grid-template-columns:minmax(0,1fr)}
 .col-cards{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
-.chart,.fig,.dna,.hooks,.changed,.blueprint-idea,.blueprint-card,.blueprint-prompt,.hook-video,details.line{box-shadow:none;break-inside:avoid}
+.chart,.fig,.this-channel,.hooks,.changed,.blueprint-idea,.blueprint-card,.blueprint-prompt,.hook-video,details.line{box-shadow:none;break-inside:avoid}
 .col{box-shadow:none}
 .chart{background:#fff}
 .en,.vi{max-width:none;padding:0}
@@ -1156,7 +1292,7 @@ summary::after{display:none !important}
 }
 `;
 
-export function renderHtml(r: Report, opts: { markdown?: string; lang?: "en" | "vi"; nextVideoIdeas?: NextVideoIdeasRender; orgLinks?: boolean; surface?: "cli" | "extension" } = {}): string {
+export function renderHtml(r: Report, opts: { markdown?: string; lang?: "en" | "vi"; nextVideoIdeas?: NextVideoIdeasRender; orgLinks?: boolean; surface?: "cli" | "extension"; mine?: MineComparison } = {}): string {
   const lang = opts.lang ?? "en";
   const html = `<!DOCTYPE html>
 <html lang="en">

@@ -361,17 +361,16 @@ test("a shorter comment list still answers once the minimum is met", () => {
   assert.deepEqual(washer.rest, [1, 7]);
 });
 
-test("the section is in the English evidence and not in the side-by-side summary", () => {
+test("with no comments read the section stays hidden, About says why, and the side-by-side summary leaves it out", () => {
   const snapshot = channel(2, []);
   const teardown = teardownChannel(snapshot, { now: NOW });
   const md = renderMarkdown(teardown);
   const html = renderHtml(buildReport(teardown), { markdown: md });
   const english = html.split('<div class="vi"')[0] ?? "";
-  assert.match(english, /<h2>Viewer insights<\/h2>/);
-  assert.match(english, /Not measured: no comments were read\./);
+  assert.doesNotMatch(english, /<h2>Viewer insights<\/h2>/);
   assert.doesNotMatch(english, /## Viewer insights/);
-  const list = english.split("<h2>About these numbers</h2>")[1] ?? "";
-  assert.doesNotMatch(list, /Viewer insights/);
+  const about = english.slice(english.indexOf('class="section about"'));
+  assert.match(about, /<b>Viewer insights<\/b>: [^<]*no comments were read/);
   const vietnamese = html.split('<div class="vi"')[1] ?? "";
   assert.doesNotMatch(vietnamese, /## Viewer insights/);
 
