@@ -41,3 +41,17 @@ When the maintainer says to switch back to Claude:
 1. Claude opens a pull request that sets **Current mode** in AGENTS.md to `claude` and adds what changed since this handover to this file.
 2. Claude re-enables the hourly scan of Grok's pull requests.
 3. Open `agent:grok` issues stay with Grok until they are merged; new issues follow the `claude` mode split.
+
+## Back to `claude` mode (2026-12-21)
+
+The maintainer switched the mode back to `claude` on 2026-12-21. What changed while Grok ran the pipeline:
+
+- `main` moved from 0.2.0 to **0.5.3**. Releases 0.3.0, 0.4.0, 0.5.0, 0.5.1, 0.5.2 and 0.5.3 were published; what each contains is in [ROADMAP.md](../ROADMAP.md) under Shipped.
+- The repository moved to `udify-hq/unbox-channel`. The old name `nhule9279/unbox-channel` still redirects.
+- The Chrome extension (panel, report frame, options page) shipped and is packaged for the Chrome Web Store; its store assets and privacy policy are in `design/store/`.
+- At the switch no issue is labelled `agent:grok` and no other pull request is open. Open issues: #17 calibration (the maintainer runs it; Claude prepares the command) and #30 `watch` (a question, not decided).
+- Merge approval in `claude` mode: the maintainer replies "duyệt" in the project chat, or picks the approve option on the decision card Claude posts for that pull request at that head commit.
+- The hourly scan of Grok's pull requests is running again. It only reports; it never merges.
+- `.github/workflows/claude-review.yml` no longer names the Grok bot as the approver; it points to AGENTS.md > Pipeline mode.
+
+To hand the pipeline to Grok again, the maintainer says so; Claude opens a pull request that sets **Current mode** back to `grok` and records the state here.

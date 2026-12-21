@@ -4,15 +4,15 @@ This file is for every coding agent that works on this repository (Claude Code, 
 
 ## Pipeline mode
 
-**Current mode: `grok`** (since 2026-12-08). The maintainer switches the mode; an agent never does.
+**Current mode: `claude`** (since 2026-12-21; the mode was `grok` from 2026-12-08 to 2026-12-21). The maintainer switches the mode; an agent never does.
 
-| | `grok` mode (now) | `claude` mode |
+| | `grok` mode | `claude` mode (now) |
 |---|---|---|
 | Writes issues, specs and plans | Grok | Claude |
 | Writes code | Grok, for every issue, core included | Claude for the core, Grok for work that stands apart |
 | Review | Grok checks its own pull request against the Cross-review checklist and records the result in the description; the Claude review workflow reviews every pull request automatically | Claude review workflow, and the other agent by name |
 | Approves a spec | The maintainer, in chat with the Grok bot, naming the exact head commit SHA of the pull request that adds it. No approval comment is posted under the maintainer's GitHub account | The maintainer, in the project chat |
-| Merges | The Grok bot, only after the maintainer approves that pull request at that commit in chat, by a squash merge with `--match-head-commit <sha>`. No approval comment is posted under the maintainer's GitHub account | Claude, after the maintainer's "duyệt" in the project chat |
+| Merges | The Grok bot, only after the maintainer approves that pull request at that commit in chat, by a squash merge with `--match-head-commit <sha>`. No approval comment is posted under the maintainer's GitHub account | Claude, after the maintainer approves in the project: "duyệt" in the project chat, or the approve option on the decision card Claude posts for that pull request |
 | Releases | Grok opens the release pull request; after the maintainer approves that commit in chat, Grok squash-merges it with `--match-head-commit <sha>`; `publish.yml` publishes | Claude, with the maintainer's consent |
 | Calibration and live runs | Grok writes the command; the maintainer runs it on their machine and pastes the numbers | Same, prepared by Claude |
 
@@ -24,7 +24,7 @@ Working rules in `grok` mode:
 - Every GitHub reply is a new comment, never an edit of an earlier comment: a listener does not see edits.
 - The Claude review bot stays the independent reviewer on every pull request. After three rounds of "needs changes" on one pull request, that bot stops and tells the maintainer in chat.
 
-The state of the work at the handover, and how to switch back, are in [design/handover-grok.md](design/handover-grok.md).
+The state of the work at the handover to Grok, what changed before the switch back to `claude` mode, and how to switch, are in [design/handover-grok.md](design/handover-grok.md).
 
 ## Commands
 
@@ -68,7 +68,7 @@ Thresholds live in `src/config.ts`. A change to how a signal is computed updates
 4. **Verify.** `npm run typecheck`, `npm test` and `npm run build` pass, and the example CLI command runs. Do not report work as done before this.
 5. **Live run** (when ingestion changes). Run the built CLI on a few real public channels and report what changed. Live runs happen on the maintainer's machine, not in a cloud session, and their output is not committed.
 6. **Calibration gate.** A change to a threshold or to how a signal is computed is re-run on the calibration sample before review. The pull request states the before and after numbers. Before calibration, a label such as "outperformer" keeps provisional: true on the stored field. Printed sentences do not add "provisional"; the note lives in "About these numbers". The stored mark is removed only when calibration supports the threshold.
-7. **Pull request.** Fill in the template, write `Closes #<issue>`, and ask the other agent for cross-review by naming it under Reviewer in the description (not a GitHub review request, which would go to the maintainer's account). The Claude review workflow also reviews every pull request against this file and posts its findings as comments; mention `@claude` in a comment to ask it something. CI must be green. **Approval in `grok` mode:** the Claude review bot stays the independent reviewer on every pull request. After three rounds of "needs changes" on one pull request, that bot stops and tells the maintainer in chat. The maintainer approves in chat with the Grok bot, naming the exact head commit SHA. No approval comment is posted under the maintainer's GitHub account. The Grok bot merges only after the maintainer approves that pull request at that commit, using a squash merge with `--match-head-commit <sha>`. A branch takes `main` by a merge commit (no rebase, no force push). Every GitHub reply is a new comment. **Approval in `claude` mode, one approval point:** every pull request, from any agent, is brought to the maintainer for approval in one place only, the project chat, where Claude presents it. The maintainer approves by replying "duyệt" ("approved") in the project chat; nothing else counts as approval for a merge. Only then does Claude merge it. Other agents never ask the maintainer to merge anywhere else and never merge themselves.
+7. **Pull request.** Fill in the template, write `Closes #<issue>`, and ask the other agent for cross-review by naming it under Reviewer in the description (not a GitHub review request, which would go to the maintainer's account). The Claude review workflow also reviews every pull request against this file and posts its findings as comments; mention `@claude` in a comment to ask it something. CI must be green. **Approval in `grok` mode:** the Claude review bot stays the independent reviewer on every pull request. After three rounds of "needs changes" on one pull request, that bot stops and tells the maintainer in chat. The maintainer approves in chat with the Grok bot, naming the exact head commit SHA. No approval comment is posted under the maintainer's GitHub account. The Grok bot merges only after the maintainer approves that pull request at that commit, using a squash merge with `--match-head-commit <sha>`. A branch takes `main` by a merge commit (no rebase, no force push). Every GitHub reply is a new comment. **Approval in `claude` mode, one approval point:** every pull request, from any agent, is brought to the maintainer for approval in one place only, the project chat, where Claude presents it. The maintainer approves by replying "duyệt" ("approved") in the project chat, or by picking the approve option on the decision card Claude posts in the project for that pull request at that head commit; nothing else counts as approval for a merge. Only then does Claude merge it. Other agents never ask the maintainer to merge anywhere else and never merge themselves.
 8. **Release.** A version bump is its own pull request and is merged only with the maintainer's explicit consent. When it lands on `main`, `publish.yml` publishes it (see CONTRIBUTING > Releasing).
 9. **Docs.** After a merge that changes behaviour, update README, ROADMAP.md and docs/PRD.md to match, and tell the maintainer so the Notion pages can be synced.
 
@@ -94,7 +94,7 @@ When you review another agent's pull request, check:
 ## Never
 
 - Push to `main`, or bump the version in a feature pull request.
-- Merge a pull request before the maintainer has approved that pull request at that head commit. In `grok` mode the Grok bot squash-merges with `--match-head-commit <sha>` only after that approval in chat, and posts no approval comment under the maintainer's GitHub account. A branch takes `main` by a merge commit: no rebase and no force push. In `claude` mode only Claude merges, after the maintainer's "duyệt" in the project chat, and nobody asks the maintainer for a merge anywhere else.
+- Merge a pull request before the maintainer has approved that pull request at that head commit. In `grok` mode the Grok bot squash-merges with `--match-head-commit <sha>` only after that approval in chat, and posts no approval comment under the maintainer's GitHub account. A branch takes `main` by a merge commit: no rebase and no force push. In `claude` mode only Claude merges, after the maintainer's "duyệt" in the project chat or their approval on Claude's decision card, and nobody asks the maintainer for a merge anywhere else.
 - Commit real channel data, credentials or analytics.
 - Put specs, plans or notes under `docs/`.
 - Download video or audio, sign in to YouTube, fake a token, rotate proxies, or retry after YouTube refuses.
