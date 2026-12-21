@@ -29,6 +29,7 @@ export interface ExtensionCompareResult {
 const STYLE = `
 body { font: 15px/1.5 system-ui, sans-serif; max-width: 1100px; margin: 24px auto; padding: 0 16px; color: #1d1d1f; }
 table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+.table-wrap { overflow-x: auto; max-width: 100%; }
 th, td { border: 1px solid #d8d8dc; padding: 6px 8px; text-align: left; vertical-align: top; }
 th { background: #f4f4f6; }
 details { border: 1px solid #d8d8dc; border-radius: 8px; padding: 8px 12px; margin: 12px 0; }

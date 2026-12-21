@@ -60,7 +60,7 @@ function reportHtml(): string {
 const enOf = (html: string) => html.slice(html.indexOf('<div class="en"'), html.indexOf('<div class="vi"'));
 const viOf = (html: string) => html.slice(html.indexOf('<div class="vi"'));
 
-test("the four report blocks stack full width, with a quick-jump bar in English and Vietnamese", () => {
+test("the report blocks stack full width, with a quick-jump bar to the drawn ones in English and Vietnamese", () => {
   const html = reportHtml();
   const english = enOf(html);
   const vietnamese = viOf(html);
@@ -73,48 +73,49 @@ test("the four report blocks stack full width, with a quick-jump bar in English 
   assert.match(html, /@media print\{[\s\S]*details\.line\{[^}]*break-inside:avoid/);
 
   assert.match(english, /<nav class="jump"/);
-  assert.match(english, /href="#keep-en"[^>]*>What drives views</);
+  // No keep line on this fixture: the section and its link are not drawn (spec 2026-12-21-report-one-fact-once).
+  assert.doesNotMatch(english, /href="#keep-en"/);
   assert.match(english, /href="#change-en"[^>]*>Channel playbook</);
-  assert.match(english, /href="#next-en"[^>]*>Next Video Blueprint</);
-  assert.match(english, /href="#channel-en"[^>]*>Build Your Channel Blueprint</);
-  assert.match(english, /id="keep-en"/);
+  assert.match(english, /href="#next-en"[^>]*>Next video patterns</);
+  assert.match(english, /href="#channel-en"[^>]*>Channel blueprint</);
+  assert.doesNotMatch(english, /id="keep-en"/);
   assert.match(english, /id="change-en"/);
   assert.match(english, /id="next-en"/);
   assert.match(english, /id="channel-en"/);
   assert.match(english, /class="col-cards"/);
   assert.match(english, /<details class="line" open>/);
-  assert.equal([...english.matchAll(/<nav class="jump"[\s\S]*?<\/nav>/g)][0]?.[0].match(/<a /g)?.length, 4);
+  assert.equal([...english.matchAll(/<nav class="jump"[\s\S]*?<\/nav>/g)][0]?.[0].match(/<a /g)?.length, 3);
 
   const nextAt = english.indexOf('id="next-en"');
   const channelAt = english.indexOf('id="channel-en"');
   assert.ok(nextAt >= 0 && channelAt > nextAt);
   const nextBlock = english.slice(nextAt, channelAt);
-  assert.match(nextBlock, /Next Video Blueprint/);
-  assert.doesNotMatch(nextBlock, /Build Your Channel Blueprint/);
+  assert.match(nextBlock, /Next video patterns/);
+  assert.doesNotMatch(nextBlock, /Channel blueprint/);
   assert.doesNotMatch(nextBlock, /data-blueprint-tab/);
   assert.doesNotMatch(english, /data-blueprint-tab/);
   assert.doesNotMatch(english, /role="tab"/);
   const channelBlock = english.slice(channelAt);
-  assert.match(channelBlock, /Build Your Channel Blueprint/);
+  assert.match(channelBlock, /Channel blueprint/);
   assert.match(channelBlock, /Copy A-to-Z Channel Blueprint Prompt/);
   assert.match(channelBlock, /class="col-cards"/);
   assert.match(english, /<details class="col next" id="next-en" open>/);
   assert.match(english, /<details class="col channel" id="channel-en" open>/);
 
   assert.match(vietnamese, /<nav class="jump"/);
-  assert.match(vietnamese, /href="#keep-vi"[^>]*>Công thức kéo view</);
+  assert.doesNotMatch(vietnamese, /href="#keep-vi"/);
   assert.match(vietnamese, /href="#change-vi"[^>]*>Khuôn mẫu &amp; dấu ấn kênh</);
-  assert.match(vietnamese, /href="#next-vi"[^>]*>Bản thiết kế video tiếp theo</);
-  assert.match(vietnamese, /href="#channel-vi"[^>]*>Bản thiết kế xây kênh</);
-  assert.match(vietnamese, /id="keep-vi"/);
+  assert.match(vietnamese, /href="#next-vi"[^>]*>Mẫu cho video tiếp theo</);
+  assert.match(vietnamese, /href="#channel-vi"[^>]*>Bản thiết kế kênh</);
+  assert.doesNotMatch(vietnamese, /id="keep-vi"/);
   assert.match(vietnamese, /id="change-vi"/);
   assert.match(vietnamese, /id="next-vi"/);
   assert.match(vietnamese, /id="channel-vi"/);
-  assert.equal([...vietnamese.matchAll(/<nav class="jump"[\s\S]*?<\/nav>/g)][0]?.[0].match(/<a /g)?.length, 4);
+  assert.equal([...vietnamese.matchAll(/<nav class="jump"[\s\S]*?<\/nav>/g)][0]?.[0].match(/<a /g)?.length, 3);
   assert.doesNotMatch(vietnamese, /Dựng bản thiết kế kênh A→Z/);
 });
 
-test("desktop stacks the four blocks, a narrow screen uses one card column, and print hides the jump bar", { timeout: 60_000 }, async () => {
+test("desktop stacks the blocks, a narrow screen uses one card column, and print hides the jump bar", { timeout: 60_000 }, async () => {
   const html = reportHtml();
   const dir = mkdtempSync(join(tmpdir(), "unbox-layout-"));
   const file = join(dir, "report.html");
@@ -125,7 +126,6 @@ test("desktop stacks the four blocks, a narrow screen uses one card column, and 
     await page.goto(pathToFileURL(file).href);
 
     const desktop = await page.evaluate(() => {
-      const keep = document.querySelector(".en #keep-en") as HTMLElement;
       const change = document.querySelector(".en #change-en") as HTMLElement;
       const next = document.querySelector(".en #next-en") as HTMLElement;
       const channel = document.querySelector(".en #channel-en") as HTMLElement;
@@ -135,13 +135,12 @@ test("desktop stacks the four blocks, a narrow screen uses one card column, and 
       const first = cards[0]?.getBoundingClientRect();
       const second = cards[1]?.getBoundingClientRect();
       return {
-        stacked: change.getBoundingClientRect().top >= keep.getBoundingClientRect().bottom - 1 && next.getBoundingClientRect().top >= change.getBoundingClientRect().bottom - 1 && channel.getBoundingClientRect().top >= next.getBoundingClientRect().bottom - 1,
+        stacked: next.getBoundingClientRect().top >= change.getBoundingClientRect().bottom - 1 && channel.getBoundingClientRect().top >= next.getBoundingClientRect().bottom - 1,
         channelWidth: channel.getBoundingClientRect().width,
         channelCards: channelCards.length,
         channelSideBySide: channelCards.length >= 2 && Math.abs(channelCards[0].getBoundingClientRect().top - channelCards[1].getBoundingClientRect().top) < 2 && channelCards[1].getBoundingClientRect().left >= channelCards[0].getBoundingClientRect().right - 1,
         channelOpen: (channel as HTMLDetailsElement).open,
         channelPromptVisible: Boolean(document.querySelector(".en #channel-en [data-blueprint-copy]")),
-        keepWidth: keep.getBoundingClientRect().width,
         changeWidth: change.getBoundingClientRect().width,
         sheetWidth: (document.querySelector(".en") as HTMLElement).getBoundingClientRect().width,
         cardCount: cards.length,
@@ -152,7 +151,7 @@ test("desktop stacks the four blocks, a narrow screen uses one card column, and 
       };
     });
     assert.equal(desktop.stacked, true);
-    assert.ok(desktop.keepWidth > desktop.sheetWidth * 0.9, `section width ${desktop.keepWidth} of ${desktop.sheetWidth}`);
+    assert.ok(desktop.changeWidth > desktop.sheetWidth * 0.9, `section width ${desktop.changeWidth} of ${desktop.sheetWidth}`);
     assert.ok(desktop.channelWidth > desktop.sheetWidth * 0.9, `channel section width ${desktop.channelWidth} of ${desktop.sheetWidth}`);
     assert.ok(desktop.channelCards >= 2, `channel cards ${desktop.channelCards}`);
     assert.equal(desktop.channelSideBySide, true);
@@ -185,17 +184,18 @@ test("desktop stacks the four blocks, a narrow screen uses one card column, and 
     await page.locator('label[for="lang-vi"]').click();
     await page.locator('.vi .jump a[href="#channel-vi"]').click();
     assert.equal(await page.evaluate(() => location.hash), "#channel-vi");
-    const viOpen = await page.evaluate(() => [...document.querySelectorAll(".vi details")].every((node) => (node as HTMLDetailsElement).open));
+    // The sections stay open; Evidence, the full Data table, prompts and the Download menu start closed.
+    const viOpen = await page.evaluate(() => [...document.querySelectorAll(".vi details.col")].every((node) => (node as HTMLDetailsElement).open));
     assert.equal(viOpen, true);
 
     await page.emulateMedia({ media: "print" });
     const printed = await page.evaluate(() => {
       const jump = document.querySelector(".vi .jump") as HTMLElement;
-      const keep = document.querySelector(".vi #keep-vi") as HTMLElement;
+      const change = document.querySelector(".vi #change-vi") as HTMLElement;
       const sheet = document.querySelector(".vi") as HTMLElement;
       return {
         jumpHidden: getComputedStyle(jump).display === "none",
-        fullWidth: keep.getBoundingClientRect().width > sheet.getBoundingClientRect().width * 0.9,
+        fullWidth: change.getBoundingClientRect().width > sheet.getBoundingClientRect().width * 0.9,
       };
     });
     assert.equal(printed.jumpHidden, true);

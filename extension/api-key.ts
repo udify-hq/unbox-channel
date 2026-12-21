@@ -11,3 +11,11 @@ export function readApiKey(all: Record<string, unknown>): string | undefined {
   const value = all[API_KEY_STORAGE_KEY];
   return typeof value === "string" ? normalizeApiKey(value) : undefined;
 }
+
+/** Options > My channel: one @handle, channel id or link. Stored on this machine only. */
+export const MY_CHANNEL_KEY = "myChannel";
+
+export function readMyChannel(all: Record<string, unknown>): string | undefined {
+  const value = all[MY_CHANNEL_KEY];
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
+}

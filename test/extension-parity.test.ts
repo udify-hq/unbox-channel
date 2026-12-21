@@ -38,7 +38,7 @@ describe("extension report parity", { concurrency: 1 }, () => {
     assert.equal(extension.html, cli.html);
     assert.equal(extension.markdown, cli.markdown);
     assert.equal(extension.json, cli.json);
-    assert.equal(extension.html.includes("Next Video Blueprint"), true);
+    assert.equal(extension.html.includes("Next video patterns"), true);
     assert.equal(extension.html.includes("<img"), false);
     assert.equal(extension.html.includes("i.ytimg.com"), false);
     assert.equal(extension.markdown.includes("## Your channel"), false);

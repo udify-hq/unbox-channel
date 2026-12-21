@@ -62,9 +62,9 @@ export function markdownToHtml(markdown: string, options: { headingOffset?: numb
       while (i < lines.length && lines[i]!.trim().startsWith("|")) rows.push(cells(lines[i++]!));
       i -= 1;
       out.push(
-        `<table><thead><tr>${head.map((cell) => `<th>${inline(cell)}</th>`).join("")}</tr></thead><tbody>${rows
+        `<div class="table-wrap"><table><thead><tr>${head.map((cell) => `<th>${inline(cell)}</th>`).join("")}</tr></thead><tbody>${rows
           .map((row) => `<tr>${row.map((cell) => `<td>${inline(cell)}</td>`).join("")}</tr>`)
-          .join("")}</tbody></table>`,
+          .join("")}</tbody></table></div>`,
       );
       continue;
     }

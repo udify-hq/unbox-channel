@@ -51,8 +51,8 @@
       color: var(--btnink);
       font-weight: 600;
     }
-    .hint, #saved { margin: 8px 0 0; color: var(--mut); font-size: 13px; }
-    #saved:empty { display: none; }
+    .hint, #saved, #mine-saved { margin: 8px 0 0; color: var(--mut); font-size: 13px; }
+    #saved:empty, #mine-saved:empty { display: none; }
     .card p { margin: 0; color: var(--mut); font-size: 13px; }
     h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
     ol { margin: 10px 0 0; padding-left: 20px; color: var(--mut); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
@@ -72,6 +72,17 @@
         <p class="hint">Sent only to www.googleapis.com, and only when a key is saved. Leave it empty to read public pages.</p>
       </form>
       <p id="saved"></p>
+    </section>
+    <section class="card">
+      <form id="mine">
+        <label for="my-channel" id="mine-label">My channel (optional)</label>
+        <div class="keyrow">
+          <input id="my-channel" type="text" autocomplete="off" spellcheck="false" placeholder="@yourhandle or channel link">
+          <button type="submit" id="mine-save">Save</button>
+        </div>
+        <p class="hint" id="mine-hint">When set, each breakdown also reads your channel and shows it next to the channel you break down, under Your channel. Leave it empty to skip that read.</p>
+      </form>
+      <p id="mine-saved"></p>
     </section>
     <section class="card">
       <h2>Get a free key</h2>

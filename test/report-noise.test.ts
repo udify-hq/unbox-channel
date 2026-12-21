@@ -224,7 +224,7 @@ test("reader-facing report text uses plain language in English and Vietnamese", 
   assert.match(html, /Đọc từ trang YouTube công khai\./);
   assert.equal(html.includes("public-pages"), false);
   assert.match(html, /What drives views/);
-  assert.match(html, /<details open>/);
+  assert.match(html, /<details class="evidence-block">/);
   assert.doesNotMatch(html, /needs an agent to label them/);
 
   const selection = selectBreakdown(snapshot, NOW);

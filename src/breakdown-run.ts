@@ -65,6 +65,10 @@ export interface BreakdownRunInput {
   noOpen?: boolean;
   /** One snapshot JSON file. A live handle, id or URL is refused and nothing is fetched. */
   mine?: string;
+  /** The extension's "My channel": a handle, id or link read live after the reference. A failed read leaves it out and the run goes on. */
+  mineRef?: string;
+  /** Your channel as a snapshot already in memory (tests, and the extension when it has one). */
+  mineSnapshot?: ChannelSnapshot;
   /** Node's version string. Below 22 blocks before a read. Default is this process. */
   nodeVersion?: string;
   /** When set, Chrome is checked once. A miss prints one line and the run continues. */
@@ -343,7 +347,38 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
       return fail(message.endsWith("\n") ? message : `${message}\n`);
     }
   }
-  let mineSnapshot: ChannelSnapshot | undefined;
+  let mineSnapshot: ChannelSnapshot | undefined = input.mineSnapshot;
+  if (mineSnapshot === undefined && input.mine === undefined && input.mineRef !== undefined && input.mineRef.trim() !== "") {
+    // Said before it happens (spec 2026-12-21-extension-compare-mine-video). Comments and frames are not read for it.
+    const said = `Also reading your channel ${input.mineRef.trim()}.\n`;
+    emitErr(said);
+    input.onProgress?.(said);
+    const key = resolvedApiKey(input.apiKey);
+    try {
+      mineSnapshot = await fetchChannel(input.mineRef.trim(), {
+        ...(key ? { apiKey: key } : {}),
+        ...(input.fetcher ? { fetcher: input.fetcher } : {}),
+        imageFetcher: null,
+        ...(input.now !== undefined ? { now: input.now } : {}),
+        ...(input.history !== undefined ? { history: input.history } : {}),
+        frames: false,
+        comments: false,
+        ...(input.fetchCache !== undefined ? { cache: input.fetchCache } : {}),
+        ...(input.isCurrent ? { isCurrent: input.isCurrent } : {}),
+      });
+    } catch (caught) {
+      if (caught instanceof RunStopped) return { status: 0, stdout: out.join(""), stderr: err.join("") };
+      const message = caught instanceof Error ? caught.message.trim() : String(caught);
+      emitErr(`Your channel could not be read (${message.replace(/\.$/, "")}). The report leaves it out.\n`);
+    }
+    if (mineSnapshot !== undefined) {
+      const refId = realChannelId(snapshot.channel.id);
+      if (refId !== undefined && refId === realChannelId(mineSnapshot.channel.id)) {
+        emitErr("Your channel is the channel being broken down, so it is not put next to itself.\n");
+        mineSnapshot = undefined;
+      }
+    }
+  }
   if (input.mine !== undefined) {
     try {
       mineSnapshot = loadSnapshot(input.mine);
@@ -492,7 +527,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   const keep = reportLines(result.keep);
   const change = reportLines(result.change);
   const report = buildReport(teardown, { keep, change, transcriptBreakdown: true, transcriptsRead: { read: result.readable, of: result.selected } });
-  const saved = saveReport(report, renderHtml(report, { markdown: renderMarkdown(teardown), lang: input.lang === "vi" ? "vi" : "en", nextVideoIdeas: { ideas: nextVideoIdeas, breakdown: result }, ...(input.orgLinks === false ? { orgLinks: false } : {}) }), input.html ? { copyTo: input.html } : {});
+  const saved = saveReport(report, renderHtml(report, { markdown: renderMarkdown(teardown), lang: input.lang === "vi" ? "vi" : "en", nextVideoIdeas: { ideas: nextVideoIdeas, breakdown: result }, ...(mine ? { mine } : {}), ...(input.orgLinks === false ? { orgLinks: false } : {}) }), input.html ? { copyTo: input.html } : {});
   emitErr(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
   let cardPath: string | undefined;
   if (chat) {

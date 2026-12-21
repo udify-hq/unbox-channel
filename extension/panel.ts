@@ -3,7 +3,7 @@
  * See full report is the HTML this panel already built. It does not call the CLI.
  */
 import { UPLOAD_HISTORY_UNREAD } from "../src/ingest/upload-note.ts";
-import { API_KEY_STORAGE_KEY, readApiKey, SAVED_REPORT_KEY } from "./api-key.ts";
+import { API_KEY_STORAGE_KEY, readApiKey, readMyChannel, SAVED_REPORT_KEY } from "./api-key.ts";
 import { runExtensionCompare, type ExtensionCompareInput, type ExtensionCompareResult } from "./compare.ts";
 import { runExtensionVideo, type ExtensionVideoInput, type ExtensionVideoResult } from "./video.ts";
 import { applyPanelText, compareSummary, videoSummary, PANEL_LANG_KEY, panelText, pickPanelLang, type PanelLang } from "./panel-i18n.ts";
@@ -91,6 +91,8 @@ export function panelStep(line: string, lang: PanelLang = "en"): PanelStep | und
   const videos = /^Read video (\d+) of (\d+)/.exec(text);
   if (videos) return { id: "channel", label: panelText(lang, "readingChannel"), done: Number(videos[1]), total: Number(videos[2]) };
   if (text.startsWith("Reading the upload history")) return { id: "history", label: panelText(lang, "readingHistory") };
+  const mine = /^Also reading your channel (.+)\.$/.exec(text);
+  if (mine) return { id: "history", label: `${panelText(lang, "readingMine")} · ${mine[1]}` };
   return undefined;
 }
 
@@ -589,6 +591,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
         refs: panelChannelRefs(channel),
         ...panelFetchOptions(),
         ...(readApiKey(all) ? { apiKey: readApiKey(all) } : {}),
+        ...(readMyChannel(all) ? { mine: readMyChannel(all) } : {}),
         lang: "en",
         cache: true,
         isCurrent: current,

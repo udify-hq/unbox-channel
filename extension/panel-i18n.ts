@@ -51,6 +51,7 @@ const EN = {
   comparing: "Reading the channels, one at a time",
   videoRun: "Break down this video",
   readingVideo: "Reading the video",
+  readingMine: "Also reading your channel",
 };
 
 export type PanelKey = keyof typeof EN;
@@ -100,6 +101,7 @@ const VI: Record<PanelKey, string> = {
   comparing: "Đang đọc từng kênh một",
   videoRun: "Phân tích video này",
   readingVideo: "Đang đọc video",
+  readingMine: "Đọc thêm kênh của bạn",
 };
 
 export const PANEL_TEXT: Record<PanelLang, Record<PanelKey, string>> = { en: EN, vi: VI };

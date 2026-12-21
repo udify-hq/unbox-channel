@@ -323,13 +323,14 @@ test("test 4: channel name and video titles are the same strings in both blocks"
   }
 });
 
-test("test 5: Vietnamese keeps the English commands and drops the banned claims", () => {
+test("test 5: Vietnamese names the next steps without CLI commands and drops the banned claims", () => {
   const noKey = buildReport(teardownChannel(example("no-dates-channel"), { now: NOW }));
   const withCommands = buildReport(teardownChannel(withTop, { now: NOW }), { commands: { diff: true, video: true, channels: true, mine: true } });
   const vi = blocks(renderHtml(noKey)).vi + blocks(renderHtml(withCommands)).vi;
   assert.match(vi, /YOUTUBE_API_KEY/);
-  assert.match(vi, /unbox diff --title &quot;\.\.\.&quot;/);
-  assert.match(vi, /unbox video /);
+  // The HTML is read by people who may not use a terminal, so steps are named in words, not commands.
+  assert.doesNotMatch(vi, /unbox diff --title|unbox video |<code>/);
+  assert.match(vi, /So tiêu đề nháp của bạn với kênh này\./);
   assert.match(vi, /https:\/\/github\.com\/udify-hq\/unbox-channel#try-it/);
   assert.match(vi, /Công thức kéo view/);
   assert.doesNotMatch(vi.replaceAll("Công thức kéo view", ""), /công thức|đảm bảo|điểm viral/i);
@@ -430,13 +431,13 @@ test("the report stays light, including when a dark colour scheme is preferred",
   assert.match(css, /--ink:#1c2433/);
 });
 
-test("Evidence and Bằng chứng start open, and print still opens every details element", () => {
+test("Evidence and Bằng chứng start closed, and print still opens every details element", () => {
   const html = renderHtml(buildReport(teardownChannel(withTop, { now: NOW })), { markdown: renderMarkdown(teardownChannel(withTop, { now: NOW })) });
   const { en, vi } = blocks(html);
-  const enDetails = en.match(/<details class="section evidence-block"[^>]*>/)?.[0] ?? "";
-  const viDetails = vi.match(/<details class="section evidence-block"[^>]*>/)?.[0] ?? "";
-  assert.equal(enDetails, `<details class="section evidence-block" open>`);
-  assert.equal(viDetails, `<details class="section evidence-block" open>`);
+  const enDetails = en.match(/<details class="evidence-block"[^>]*>/)?.[0] ?? "";
+  const viDetails = vi.match(/<details class="evidence-block"[^>]*>/)?.[0] ?? "";
+  assert.equal(enDetails, `<details class="evidence-block">`);
+  assert.equal(viDetails, `<details class="evidence-block">`);
   assert.match(en, /<summary><h2>Evidence<\/h2><\/summary>/);
   assert.match(vi, /<summary><h2>Bằng chứng<\/h2><\/summary>/);
   assert.match(en, /Most viewed/);

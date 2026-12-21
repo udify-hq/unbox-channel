@@ -470,8 +470,8 @@ export const NOT_IN_THIS_VERSION_VI: Record<string, string> = {
 export const COL_VI = {
   keep: { title: "Công thức kéo view", sub: "" },
   change: { title: "Khuôn mẫu & dấu ấn kênh", sub: "Các đặc điểm lặp lại đều đặn ở tiêu đề, thumbnail, thời lượng và chủ đề của kênh này." },
-  next: { title: "Bản thiết kế video tiếp theo", sub: "" },
-  channel: { title: "Bản thiết kế xây kênh", sub: "" },
+  next: { title: "Mẫu cho video tiếp theo", sub: "" },
+  channel: { title: "Bản thiết kế kênh", sub: "" },
 };
 
 /** Timeline captions. The same points are drawn once per language. */

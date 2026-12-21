@@ -52,10 +52,11 @@ test("a 12-video channel shows the small-sample badge and still shows what we ca
   const html = renderHtml(r);
   assert.match(html, /Small sample \(12 videos\)/);
   assert.match(html, /Mẫu nhỏ \(12 video\)/);
-  assert.match(html, /What we can already tell/);
-  assert.match(html, /Những gì đã thấy được/);
+  // What we can already tell now sits in "This channel", each fact once.
+  assert.match(html, /<h2>This channel<\/h2>/);
+  assert.match(html, /<h2>Kênh này<\/h2>/);
   assert.match(html, /Fictional linen notes 11/);
-  assert.match(html, /Các lần đăng cách nhau 7 ngày/);
+  assert.match(html, /cách nhau 7 ngày/);
   assert.equal(html.includes("No clear pattern:"), false);
 });
 
@@ -84,10 +85,10 @@ test("a measured channel leads with the breakout count, and shows what we can al
   assert.match(bullets, /median views of the others/);
   assert.match(bullets, /Typical length is 12 minutes/);
   const html = renderHtml(r);
-  const sectionAt = html.indexOf("What we can already tell");
+  const sectionAt = html.indexOf('id="this-channel-en"');
   const usualAt = html.indexOf("normal views of the");
   assert.ok(sectionAt >= 0 && usualAt > sectionAt);
-  assert.match(html, /Những gì đã thấy được/);
+  assert.match(html, /<h2>Kênh này<\/h2>/);
   assert.match(html, /lượt xem thường của/);
   assert.match(html, /Không video nào trong \d+ video có lượt xem gấp 3 lần/);
 });
@@ -140,9 +141,9 @@ test("a one-day gap stays singular in the report", () => {
   assert.equal(bullets.includes("1 days"), false);
   assert.equal(r.headline.text.includes("1 days"), false);
   const html = renderHtml(r);
-  assert.match(html, /Các lần đăng cách nhau 1 ngày/);
-  assert.match(html, /Typical length is 12 minutes/);
-  assert.match(html, /Độ dài thường gặp là 12 phút/);
+  assert.match(html, /cách nhau 1 ngày/);
+  assert.match(html, /Sweet-spot video length/);
+  assert.match(html, /Độ dài vàng/);
   assert.match(html, /Some labels may be tuned as we learn more\./);
   assert.equal(html.includes("Labels marked provisional"), false);
   assert.match(html, /Một số cách gọi có thể được chỉnh khi chúng tôi biết thêm\./);

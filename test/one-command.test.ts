@@ -259,7 +259,7 @@ test("the HTML file keeps English breakdown lines and shows the count once", asy
   });
 });
 
-test("the English lead and the Vietnamese fallback both keep the count beside the recurrence mark", async () => {
+test("the English and Vietnamese cards both keep the count beside the recurrence mark", async () => {
   await withCache(async (dir) => {
     const file = join(dir, "channel.json");
     writeFileSync(file, JSON.stringify(snapshot()));
@@ -277,12 +277,13 @@ test("the English lead and the Vietnamese fallback both keep the count beside th
     const html = readFileSync(reportLine.slice("Report: ".length), "utf8");
     const enAt = html.indexOf('<div class="en" lang="en">');
     const viAt = html.indexOf('<div class="vi" lang="vi">');
-    const enLead = html.slice(enAt, viAt).match(/<p class="lead">([^<]*)<\/p>/)?.[1] ?? "";
-    const viLead = html.slice(viAt).match(/<p class="lead">([^<]*)<\/p>/)?.[1] ?? "";
-    assert.match(enLead, /Title: Direct &quot;you&quot; \(2 of 2\)/);
-    assert.doesNotMatch(enLead, /seen in 2 of 2|provisional/);
-    assert.match(viLead, /Tiêu đề: Gọi thẳng người xem \(&quot;you&quot;\), 2 trên 2/);
-    assert.doesNotMatch(viLead, /Titles|provisional|Hay gặp hơn/);
+    // The lead repeated the cards, so the page shows each line once, in its card, with its count beside it.
+    assert.doesNotMatch(html, /<p class="lead">/);
+    const viCards = [...html.slice(viAt).matchAll(/<span class="text">([^<]*)<\/span>/g)].map((match) => match[1] ?? "");
+    assert.ok(viCards.some((phrase) => /Gọi thẳng người xem/.test(phrase)), viCards.join(" | "));
+    assert.ok(viCards.every((phrase) => !/Titles|provisional|Hay gặp hơn/.test(phrase)));
+    assert.match(html.slice(enAt, viAt), /<b>2 of 2<\/b>/);
+    assert.match(html.slice(viAt), /<b>2 trên 2<\/b>/);
     const phrases = [...html.matchAll(/<span class="text">([^<]*)<\/span>/g)].map((match) => match[1] ?? "");
     assert.ok(phrases.some((phrase) => phrase.includes("Title: Direct")));
     assert.ok(phrases.every((phrase) => !phrase.includes("seen in 2 of 2")));
@@ -332,12 +333,12 @@ test("a finished breakdown with no keep line and no change line does not fall ba
     const enAt = html.indexOf('<div class="en" lang="en">');
     const viAt = html.indexOf('<div class="vi" lang="vi">');
     const en = html.slice(enAt, viAt);
-    const keepAt = en.indexOf('<details class="col keep"');
-    const changeAt = en.indexOf('<details class="col change"');
-    const keepColumn = keepAt >= 0 && changeAt > keepAt ? en.slice(keepAt, changeAt) : "";
-    assert.match(keepColumn, /No clear pattern among top videos yet\./);
-    assert.doesNotMatch(keepColumn, /class="text"/);
-    assert.doesNotMatch(keepColumn, /Contains a number/);
+    // An empty "What drives views" is not drawn; About says why, and no trait card fills it.
+    assert.doesNotMatch(en, /<details class="col keep"/);
+    const about = en.slice(en.indexOf('class="section about"'));
+    assert.match(about, /<b>What drives views<\/b>: No clear pattern among top videos yet\./);
+    const cards = [...en.matchAll(/<span class="text">([^<]*)<\/span>/g)].map((match) => match[1] ?? "");
+    assert.ok(cards.every((phrase) => !phrase.includes("Contains a number")), cards.join(" | "));
     assert.doesNotMatch(html, /channel breakdown from transcripts/);
     assert.doesNotMatch(html, /phân tích kênh từ transcript/);
   });

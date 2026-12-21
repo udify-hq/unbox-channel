@@ -120,10 +120,10 @@ test("HTML uses the three reverse-engineering blocks and hides copy-policing lab
   const { en, vi } = blocks(html);
   assert.match(en, /What drives views/);
   assert.match(en, /Channel playbook/);
-  assert.match(en, /Next Video Blueprint/);
+  assert.match(en, /Next video patterns/);
   assert.match(vi, /Công thức kéo view/);
   assert.match(vi, /Khuôn mẫu &amp; dấu ấn kênh|Khuôn mẫu & dấu ấn kênh/);
-  assert.match(vi, /Bản thiết kế video tiếp theo/);
+  assert.match(vi, /Mẫu cho video tiếp theo/);
   assert.match(en, new RegExp(FOOTER_EN.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.match(vi, new RegExp(FOOTER_VI.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.doesNotMatch(en, POLICE);
@@ -138,15 +138,19 @@ test("HTML uses the three reverse-engineering blocks and hides copy-policing lab
   assert.doesNotMatch(vi, BANNED);
 });
 
-test("every HTML details element is open, including evidence and line evidence", () => {
+test("sections and line evidence start open; Evidence, the full Data table, prompts and the menu start closed", () => {
   const teardown = teardownChannel(snapshotOf(12), { now: NOW });
   const html = renderHtml(buildReport(teardown), { markdown: renderMarkdown(teardown) });
   const tags = html.match(/<details\b[^>]*>/g) ?? [];
   assert.ok(tags.length > 0, "report has details");
-  for (const tag of tags) assert.match(tag, /\sopen(?:\s|>)/);
-  assert.equal(html.includes("<details>"), false);
+  // Spec 2026-12-21-report-one-fact-once: these four start closed, everything else starts open.
+  const closed = /class="(?:evidence-block|data|report-menu)"|^<details>$/;
+  for (const tag of tags) {
+    if (closed.test(tag)) assert.doesNotMatch(tag, /\sopen(?:\s|>)/);
+    else assert.match(tag, /\sopen(?:\s|>)/);
+  }
   assert.equal(html.includes('<details class="line">'), false);
-  assert.equal(html.includes('<details class="section evidence-block">'), false);
+  assert.match(html, /<details class="evidence-block">/);
 });
 
 test("the extension panel Download menu starts closed", () => {

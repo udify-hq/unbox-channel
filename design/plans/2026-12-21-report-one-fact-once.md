@@ -1,0 +1,12 @@
+# Plan: report, each fact once (#251)
+
+Spec: [design/specs/2026-12-21-report-one-fact-once.md](../specs/2026-12-21-report-one-fact-once.md). Fixture: `examples/channels/outliers-channel.json` unless named. All tests in `test/report-one-fact-once.test.ts` unless named.
+
+1. **Top row menu.** `reportMenu()` in `src/report/html.ts` puts Download PDF (CLI only), Copy summary, Download card image and the share links in one closed `details.report-menu`, before the channel line. `src/report/page-script.ts` reads the summary and card lines from that menu. Test: the menu holds every control, and menu < meta < h1 < In short. `test/copy-summary-pdf.test.ts` opens the menu before clicking.
+2. **This channel.** `thisChannelBlock()` draws the key figures, then the Channel DNA and "what we can already tell" bullets whose topic no card shows (`fewVideoBulletsWithTopic` in `src/report/headline.ts`). The lead paragraph, the DNA card and the few-video section go. The estimate label prints once, here, or under Opening hooks when nothing above shows a ratio. Tests: 5.2× and the cadence at most twice in visible prose; `test/channel-dna.test.ts`, `test/hook-comparison.test.ts`.
+3. **Blueprints.** `channelBlueprintPanel()` drops positioning and system lines that repeat This channel and leaves out an empty card. Headings: Next video patterns / Mẫu cho video tiếp theo, Channel blueprint / Bản thiết kế kênh (`src/report/wording.ts`). Prompts sit in a closed "Show the prompt" with the copy button visible. Test: the h2 names, and no old blueprint heading in the HTML.
+4. **Empty sections hidden.** A section with no content is not drawn, has no nav link, and About lists it with its reason. Viewer insights too, when no comment was read. Tests: hidden keep and next on a fixture with no breakdown; `test/comment-themes.test.ts`, `test/surface-labels.test.ts`, `test/one-command.test.ts`.
+5. **No CLI flags.** `wordFlags()` rewords "--more N" and the transcript-file step; steps print no `<code>` command. Test: no `--[a-z]` outside Evidence; `test/report.test.ts` test 5.
+6. **Data table.** The 5 most viewed videos show; "Show all N videos" opens the full table in upload order. Tests: 6 rows (with the header), sorted by views.
+7. **Evidence.** Closed `details.evidence-block`, drawn with `markdownToHtml` (tables wrapped for phones), without In short, Channel DNA and Viewer insights. Tests: no `## ` or `|---`, Most viewed and Newest once; `test/html-mobile-tables.test.ts`.
+8. **Docs.** `docs/reference.md` describes the new layout.

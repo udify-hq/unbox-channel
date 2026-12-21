@@ -180,7 +180,7 @@ test("Vietnamese lineText translates every visual keep and change line", () => {
   }
 });
 
-test("English and Vietnamese HTML keep the visual description in the lead and the columns", () => {
+test("English and Vietnamese HTML keep the visual description in the columns, once", () => {
   const grey = buildVisualLines({ videos: nine((n) => videoLine(n, undefined, "light grey")) });
   const html = htmlOf(grey);
   const en = slice(html, "en");
@@ -190,7 +190,7 @@ test("English and Vietnamese HTML keep the visual description in the lead and th
   assert.equal(en.includes(">light grey<") || />light grey\./.test(en), false);
   assert.match(vi, /Hầu hết khung hình xem trước trông xám nhạt/);
   assert.equal(COUNT_ONLY.test(vi), false);
-  assert.match(vi, /Điều làm kênh của bạn trông giống kênh này: Hình ảnh: Hầu hết khung hình xem trước trông xám nhạt/);
+  assert.doesNotMatch(vi, /Điều làm kênh của bạn trông giống kênh này:/);
 
   const framed = buildVisualLines({ videos: nine((n) => videoLine(n, { framing: "close-up" })) });
   const framedHtml = htmlOf(framed);
@@ -203,6 +203,6 @@ test("English and Vietnamese HTML keep the visual description in the lead and th
   const titledHtml = htmlOf(titled);
   assert.match(slice(titledHtml, "en"), /On-screen text is mostly a title card/);
   assert.match(slice(titledHtml, "vi"), /Chữ trên hình chủ yếu là thẻ tiêu đề/);
-  assert.match(slice(titledHtml, "vi"), /Hay gặp hơn ở các video đứng đầu: Hình ảnh: Chữ trên hình chủ yếu là thẻ tiêu đề/);
+  assert.doesNotMatch(slice(titledHtml, "vi"), /Hay gặp hơn ở các video đứng đầu:/);
   assert.equal(COUNT_ONLY.test(slice(titledHtml, "vi")), false);
 });

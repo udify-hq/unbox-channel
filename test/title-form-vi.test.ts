@@ -98,7 +98,7 @@ test("the Vietnamese report and the extension VI view do not print English title
   const shown = htmlWithLang(renderHtml(buildReport(teardown)), "vi");
   assert.match(shown, /id="lang-vi" checked/);
   const vi = viSlice(shown);
-  assert.match(vi, /Những gì đã thấy được/);
+  assert.match(vi, /<h2>Kênh này<\/h2>/);
   assert.match(vi, /Tiêu đề: 6 từ trở xuống/);
   assert.match(vi, /Tiêu đề: 11 từ trở lên/);
   assert.match(vi, /Tiêu đề: Có chứa con số/);

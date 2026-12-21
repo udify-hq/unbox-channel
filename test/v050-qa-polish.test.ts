@@ -77,7 +77,7 @@ test("the Vietnamese next-video block writes idea lines and directions in Vietna
     lang: "vi",
   });
   const vi = viOf(html);
-  const next = vi.slice(vi.indexOf("Bản thiết kế video tiếp theo"));
+  const next = vi.slice(vi.indexOf("Mẫu cho video tiếp theo"));
   assert.match(next, /Video tiếp theo có thể trả lời câu hỏi của người xem về kettle/);
   assert.match(next, /Mẫu ở các video đứng đầu:/);
   assert.doesNotMatch(next, /A next video can answer/);
@@ -102,7 +102,10 @@ test("the Vietnamese next-video block writes idea lines and directions in Vietna
     lang: "vi",
   });
   const emptyVi = viOf(emptyHtml);
-  const emptyNext = emptyVi.slice(emptyVi.indexOf("Bản thiết kế video tiếp theo"), emptyVi.indexOf("Đây là mẫu của riêng kênh này"));
+  // With no idea the section is hidden and About gives the reason.
+  const reasonAt = emptyVi.indexOf("<b>Mẫu cho video tiếp theo</b>");
+  assert.ok(reasonAt > emptyVi.indexOf('class="section about"'));
+  const emptyNext = emptyVi.slice(reasonAt, emptyVi.indexOf("</li>", reasonAt));
   assert.match(emptyNext, /Chưa có ý tưởng đủ bằng chứng/);
   assert.match(emptyNext, /video đứng đầu và \d+ video còn lại/);
   assert.doesNotMatch(emptyNext, /top videos|needed|Not measured|No idea with enough evidence/);
