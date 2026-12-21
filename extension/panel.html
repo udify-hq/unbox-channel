@@ -107,6 +107,10 @@
     body[data-state="running"] #note,
     body[data-state="done"] #note { display: none; }
     body[data-state="done"] #report { flex: 1 1 auto; min-height: 320px; }
+    #recent h2 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--mut); }
+    #recent-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+    #recent-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .recent-open { text-align: left; }
     #actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .langs { margin-left: auto; display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--card); }
     .langs button { border: 0; background: none; color: var(--mut); font: 600 13px/1 system-ui, sans-serif; padding: 8px 12px; border-radius: 999px; }
@@ -175,6 +179,10 @@
         <p class="lede" data-i18n="aboutMinute">About a minute. You can keep browsing.</p>
       </form>
     </div>
+    <section id="recent" hidden>
+      <h2 data-i18n="recent">Recent</h2>
+      <ul id="recent-list"></ul>
+    </section>
     <p id="note"><span data-i18n="note">A background tab may use your YouTube session.</span> <button type="button" class="why" id="why" data-i18n="why">Why?</button></p>
     <p id="why-text" hidden data-i18n="whyText">If you are signed in to YouTube, a background tab uses your YouTube session and may add the videos to your watch history.</p>
     <section id="running" class="card" hidden>

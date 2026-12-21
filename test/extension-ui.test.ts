@@ -277,6 +277,8 @@ describe("extension ui states", { concurrency: 1 }, () => {
       assert.equal(ids["lang-vi-btn"].getAttribute("aria-pressed"), "true");
       assert.match(shownReport(ids.report), /id="lang-vi" checked/);
       assert.equal(store.panelLang, "vi");
+      // The finished run joins the Recent list (design/specs/2026-12-21-panel-recent-reports.md).
+      assert.equal((store.recentReports as Array<{ channelId: string }>)[0].channelId, channel);
     } finally {
       globalThis.fetch = previous;
     }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { applyPanelText, PANEL_LANG_KEY, PANEL_TEXT, panelText, pickPanelLang } from "../extension/panel-i18n.ts";
-import { panelStep, plainRunError } from "../extension/panel.ts";
+import { doneSummary, panelStep, plainRunError } from "../extension/panel.ts";
 
 const keysIn = (html: string): string[] => [...html.matchAll(/data-i18n="([a-zA-Z]+)"/g)].map((m) => m[1]);
 
@@ -53,5 +53,11 @@ describe("panel language", () => {
     assert.equal(panelStep("Read video 2 of 40\n", "vi")?.label, "Đang đọc kênh");
     assert.equal(plainRunError("Failed to fetch\n", "vi"), "YouTube không phản hồi. Hãy kiểm tra kết nối rồi thử lại.");
     assert.equal(plainRunError("asked for a verification\n", "vi"), "YouTube yêu cầu xác minh nhanh. Hãy mở YouTube trong một tab rồi thử lại.");
+  });
+
+  it("writes the done line in the panel language", () => {
+    assert.equal(doneSummary("en", "@fictional", 4, 2), "✓ @fictional · 4 videos · 2 min");
+    assert.equal(doneSummary("vi", "@fictional", 4, 2), "✓ @fictional · 4 video · 2 phút");
+    assert.equal(doneSummary("en", "@fictional", undefined, 1), "✓ @fictional · 1 min");
   });
 });

@@ -13,6 +13,7 @@ import { REPORT_HTML, REPORT_PAGE, REPORT_READY } from "./report-frame-core.ts";
 import { runGuard } from "./run-guard.ts";
 import { runExtensionBreakdown } from "./run.ts";
 import { cacheWriter, clearExtensionData, fillCacheMap, installMemoryCache } from "./storage-cache.ts";
+import { addRecent, readRecent, RECENT_KEY, removeRecent, reportIdentity, writeRecent, type RecentReport } from "./recent-reports.ts";
 import { TRANSCRIPT_NOTE } from "./transcript-tab.ts";
 
 export { TRANSCRIPT_NOTE };
@@ -26,6 +27,15 @@ interface SavedReport {
   summary?: string;
   /** The progress log. Empty when a saved report has none, so Show details stays hidden. */
   log?: string;
+  /** Long-form videos and minutes, so the done line can be written in either language. */
+  videos?: number;
+  minutes?: number;
+}
+
+/** The one-line done summary in the panel language. */
+export function doneSummary(lang: PanelLang, channel: string, videos: number | undefined, minutes: number): string {
+  const count = videos === undefined ? "" : ` · ${videos} ${lang === "vi" ? "video" : "videos"}`;
+  return `✓ ${channel}${count} · ${minutes} ${lang === "vi" ? "phút" : "min"}`;
 }
 
 /** Swap the report's own language control. Does not read YouTube again. */
@@ -267,6 +277,8 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   const store = new Map<string, string>();
   const writer = cacheWriter(() => api);
   let saved: SavedReport | undefined;
+  let recent: RecentReport[] = [];
+  let hasKey = false;
   // The panel follows a saved choice, then the browser language. The report opens in the same language.
   let lang: PanelLang = pickPanelLang(undefined, typeof navigator === "undefined" ? undefined : navigator.language);
   applyPanelText(doc, lang);
@@ -285,7 +297,16 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     if (button) button.textContent = panelText(next, button.getAttribute("aria-expanded") === "true" ? "hideDetails" : "showDetails");
     if (remember) void api.storage.local.set({ [PANEL_LANG_KEY]: next });
     if (saved) assignReportFrame(frame, htmlWithLang(saved.html, next));
+    const summary = doc.querySelector("#summary");
+    if (summary && saved && doc.body?.getAttribute?.("data-state") === "done") summary.textContent = summaryOf(saved);
+    // A run in progress keeps its step, in the new language.
+    const step = doc.querySelector("#step");
+    if (step && doc.body?.getAttribute?.("data-state") === "running") step.textContent = panelStep(lastLine, next)?.label ?? panelText(next, "readingChannel");
+    renderRecent();
   };
+  const summaryOf = (report: SavedReport): string =>
+    report.minutes === undefined ? (report.summary ?? `✓ ${report.channel}`) : doneSummary(lang, report.channel, report.videos, report.minutes);
+  let lastLine = "";
   const show = (report: SavedReport, next: PanelLang = lang): void => {
     saved = report;
     lang = next;
@@ -310,23 +331,61 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     fillCacheMap(store, all);
     installMemoryCache(store, writer.persist);
     if (all[PANEL_LANG_KEY] === "en" || all[PANEL_LANG_KEY] === "vi") setLang(all[PANEL_LANG_KEY], false);
-    if (isSaved(all[SAVED_REPORT_KEY])) {
-      const report = all[SAVED_REPORT_KEY];
-      input.value = report.channel;
-      progress.textContent = report.log ?? "";
-      setState("done");
-      const summary = doc.querySelector("#summary");
-      if (summary) summary.textContent = report.summary ?? `✓ ${report.channel}`;
-      showEl("done-line", true);
-      showEl("details", Boolean(report.log?.trim()));
-      showEl("partial", reportWasPartial(report.html));
-      // A saved key already reads the whole history, so the banner does not send the creator back to Options.
-      showEl("add-key", !readApiKey(all));
-      show(report);
-    }
+    hasKey = Boolean(readApiKey(all));
+    recent = readRecent(all);
+    // A report saved by an older version joins the list once, so it is not lost on update.
+    if (recent.length > 0 && !Array.isArray(all[RECENT_KEY])) void writeRecent(api, recent).then((kept) => (recent = kept));
+    renderRecent();
+    // The last report opens again only while it is still in the list: a removed report stays removed.
+    const last = all[SAVED_REPORT_KEY];
+    if (isSaved(last) && recent.some((row) => row.channelId === reportIdentity(last.json, last.channel).channelId)) openSaved(last);
   });
   fillFromPage();
   onActiveTabChange(fillFromPage, api);
+
+  /** Show a finished report in the done state. Reads nothing from YouTube. */
+  const openSaved = (report: SavedReport): void => {
+    input.value = report.channel;
+    progress.textContent = report.log ?? "";
+    setState("done");
+    const summary = doc.querySelector("#summary");
+    if (summary) summary.textContent = summaryOf(report);
+    showEl("done-line", true);
+    showEl("details", Boolean(report.log?.trim()));
+    showEl("partial", reportWasPartial(report.html));
+    // A saved key already reads the whole history, so the banner does not send the creator back to Options.
+    showEl("add-key", !hasKey);
+    show(report);
+  };
+
+  /** The Recent list, shown in the idle state only. Built with textContent: titles are other people's text. */
+  const renderRecent = (): void => {
+    const list = doc.querySelector<HTMLElement>("#recent-list");
+    showEl("recent", recent.length > 0 && doc.body?.getAttribute?.("data-state") === "idle");
+    if (!list || typeof doc.createElement !== "function") return;
+    list.replaceChildren();
+    for (const row of recent) {
+      const item = doc.createElement("li");
+      const open = doc.createElement("button");
+      open.type = "button";
+      open.className = "lk recent-open";
+      const date = row.savedAt > 0 ? new Date(row.savedAt).toLocaleDateString(lang === "vi" ? "vi-VN" : "en-US") : "";
+      open.textContent = date ? `${row.title} · ${date}` : row.title;
+      open.addEventListener("click", () => openSaved(row));
+      const remove = doc.createElement("button");
+      remove.type = "button";
+      remove.className = "text-btn recent-remove";
+      remove.textContent = panelText(lang, "removeRecent");
+      remove.setAttribute("aria-label", `${panelText(lang, "removeRecent")} ${row.title}`);
+      remove.addEventListener("click", () => {
+        recent = removeRecent(recent, row.channelId);
+        renderRecent();
+        void writeRecent(api, recent);
+      });
+      item.append(open, remove);
+      list.append(item);
+    }
+  };
   input.addEventListener("input", () => {
     delete input.dataset.filled;
     const filled = doc.querySelector<HTMLElement>("#filled");
@@ -353,6 +412,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     showEl("details", state === "running" || ((state === "done" || state === "error") && log.length > 0));
     showEl("try-again", state === "error");
     showEl("done-line", state === "done");
+    showEl("recent", state === "idle" && recent.length > 0);
     if (state !== "done") showEl("partial", false);
     if (state === "idle" || state === "running") {
       showEl("actions", false);
@@ -412,6 +472,8 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     void clearExtensionData(api, store, writer.settled).then(() => {
       installMemoryCache(store, writer.persist);
       saved = undefined;
+      recent = [];
+      renderRecent();
       frame.hidden = true;
       clearReportFrame(frame);
       actions.hidden = true;
@@ -502,6 +564,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
         onProgress: (line) => {
           lines.push(line);
           progress.textContent = lines.join("");
+          if (panelStep(line)) lastLine = line;
           paintStep(panelStep(line, lang));
         },
       });
@@ -515,24 +578,29 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       }
       const videos = result.html.match(/· (\d+) long-form videos/);
       const minutes = Math.max(1, Math.round((Date.now() - started) / 60000));
-      const summaryText = `✓ ${channel}${videos ? ` · ${videos[1]} videos` : ""} · ${minutes} min`;
+      const videoCount = videos ? Number(videos[1]) : undefined;
+      const summaryText = doneSummary("en", channel, videoCount, minutes);
       const report: SavedReport = {
         html: result.html,
         markdown: result.markdown ?? "",
         json: result.json,
         channel,
         summary: summaryText,
+        ...(videoCount === undefined ? {} : { videos: videoCount }),
+        minutes,
         log: lines.join(""),
       };
       progress.textContent = report.log ?? "";
       const summary = doc.querySelector("#summary");
       setState("done");
-      if (summary) summary.textContent = summaryText;
+      if (summary) summary.textContent = doneSummary(lang, channel, videoCount, minutes);
       showEl("partial", reportWasPartial(report.html));
       // A saved key already reads the whole history, so the banner does not send the creator back to Options.
       showEl("add-key", !readApiKey(all));
       show(report);
       await api.storage.local.set({ [SAVED_REPORT_KEY]: report });
+      recent = await writeRecent(api, addRecent(recent, { ...report, ...reportIdentity(report.json, channel), savedAt: Date.now() }));
+      renderRecent();
     }).finally(() => {
       if (current()) runButton.disabled = false;
     });
