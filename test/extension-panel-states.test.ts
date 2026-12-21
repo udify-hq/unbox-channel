@@ -3,7 +3,8 @@ import { inflateSync } from "node:zlib";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import type { ExtensionApi } from "../extension/browser.ts";
-import { advanceProgress, assignReportFrame, bootPanel, cancelReportPaint, panelStep, PARTIAL_BANNER, plainRunError, reportWasPartial } from "../extension/panel.ts";
+import { advanceProgress, answerReportReady, assignReportFrame, bootPanel, cancelReportPaint, clearReportFrame, openReportTab, reportInFrame, panelStep, PARTIAL_BANNER, plainRunError, reportWasPartial } from "../extension/panel.ts";
+import { startReportPage } from "../extension/report-frame-core.ts";
 import { UPLOAD_HISTORY_UNREAD } from "../src/ingest/upload-note.ts";
 
 describe("panel states", () => {
@@ -131,7 +132,7 @@ describe("panel states", () => {
   it("installs the report after the frame is shown", () => {
     const queue: Array<() => void> = [];
     let hidden = true;
-    let srcdoc = "";
+    let src = "";
     const frame = {
       get hidden() {
         return hidden;
@@ -139,12 +140,12 @@ describe("panel states", () => {
       set hidden(value: boolean) {
         hidden = value;
       },
-      get srcdoc() {
-        return srcdoc;
+      get src() {
+        return src;
       },
-      set srcdoc(value: string) {
-        if (hidden) throw new Error("srcdoc while hidden");
-        srcdoc = value;
+      set src(value: string) {
+        if (hidden) throw new Error("src while hidden");
+        src = value;
       },
       offsetWidth: 360,
       ownerDocument: {
@@ -158,21 +159,72 @@ describe("panel states", () => {
     } as unknown as HTMLIFrameElement;
     assignReportFrame(frame, "<h1>Fictional harbour</h1>");
     assert.equal(hidden, false);
-    assert.equal(srcdoc, "");
+    assert.equal(src, "");
     queue.shift()?.();
     queue.shift()?.();
-    assert.equal(srcdoc, "<h1>Fictional harbour</h1>");
+    assert.match(src, /^report\.html\?r=\d+$/);
+    assert.equal(reportInFrame(frame), "<h1>Fictional harbour</h1>");
 
     hidden = true;
-    srcdoc = "";
+    src = "";
     assignReportFrame(frame, "<h1>Later</h1>");
-    assert.equal(srcdoc, "");
+    assert.equal(src, "");
     cancelReportPaint();
     hidden = true;
     queue.shift()?.();
     queue.shift()?.();
-    assert.equal(srcdoc, "");
+    assert.equal(src, "");
     assert.equal(hidden, true);
+    assert.equal(reportInFrame(frame), "<h1>Fictional harbour</h1>");
+  });
+
+  it("sends the report only to its own frame or the tab it opened", () => {
+    const posted: Array<{ to: string; message: unknown }> = [];
+    const win = (name: string) => ({ postMessage: (message: unknown) => posted.push({ to: name, message }) });
+    const inner = win("frame");
+    let src = "";
+    const frame = {
+      hidden: false,
+      offsetWidth: 360,
+      contentWindow: inner,
+      get src() {
+        return src;
+      },
+      set src(value: string) {
+        src = value;
+      },
+    } as unknown as HTMLIFrameElement;
+    assignReportFrame(frame, "<h1>Fictional harbour</h1>");
+    assert.equal(answerReportReady(frame, win("stranger")), false);
+    assert.equal(answerReportReady(frame, inner), true);
+    assert.deepEqual(posted, [{ to: "frame", message: { type: "unbox-report-html", html: "<h1>Fictional harbour</h1>" } }]);
+
+    const tab = win("tab");
+    openReportTab("<h1>Full report</h1>", (url) => {
+      assert.equal(url, "report.html");
+      return tab as unknown as Window;
+    });
+    assert.equal(answerReportReady(frame, tab), true);
+    assert.equal(answerReportReady(frame, tab), false);
+    assert.deepEqual(posted[1], { to: "tab", message: { type: "unbox-report-html", html: "<h1>Full report</h1>" } });
+
+    clearReportFrame(frame);
+    assert.equal(src, "about:blank");
+    assert.equal(answerReportReady(frame, inner), false);
+  });
+
+  it("writes the report page once, and only from the panel", () => {
+    let listener: ((event: { source: unknown; data: unknown }) => void) | undefined;
+    const sent: unknown[] = [];
+    const host = { postMessage: (message: unknown) => sent.push(message) };
+    const written: string[] = [];
+    startReportPage({ host, listen: (cb) => (listener = cb), write: (html) => written.push(html) });
+    assert.deepEqual(sent, [{ type: "unbox-report-ready" }]);
+    listener?.({ source: {}, data: { type: "unbox-report-html", html: "<h1>Not the panel</h1>" } });
+    listener?.({ source: host, data: { type: "unbox-report-copy", html: "<h1>Wrong type</h1>" } });
+    listener?.({ source: host, data: { type: "unbox-report-html", html: "<h1>Fictional harbour</h1>" } });
+    listener?.({ source: host, data: { type: "unbox-report-html", html: "<h1>Second</h1>" } });
+    assert.deepEqual(written, ["<h1>Fictional harbour</h1>"]);
   });
 
   it("keeps the partial banner sentence in the panel", () => {

@@ -7,6 +7,7 @@ import { API_KEY_STORAGE_KEY, readApiKey, SAVED_REPORT_KEY } from "./api-key.ts"
 import { activeTabUrl, extensionApi, onActiveTabChange, type ExtensionApi } from "./browser.ts";
 import { extractChannelRef, panelChannelRefs, panelInputError } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
+import { REPORT_HTML, REPORT_PAGE, REPORT_READY } from "./report-frame-core.ts";
 import { runGuard } from "./run-guard.ts";
 import { runExtensionBreakdown } from "./run.ts";
 import { cacheWriter, clearExtensionData, fillCacheMap, installMemoryCache } from "./storage-cache.ts";
@@ -98,12 +99,21 @@ export function advanceProgress(current: ProgressMark, step: PanelStep): Progres
 
 /**
  * Put the report in the frame after the frame is on screen.
- * Chrome keeps the document in the DOM and paints nothing when srcdoc is set while the frame is display:none.
+ * Chrome keeps the document in the DOM and paints nothing when the frame loads while it is display:none.
+ * The frame loads report.html, the sandbox page that may run the report's script, and the panel
+ * sends it the HTML when that page says it is ready.
  */
 let reportPaint = 0;
+const frameReports = new WeakMap<object, string>();
+const tabReports = new WeakMap<object, string>();
 
 export function cancelReportPaint(): void {
   reportPaint += 1;
+}
+
+/** The report HTML the frame shows, or is about to receive. */
+export function reportInFrame(frame: HTMLIFrameElement): string | undefined {
+  return frameReports.get(frame);
 }
 
 export function assignReportFrame(frame: HTMLIFrameElement, html: string): void {
@@ -114,12 +124,38 @@ export function assignReportFrame(frame: HTMLIFrameElement, html: string): void 
     if (ticket !== reportPaint) return;
     frame.hidden = false;
     void frame.offsetWidth;
-    if (frame.srcdoc === html) frame.srcdoc = "";
-    frame.srcdoc = html;
+    frameReports.set(frame, html);
+    // A new query string reloads the page, so a second report replaces the first.
+    frame.src = `${REPORT_PAGE}?r=${ticket}`;
   };
   const view = frame.ownerDocument?.defaultView;
   if (wasHidden && view?.requestAnimationFrame) view.requestAnimationFrame(() => view.requestAnimationFrame(write));
   else write();
+}
+
+export function clearReportFrame(frame: HTMLIFrameElement): void {
+  frameReports.delete(frame);
+  frame.src = "about:blank";
+}
+
+/** Open the report in its own tab, on the same sandbox page, so its buttons work there too. */
+export function openReportTab(html: string, open: (url: string) => Window | null = (url) => window.open(url)): void {
+  const win = open(REPORT_PAGE);
+  if (win) tabReports.set(win, html);
+}
+
+/** Answer report.html's ready message from the panel's frame or from a full-report tab. */
+export function answerReportReady(frame: HTMLIFrameElement, source: unknown): boolean {
+  if (!source || typeof source !== "object") return false;
+  let html: string | undefined;
+  if (source === frame.contentWindow) html = frameReports.get(frame);
+  else {
+    html = tabReports.get(source);
+    tabReports.delete(source);
+  }
+  if (html === undefined) return false;
+  (source as Window).postMessage({ type: REPORT_HTML, html }, "*");
+  return true;
 }
 
 export const VERIFICATION_RUN = "YouTube asked for a quick verification. Open YouTube in a tab and try again.";
@@ -186,6 +222,10 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   // The panel copies the text and answers the frame.
   doc.defaultView?.addEventListener("message", (event: MessageEvent) => {
     const data = event.data as { type?: unknown; id?: unknown; text?: unknown } | null;
+    if (data && data.type === REPORT_READY) {
+      answerReportReady(frame, event.source);
+      return;
+    }
     if (!data || data.type !== "unbox-report-copy" || typeof data.id !== "string" || typeof data.text !== "string") return;
     if (event.source !== frame.contentWindow) return;
     const reply = (ok: boolean): void => {
@@ -340,8 +380,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   });
   doc.querySelector("#open")?.addEventListener("click", () => {
     if (!saved) return;
-    const url = URL.createObjectURL(new Blob([htmlWithLang(saved.html, lang)], { type: "text/html" }));
-    window.open(url);
+    openReportTab(htmlWithLang(saved.html, lang));
   });
   doc.querySelector("#md")?.addEventListener("click", () => {
     if (saved) download("unbox-breakdown.md", saved.markdown, "text/markdown");
@@ -360,7 +399,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       installMemoryCache(store, writer.persist);
       saved = undefined;
       frame.hidden = true;
-      frame.srcdoc = "";
+      clearReportFrame(frame);
       actions.hidden = true;
       progress.textContent = "";
       setDetails(false);
@@ -394,7 +433,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     guard.invalidate();
     active = undefined;
     runButton.disabled = false;
-    frame.srcdoc = "";
+    clearReportFrame(frame);
     setDetails(false);
     setState("idle");
     setStatus("", "note");

@@ -6,7 +6,7 @@ import { afterEach, describe, it } from "node:test";
 import { setCacheBackend } from "../src/ingest/cache.ts";
 import { SAVED_REPORT_KEY } from "../extension/api-key.ts";
 import type { ExtensionApi } from "../extension/browser.ts";
-import { bootPanel } from "../extension/panel.ts";
+import { bootPanel, reportInFrame } from "../extension/panel.ts";
 import { RELAY_TYPE } from "../extension/page-relay-core.ts";
 import { NO_BUTTON } from "../src/ingest/transcripts.ts";
 
@@ -92,6 +92,11 @@ function node(): FakeNode {
       return attrs[name];
     },
   };
+}
+
+/** The report HTML the panel handed its frame. */
+function shownReport(frame: FakeNode): string {
+  return reportInFrame(frame as unknown as HTMLIFrameElement) ?? "";
 }
 
 function documentWith(ids: Record<string, FakeNode>): Document {
@@ -254,16 +259,16 @@ describe("extension ui states", { concurrency: 1 }, () => {
       ids["lang-vi-btn"].dispatch("click");
       assert.equal(ids["lang-en-btn"].getAttribute("aria-pressed"), "false");
       assert.equal(ids["lang-vi-btn"].getAttribute("aria-pressed"), "true");
-      assert.match(ids.report.srcdoc, /id="lang-vi" checked/);
+      assert.match(shownReport(ids.report), /id="lang-vi" checked/);
 
       ids.channel.value = channel;
       ids.ask.dispatch("submit");
       const started = Date.now();
-      while (!ids.report.srcdoc.includes("Fictional Harbour") && !ids.status.className.includes("error") && Date.now() - started < 30000) {
+      while (!shownReport(ids.report).includes("Fictional Harbour") && !ids.status.className.includes("error") && Date.now() - started < 30000) {
         await new Promise((resolve) => setTimeout(resolve, 20));
       }
       assert.equal(ids.status.className.includes("error"), false, ids.status.textContent);
-      assert.match(ids.report.srcdoc, /Fictional Harbour/);
+      assert.match(shownReport(ids.report), /Fictional Harbour/);
       assert.equal(ids["lang-en-btn"].getAttribute("aria-pressed"), "true");
       assert.equal(ids["lang-vi-btn"].getAttribute("aria-pressed"), "false");
     } finally {
