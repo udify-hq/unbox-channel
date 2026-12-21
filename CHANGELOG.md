@@ -2,6 +2,9 @@
 
 ## [0.6.1] - 2026-12-21
 
+- **Report wording (#265).** Draft titles keep a whole phrase from a real title, a word that only appears inside one phrase with "you" or "we" is not shown as a channel topic, channel sign-offs ("let us know in the comments") are not shown as catchphrases, visual lines are in Vietnamese in the Vietnamese report, a colour that is only a tone (dark, light grey) is left out, "Golden length" reads "Usual video length" and "Breakout" reads "Highest views against the usual level". A launch slot names a pillar only when that pillar was measured; otherwise it gives the viewer question behind it.
+- **Script structure in the Channel blueprint (#265).** When a Channel blueprint is drawn, Script structure sits in its Production system right after Opening and is part of the production prompt, instead of a separate section.
+- **Channel picture in the extension (#265).** The panel shows the channel's profile picture next to its name while it reads and with the report.
 - **One Download menu in the extension (#263).** The report in the side panel and in See full report no longer has its own Download / Share menu; the panel's Download menu (.md, .json, .pdf, .html) is the one place to save it. The CLI's HTML report keeps its menu.
 - **Publishing (#262).** The publish workflow installs Chromium, so the extension load test runs before npm publish.
 
