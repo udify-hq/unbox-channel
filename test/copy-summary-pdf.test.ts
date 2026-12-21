@@ -248,8 +248,9 @@ describe("copy summary", { concurrency: 1 }, () => {
         (document.getElementById("report") as HTMLIFrameElement).srcdoc = report;
       }, html);
       const frame = page.frames().find((item) => item !== page.mainFrame());
-      if (frame) await openMenus(frame);
       assert.ok(frame);
+      // The srcdoc may still be loading, so click the menu as a reader would; the locator waits for it.
+      await frame.locator(".en details.report-menu > summary").click();
       await frame.locator(".en [data-dna-copy]").click();
       await frame.waitForFunction(() => document.querySelector(".en [data-dna-copy]")?.textContent === "Copied");
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), summaries().en);

@@ -47,10 +47,10 @@ function labelVi(row: MineRow): string {
 }
 
 /** The reference and the user cells, in Vietnamese, from the row's numbers. */
-function cellsVi(row: MineRow, unit: "titles" | "videos"): [string, string] {
+function cellsVi(row: MineRow, unit: "titles" | "videos", userTitle: string): [string, string] {
   const verdict = row.verdict ? ` · ${VERDICT_VI[row.verdict]}` : "";
   const noun = unit === "titles" ? "tiêu đề" : "video";
-  if (row.signal === "name") return [row.referenceRange ?? "", `${row.verdict === "same name" ? row.referenceRange ?? "" : (row.userText ?? "").replace(/ · differs$/, "")}${verdict}`];
+  if (row.signal === "name") return [row.referenceRange ?? "", `${userTitle}${verdict}`];
   if (row.signal === "cadence" && row.rangeLow !== undefined && row.rangeHigh !== undefined && row.userValue !== undefined) {
     return [`${Math.round(row.rangeLow)} đến ${Math.round(row.rangeHigh)} ngày`, `${Math.round(row.userValue)} ngày${verdict}`];
   }
@@ -93,7 +93,7 @@ export function mineSection(mine: MineComparison | undefined, lang: "en" | "vi")
   const rows = shown
     .map((row) => {
       if (vi) {
-        const [ref, user] = cellsVi(row, unitOf(row));
+        const [ref, user] = cellsVi(row, unitOf(row), mine.title);
         return `<tr><td>${esc(labelVi(row))}</td><td>${esc(ref)}</td><td>${esc(user)}</td></tr>`;
       }
       const label = row.signal === "name" ? "Channel name" : row.text;

@@ -91,7 +91,7 @@ describe("Your channel in the HTML report", () => {
       onProgress: (line) => lines.push(line),
     });
     assert.ok(lines.includes("Also reading your channel @fictional-mine-bench.\n"));
-    assert.match(stderr, /Your channel could not be read \([^)]*\)\. The report leaves it out\./);
+    assert.match(stderr, /Your channel could not be read \(.+\)\. The report leaves it out\./);
     assert.equal(section(html, "en"), "");
   });
 });
