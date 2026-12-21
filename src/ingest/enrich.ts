@@ -1,5 +1,6 @@
 // Copied from unslop-channel@53cd10c (src/ingest/enrich.ts). Changes for Unbox are listed in NOTICE.
 import { sampleVideos } from "../sample.ts";
+import { isShortVideo } from "../shorts.ts";
 import { cacheGet, cachePut } from "./cache.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { Refused, type PageFetcher } from "./pages.ts";
@@ -121,7 +122,8 @@ async function readFrames(spec: string, images: ImageFetcher, maxSheets: number)
  * the first page of comments. Stops at the first refusal and says so in the snapshot notes.
  */
 export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher, images: ImageFetcher | null, opts: EnrichOptions): Promise<ChannelSnapshot> {
-  const { newest, mostViewed } = sampleVideos(snapshot.videos, opts);
+  // A Short's watch page redirects to /shorts/, and the analysis is about long-form videos, so Shorts are not sampled.
+  const { newest, mostViewed } = sampleVideos(snapshot.videos.filter((video) => !isShortVideo(video)), opts);
   const sample = [...newest, ...mostViewed];
   const byId = new Map(snapshot.videos.map((v) => [v.id, { ...v }]));
   const notes = [...(snapshot.notes ?? [])];
@@ -134,7 +136,8 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
     try {
       const page = await fetchWatchPage(pages, v.id);
       if (!page) {
-        done++;
+        // An unreadable page still counts toward the progress line.
+        opts.onProgress?.(++done, sample.length);
         continue;
       }
       v.publishedAt ??= page.publishedAt;

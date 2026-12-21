@@ -121,7 +121,7 @@ test("fewer than 3 readable transcripts: not measured, with the count", () => {
   const part = scriptStructure(snapshot, teardownChannel(snapshot, { now: NOW }));
   assert.equal(part.measured, false);
   assert.equal(part.notMeasured?.en, "Not measured: 2 readable transcripts, at least 3 needed.");
-  assert.equal(part.notMeasured?.vi, "Chưa đo được: 2 transcript đọc được, cần ít nhất 3.");
+  assert.equal(part.notMeasured?.vi, "Chưa đo được: 2 bản chép lời đọc được, cần ít nhất 3.");
 });
 
 test("the section shows in Markdown and in both languages of the HTML, and the script prompt adds the measured structure", () => {

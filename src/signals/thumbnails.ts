@@ -1,8 +1,9 @@
-import { REPORT, SHORTS_MAX_SECONDS, THUMBNAILS } from "../config.ts";
+import { REPORT, THUMBNAILS } from "../config.ts";
 import { hashDistance, isHash } from "../phash.ts";
 import { median, quantile } from "../stats.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import type { Trait } from "./traits.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /**
  * Thumbnail families and traits for the top-vs-rest comparison (PRD R11, R3).
@@ -43,7 +44,7 @@ export interface ThumbnailPart {
 const valid = (t: Video["thumbnail"]): boolean =>
   !!t && isHash(t.hash) && [t.brightness, t.contrast, t.textShare, t.largestShare].every((x) => typeof x === "number" && Number.isFinite(x)) && Array.isArray(t.hues) && t.hues.every((h) => typeof h?.name === "string");
 
-const long = (s: ChannelSnapshot) => s.videos.filter((v) => v.durationSeconds === undefined || v.durationSeconds > SHORTS_MAX_SECONDS);
+const long = (s: ChannelSnapshot) => s.videos.filter((v) => !isShortVideo(v));
 
 /** Connected groups of "hashes at most familyMaxDistance apart" (single linkage), in snapshot order. */
 function families(videos: Video[]): ThumbnailFamily[] {

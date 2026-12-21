@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { captionsToText } from "../src/ingest/files.ts";
+import { isShortVideo } from "../src/shorts.ts";
 import { fetchChannel, parseChannelRef, parseFeed, parseIsoDuration } from "../src/ingest/youtube.ts";
 
 const ID = "UCfictional0000000000000";
@@ -41,6 +42,18 @@ test("the public feed is parsed without a key", () => {
   assert.equal(s.videos[0]!.title, "Why Is the Sea Salty & Rivers Are Not?");
   assert.equal(s.videos[0]!.views, 1234);
   assert.match(s.videos[0]!.description!, /Sources:/);
+});
+
+test("the public feed marks a Short by its /shorts/ link, and the report counts it as a Short", () => {
+  const entry = (id: string, link: string) =>
+    `<entry><yt:videoId>${id}</yt:videoId><title>Clip ${id}</title><link rel="alternate" href="https://www.youtube.com/${link}"/><published>2026-08-03T15:00:00+00:00</published></entry>`;
+  const xml = `<feed><yt:channelId>${ID.slice(2)}</yt:channelId><title>Tidepool Atlas</title>${entry("shortclip01", "shorts/shortclip01")}${entry("longvideo01", "watch?v=longvideo01")}</feed>`;
+  const s = parseFeed(xml);
+  assert.equal(s.videos[0]!.short, true);
+  assert.equal(s.videos[1]!.short, undefined);
+  assert.equal(isShortVideo(s.videos[0]!), true);
+  assert.equal(isShortVideo(s.videos[1]!), false);
+  assert.equal(isShortVideo({ durationSeconds: 900, short: true }), false, "a known length wins over the feed link");
 });
 
 test("no-key mode reads only the feed; key mode reads only the official API", async () => {

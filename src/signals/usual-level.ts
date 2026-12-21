@@ -1,7 +1,8 @@
-import { CHANNEL_TIER, OUTPERFORMER, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "../config.ts";
+import { CHANNEL_TIER, OUTPERFORMER, USUAL_LEVEL } from "../config.ts";
 import { median, ratioShown } from "../stats.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { channelTier } from "./channel-tier.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /**
  * Views relative to the channel's usual level (PRD R1, section 7).
@@ -71,7 +72,7 @@ export function eligibleVideos(snapshot: ChannelSnapshot, now: number, cfg: type
     const date = dateOf(v.publishedAt);
     if (date !== undefined && date <= oldEnough) olderThanCutoff = true;
     const ageOk = date !== undefined ? date <= oldEnough : olderThanCutoff;
-    if (v.durationSeconds !== undefined && v.durationSeconds <= SHORTS_MAX_SECONDS) excluded.short++;
+    if (isShortVideo(v)) excluded.short++;
     else if (v.durationSeconds === undefined) excluded.lengthUnknown++;
     else if (typeof v.views !== "number" || !Number.isFinite(v.views)) excluded.viewsUnknown++;
     else if (!ageOk) excluded.tooRecentOrAgeUnknown++;
@@ -85,7 +86,7 @@ function comparedVideos(snapshot: ChannelSnapshot): { compared: Video[]; exclude
   const excluded = noneExcluded();
   const compared: Video[] = [];
   for (const v of snapshot.videos) {
-    if (v.durationSeconds !== undefined && v.durationSeconds <= SHORTS_MAX_SECONDS) excluded.short++;
+    if (isShortVideo(v)) excluded.short++;
     else if (v.durationSeconds === undefined) excluded.lengthUnknown++;
     else if (typeof v.views !== "number" || !Number.isFinite(v.views)) excluded.viewsUnknown++;
     else compared.push(v);

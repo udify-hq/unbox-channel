@@ -72,7 +72,10 @@ export function parseFeed(xml: string): ChannelSnapshot {
   const videos: Video[] = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((m) => {
     const e = m[1]!;
     const views = e.match(/<media:statistics[^>]*views="(\d+)"/);
+    // The feed links a Short as youtube.com/shorts/<id>; it gives no length.
+    const short = /<link[^>]*href="https:\/\/(?:www\.)?youtube\.com\/shorts\//.test(e);
     return {
+      ...(short ? { short: true } : {}),
       id: tag(e, "yt:videoId") ?? "",
       title: tag(e, "title") ?? "",
       publishedAt: tag(e, "published"),
@@ -366,7 +369,8 @@ export async function fetchChannel(input: string, opts: FetchOptions = {}): Prom
       opts.onProgress?.("Reading the upload history");
       const history = await fetchUploadsCached(fetcher, snapshot.channel.id, opts.maxVideos ?? 2000, { cache: wants(opts.cache) });
       if (history.videos.length === 0) throw feedFailed;
-      snapshot = { ...snapshot, videos: history.videos, ...(history.note ? { notes: [...(snapshot.notes ?? []), history.note] } : {}) };
+      const added = [history.capped, history.note].filter((line): line is string => line !== undefined);
+      snapshot = { ...snapshot, videos: history.videos, ...(added.length ? { notes: [...(snapshot.notes ?? []), ...added] } : {}) };
     } catch (err) {
       // The sentence names the feed, the first thing that failed, then why the public pages did not help.
       if (err instanceof RunStopped || err === feedFailed) throw err;
@@ -378,7 +382,8 @@ export async function fetchChannel(input: string, opts: FetchOptions = {}): Prom
       opts.onProgress?.("Reading the upload history");
       const history = await fetchUploadsCached(fetcher, snapshot.channel.id, opts.maxVideos ?? 2000, { cache: wants(opts.cache) });
       snapshot = mergeUploads(snapshot, history.videos);
-      if (history.note) snapshot = { ...snapshot, notes: [...(snapshot.notes ?? []), history.note] };
+      const added = [history.capped, history.note].filter((line): line is string => line !== undefined);
+      if (added.length) snapshot = { ...snapshot, notes: [...(snapshot.notes ?? []), ...added] };
     } catch (err) {
       if (!(err instanceof Refused)) throw err;
       snapshot = { ...snapshot, notes: [...(snapshot.notes ?? []), `${UPLOAD_HISTORY_UNREAD} (${err.message}) Only the newest videos from the public feed were checked.`] };

@@ -46,11 +46,22 @@ describe("panel language", () => {
     assert.equal(nodes[0].textContent, "Break down this channel");
   });
 
+  it("writes the details button in the chosen language, closed or open", () => {
+    const details = { textContent: "Show details", expanded: "false", getAttribute: () => details.expanded };
+    const doc = { querySelectorAll: () => [], querySelector: (sel: string) => (sel === "#details" ? details : null), documentElement: { lang: "en" } } as unknown as Document;
+    applyPanelText(doc, "vi");
+    assert.equal(details.textContent, PANEL_TEXT.vi.showDetails);
+    details.expanded = "true";
+    applyPanelText(doc, "vi");
+    assert.equal(details.textContent, PANEL_TEXT.vi.hideDetails);
+  });
+
   it("names the steps and the plain errors in Vietnamese", () => {
     assert.equal(panelStep("Read transcript 3 of 10.\n", "vi")?.label, "Đang đọc phụ đề · 3 trên 10");
+    assert.equal(panelStep("Reading channel 2 of 2: @fictional-meadow", "vi")?.label, "Đang đọc kênh @fictional-meadow · 2 trên 2");
     assert.equal(panelStep("Read preview frames 1 of 4\n", "vi")?.label, "Đang đọc khung hình xem trước · 1 trên 4");
     assert.equal(panelStep("Reading the upload history\n", "vi")?.label, "Đang đọc lịch sử tải lên");
-    assert.equal(panelStep("Read video 2 of 40\n", "vi")?.label, "Đang đọc kênh");
+    assert.equal(panelStep("Read video 2 of 40\n", "vi")?.label, "Đang đọc trang video · 2 trên 40");
     assert.equal(plainRunError("Failed to fetch\n", "vi"), "YouTube không phản hồi. Hãy kiểm tra kết nối rồi thử lại.");
     assert.equal(plainRunError("asked for a verification\n", "vi"), "YouTube yêu cầu xác minh nhanh. Hãy mở YouTube trong một tab rồi thử lại.");
   });

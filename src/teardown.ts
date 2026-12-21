@@ -20,6 +20,7 @@ import { hookComparison, hookComparisonMarkdown, type HookComparison } from "./s
 import { channelMarkdown } from "./channel-link.ts";
 import { STOPWORDS, words } from "./text.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
+import { isShortVideo } from "./shorts.ts";
 
 /**
  * A first, minimal channel teardown (PRD R1): what can be counted from public data alone.
@@ -120,20 +121,20 @@ export const longFormVideos = (n: number) => `${n} ${n === 1 ? "long-form video"
 export const longFormTitles = (n: number) => `${n} ${n === 1 ? "long-form title" : "long-form titles"}`;
 
 /**
- * Count line for a report header. In few-video mode, Shorts that were left out
- * are named so an established Shorts-heavy channel is not described as having
+ * Count line for a report header. Shorts that were left out
+ * are always named, so a Shorts-heavy channel is not described as having
  * only the long-form count.
  */
-export function longFormCountLine(videos: number, shortsN: number, few: boolean): string {
+export function longFormCountLine(videos: number, shortsN: number): string {
   const base = longFormVideos(videos);
-  if (!few || shortsN === 0) return base;
+  if (shortsN === 0) return base;
   return `${base} (${shortsN} ${shortsN === 1 ? "Short is" : "Shorts are"} not counted)`;
 }
 
 /** Same count line in Vietnamese. The noun "video dài" does not change with the count. */
-export function longFormCountLineVi(videos: number, shortsN: number, few: boolean): string {
+export function longFormCountLineVi(videos: number, shortsN: number): string {
   const base = `${videos} video dài`;
-  if (!few || shortsN === 0) return base;
+  if (shortsN === 0) return base;
   return `${base} (${shorts(shortsN)} không được tính)`;
 }
 
@@ -183,7 +184,7 @@ const line = (v: Video): VideoLine => ({
  */
 export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number; now?: number; thumbnailLabels?: ThumbnailLabels; commentThemeNames?: Readonly<Record<string, string>> } = {}): ChannelTeardown {
   const top = opts.top ?? 5;
-  const shorts = snapshot.videos.filter((v) => v.durationSeconds !== undefined && v.durationSeconds <= SHORTS_MAX_SECONDS);
+  const shorts = snapshot.videos.filter((v) => isShortVideo(v));
   const long = snapshot.videos.filter((v) => !shorts.includes(v));
   const unknownLength = long.filter((v) => v.durationSeconds === undefined).length;
   const dates = long.map((v) => v.publishedAt).filter((d): d is string => !!d && !Number.isNaN(Date.parse(d)));
@@ -409,7 +410,7 @@ export function renderMarkdown(t: ChannelTeardown): string {
     "",
     ...(t.confidence ? [t.confidence.en, ""] : []),
     fewVideoMode(t) && t.excluded.shorts > 0
-      ? `${sourceReadLine(t.source)} ${longFormCountLine(t.videos, t.excluded.shorts, true)}.`
+      ? `${sourceReadLine(t.source)} ${longFormCountLine(t.videos, t.excluded.shorts)}.`
       : `${sourceReadLine(t.source)} ${t.videos === 1 ? "Long-form video counted" : "Long-form videos counted"}: ${t.videos} (left out: ${shorts(t.excluded.shorts)}).`,
     `Median length: ${t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "Not measured"}.`,
     "",

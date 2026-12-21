@@ -66,6 +66,17 @@ test("with no shared trait, the opening comparison or the breakout fills the fir
   assert.equal(opening[0]!.en, "What the top videos share: top openings ask a question in the first 30 seconds, 3 of 3 vs 1 of 3 bottom openings.");
 });
 
+test("with no top-versus-rest difference, a printed Keep line fills the first line instead of 'no clear pattern'", () => {
+  const t = withParts({ topVsRest: { ...base.topVsRest, measured: false, traits: [] }, hookComparison: undefined });
+  const keep = { en: 'Title: Direct "you"', vi: 'Tiêu đề: Gọi thẳng người xem ("you")', count: [9, 10] as [number, number] };
+  const lines = inShort(t, keep);
+  assert.equal(lines[0]!.en, 'What the videos read share: Title: Direct "you", 9 of 10. Top videos and the rest show no clear difference yet.');
+  assert.equal(lines[0]!.vi, 'Điểm chung của các video đã đọc: Tiêu đề: Gọi thẳng người xem ("you"), 9 trên 10. Chưa thấy khác biệt rõ giữa video đứng đầu và phần còn lại.');
+  assert.doesNotMatch(lines[0]!.vi, /chưa thấy mẫu rõ/);
+  const measured = inShort(withParts({ topVsRest: { ...base.topVsRest, measured: true, traits: [you] } }), keep);
+  assert.match(measured[0]!.en, /^What the top videos share: Title addresses the viewer/, "a measured difference still comes first");
+});
+
 test("a line with nothing measured says so and names why", () => {
   const t = withParts({
     topVsRest: { ...base.topVsRest, measured: false, traits: [] },

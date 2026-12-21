@@ -34,6 +34,7 @@ const EN = {
   clear: "Clear data",
   readingChannel: "Reading the channel",
   readingHistory: "Reading upload history",
+  readingVideos: "Reading video pages",
   readingCaptions: "Reading captions",
   readingFrames: "Reading preview frames",
   of: "of",
@@ -84,6 +85,7 @@ const VI: Record<PanelKey, string> = {
   clear: "Xóa dữ liệu",
   readingChannel: "Đang đọc kênh",
   readingHistory: "Đang đọc lịch sử tải lên",
+  readingVideos: "Đang đọc trang video",
   readingCaptions: "Đang đọc phụ đề",
   readingFrames: "Đang đọc khung hình xem trước",
   of: "trên",
@@ -136,5 +138,8 @@ export function applyPanelText(doc: Document, lang: PanelLang): void {
   if (input) input.placeholder = PANEL_TEXT[lang].channelPlaceholder;
   const other = doc.querySelector?.<HTMLInputElement>("#compare-with");
   if (other) other.placeholder = PANEL_TEXT[lang].comparePlaceholder;
+  // The details button's words follow its state, so it has no data-i18n key of its own.
+  const details = doc.querySelector?.<HTMLElement>("#details");
+  if (details) details.textContent = PANEL_TEXT[lang][details.getAttribute("aria-expanded") === "true" ? "hideDetails" : "showDetails"];
   if (doc.documentElement) doc.documentElement.lang = lang;
 }

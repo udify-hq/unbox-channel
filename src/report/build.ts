@@ -347,11 +347,9 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
     notMeasured,
     notInThisVersion: [
       ...(fromBreakdown ? [] : ["channel breakdown from transcripts (What drives views, Channel playbook)"]),
-      "video teardown",
+      // Video teardown, several channels side by side and your own channel are in the CLI and the extension since 0.6.0.
       "title check",
       "next video ideas",
-      "several channels side by side",
-      "your channel next to the reference",
     ],
     teardown: t,
   };

@@ -1,5 +1,6 @@
 // Copied from unslop-channel@53cd10c (src/ingest/uploads.ts). Changes for Unbox are listed in NOTICE.
-import { continuation, findAll, getPage, jsonAfter, pageConfig, tokensIn, type PageFetcher } from "./pages.ts";
+import { continuation, findAll, getPage, jsonAfter, pageConfig, Refused, tokensIn, type PageFetcher } from "./pages.ts";
+import { UPLOAD_HISTORY_UNREAD } from "./upload-note.ts";
 import { cacheGet, cachePut } from "./cache.ts";
 import type { Video } from "../types.ts";
 
@@ -55,11 +56,21 @@ export async function fetchUploads(fetcher: PageFetcher, channelId: string, max:
   return (await readPages(fetcher, channelId, max)).videos;
 }
 
+/** The list stopped at the video limit, not at the oldest upload. */
+export function cappedNote(count: number): string {
+  return `Upload history: only the newest ${count} uploads were read (the limit for one read); older uploads are left out.`;
+}
+
+/** The note for an upload history cut short. It starts with the shared sentence, so the panel shows its banner. */
+export function partialNote(count: number, why: string): string {
+  return `${UPLOAD_HISTORY_UNREAD} in full (${why}) Only the newest ${count} uploads were listed.`;
+}
+
 /**
  * Read pages newest first. With `known`, stop at the first page that holds a known video:
  * everything after it is already in the cache.
  */
-async function readPages(fetcher: PageFetcher, channelId: string, max: number, known?: Set<string>): Promise<{ videos: Video[]; reachedEnd: boolean; hitKnown: boolean }> {
+async function readPages(fetcher: PageFetcher, channelId: string, max: number, known?: Set<string>): Promise<{ videos: Video[]; reachedEnd: boolean; hitKnown: boolean; refused?: string }> {
   const html = await getPage(fetcher, `https://www.youtube.com/playlist?list=UU${channelId.slice(2)}`);
   let data = jsonAfter(html, "var ytInitialData = ");
   const cfg = pageConfig(html);
@@ -76,7 +87,13 @@ async function readPages(fetcher: PageFetcher, channelId: string, max: number, k
     const token = tokensIn(data).pop();
     if (videos.length >= max) return { videos: videos.slice(0, max), reachedEnd: false, hitKnown: false };
     if (!token || !cfg || !fresh.length) break;
-    data = await continuation(fetcher, cfg, "browse", token);
+    try {
+      data = await continuation(fetcher, cfg, "browse", token);
+    } catch (err) {
+      // A refused "load more" keeps the pages already read: their lengths still tell Shorts from long-form videos.
+      if (!(err instanceof Refused)) throw err;
+      return { videos: videos.slice(0, max), reachedEnd: false, hitKnown: false, refused: err.message };
+    }
   }
   return { videos: videos.slice(0, max), reachedEnd: true, hitKnown: false };
 }
@@ -115,11 +132,17 @@ function cachedUploads(channelId: string, max: number, now: number): CachedUploa
  * paging stops at the first page that holds a video already kept. A kept list older than 7 days,
  * or one read with another video limit before it ended, is read again in full.
  */
-export async function fetchUploadsCached(fetcher: PageFetcher, channelId: string, max: number, opts: { cache: boolean; now?: number }): Promise<{ videos: Video[]; note?: string }> {
-  if (!opts.cache) return { videos: await fetchUploads(fetcher, channelId, max) };
+export async function fetchUploadsCached(fetcher: PageFetcher, channelId: string, max: number, opts: { cache: boolean; now?: number }): Promise<{ videos: Video[]; note?: string; capped?: string }> {
+  if (!opts.cache) {
+    const read = await readPages(fetcher, channelId, max);
+    if (read.refused) return { videos: read.videos, note: partialNote(read.videos.length, read.refused) };
+    return read.reachedEnd ? { videos: read.videos } : { videos: read.videos, capped: cappedNote(read.videos.length) };
+  }
   const now = opts.now ?? Date.now();
   const kept = cachedUploads(channelId, max, now);
   const read = await readPages(fetcher, channelId, max, kept ? new Set(kept.videos.map((v) => v.id)) : undefined);
+  // A list cut short by a refusal is not kept, so the next run reads it again.
+  if (read.refused) return { videos: read.videos, note: partialNote(read.videos.length, read.refused) };
   if (kept && read.hitKnown) {
     const ids = new Set(read.videos.map((v) => v.id));
     const keptIds = new Set(kept.videos.map((v) => v.id));
@@ -129,8 +152,9 @@ export async function fetchUploadsCached(fetcher: PageFetcher, channelId: string
     const fresh = read.videos.filter((v) => !keptIds.has(v.id)).length;
     cachePut("uploads", channelId, JSON.stringify({ ...kept, videos: all } satisfies CachedUploads));
     const days = Math.floor((now - Date.parse(kept.readAt)) / DAY_MS);
-    return { videos, note: `Upload history: ${fresh} new video${fresh === 1 ? "" : "s"} read, the rest from this machine's cache (read ${days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} ago`}). Run with --no-cache to read it again.` };
+    const capped = !kept.reachedEnd || all.length > max ? { capped: cappedNote(videos.length) } : {};
+    return { videos, ...capped, note: `Upload history: ${fresh} new video${fresh === 1 ? "" : "s"} read, the rest from this machine's cache (read ${days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} ago`}). Run with --no-cache to read it again.` };
   }
   cachePut("uploads", channelId, JSON.stringify({ version: UPLOADS_CACHE_VERSION, readAt: new Date(now).toISOString(), max, reachedEnd: read.reachedEnd, videos: read.videos } satisfies CachedUploads));
-  return { videos: read.videos };
+  return read.reachedEnd ? { videos: read.videos } : { videos: read.videos, capped: cappedNote(read.videos.length) };
 }

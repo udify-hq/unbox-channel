@@ -6,9 +6,10 @@
 
 import type { ChannelSnapshot, Video } from "../types.ts";
 import type { Trait } from "./traits.ts";
-import { TITLE_FRAMES, SHORTS_MAX_SECONDS } from "../config.ts";
+import { TITLE_FRAMES } from "../config.ts";
 import { STOPWORDS, words, NOT_PROPER } from "../text.ts";
 import { splitMainPart, areEnglishTitles, ACRONYMS } from "./title-text.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /**
  * Result structure for titleForms.
@@ -27,7 +28,7 @@ export interface TitleFormsResult {
  * Returns the spec's JSON shape.
  */
 export function titleForms(snapshot: ChannelSnapshot): TitleFormsResult {
-  const longFormVideos = snapshot.videos.filter((v) => v.durationSeconds === undefined || v.durationSeconds > SHORTS_MAX_SECONDS);
+  const longFormVideos = snapshot.videos.filter((v) => !isShortVideo(v));
   
   if (longFormVideos.length === 0) {
     return {

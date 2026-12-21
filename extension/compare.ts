@@ -3,13 +3,20 @@
  * The numbers and the Markdown are the `channel` command's; this file only draws them as one page.
  * Spec: design/specs/2026-12-21-extension-compare-mine-video.md.
  */
-import { runChannelCommand } from "../src/channel-run.ts";
+import { runChannelCommand, type SavedChannel } from "../src/channel-run.ts";
+import { compareChannels, type ChannelPattern } from "../src/channels.ts";
 import { CHANNELS } from "../src/config.ts";
+import { buildReport } from "../src/report/build.ts";
+import { channelSummaryVi } from "../src/report/html.ts";
+import { printedLine } from "../src/report/wording.ts";
+import { renderOpportunityGapsHtml } from "../src/signals/opportunity-gaps.ts";
 import type { PageFetcher } from "../src/ingest/pages.ts";
 import { markdownToHtml } from "../src/report/markdown-html.ts";
 
 export interface ExtensionCompareInput {
   refs: string[];
+  /** The panel's language. The page is drawn in it. */
+  lang?: "en" | "vi";
   fetcher?: PageFetcher;
   apiKey?: string;
   /** Opt in to the upload history read. Omitted, a passed fetcher stays a stand-in. */
@@ -60,15 +67,71 @@ export function comparePage(markdown: string): string {
 }
 
 /** A self-contained page around HTML the engine's Markdown was drawn into. No script. */
-export function reportPage(title: string, body: string): string {
+export function reportPage(title: string, body: string, lang: "en" | "vi" = "en"): string {
   return [
     "<!DOCTYPE html>",
-    `<html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>`,
+    `<html lang="${lang}"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>`,
     `<style>${STYLE}</style></head><body>`,
     body,
-    "<footer>Unbox estimate · not YouTube data</footer>",
+    `<footer>${lang === "vi" ? "Ước tính của Unbox · không phải số của YouTube" : "Unbox estimate · not YouTube data"}</footer>`,
     "</body></html>",
   ].join("\n");
+}
+
+/** A pattern's name in Vietnamese. The id says which part of the report found it. */
+function patternVi(pattern: ChannelPattern, items: SavedChannel[]): string {
+  const t = items[0]!.teardown;
+  const [base] = pattern.label.split(" · ");
+  switch (pattern.kind) {
+    case "title":
+      return printedLine(pattern.id.slice("title:".length), base ?? pattern.label, "vi", t);
+    case "frame":
+      return `Khung tiêu đề "${pattern.id.slice("frame:".length)}"`;
+    case "topic":
+      return `Nhóm chủ đề "${pattern.id.slice("topic:".length)}"`;
+    case "top": {
+      const frame = /^top-frame:(.*)$/.exec(pattern.id);
+      const name = frame ? `Khung tiêu đề "${frame[1]}"` : printedLine(pattern.id.slice("top:".length), base ?? pattern.label, "vi", t);
+      return `${name} · hay gặp hơn ở các video đứng đầu`;
+    }
+    case "thumbnail-family":
+      return "Họ ảnh thu nhỏ (cùng bố cục)";
+    case "inflection":
+      return "Điểm chuyển";
+  }
+}
+
+/** A cell of the side-by-side table in Vietnamese. The numbers are the engine's. */
+export function cellVi(text: string): string {
+  if (text === "Not measured") return "Chưa đo";
+  if (text === "not shown") return "không hiện";
+  let m = /^(\d+) of (\d+) top videos vs (\d+) of (\d+) others$/.exec(text);
+  if (m) return `${m[1]} trên ${m[2]} video đứng đầu, so với ${m[3]} trên ${m[4]} video còn lại`;
+  m = /^rose about ([\d.]+)× at upload (\d+) of (\d+)$/.exec(text);
+  if (m) return `tăng khoảng ${m[1]}× ở video thứ ${m[2]} trên ${m[3]}`;
+  m = /^(\d+) of (\d+)$/.exec(text);
+  if (m) return `${m[1]} trên ${m[2]}`;
+  return text;
+}
+
+/** The side-by-side page in Vietnamese: the pattern table, the gaps, then each channel's headline and Keep lines. */
+export function comparePageVi(items: SavedChannel[]): string {
+  const side = compareChannels(items.map((item) => item.teardown));
+  const parts = ["<h1>Các kênh cạnh nhau</h1>"];
+  if (side.patterns.length === 0) {
+    parts.push(`<p>Không có mẫu nào thấy ở ${CHANNELS.minShared} kênh trở lên trong số này.</p>`);
+  } else {
+    const head = side.channels.map((t) => `<th>${escapeHtml(t.channel.title)}</th>`).join("");
+    const rows = side.patterns.map(
+      (p) => `<tr><td>${escapeHtml(patternVi(p, items))}<br><small>thấy ở ${p.seen} trên ${p.of} kênh</small></td>${p.columns.map((c) => `<td>${escapeHtml(cellVi(c.text))}</td>`).join("")}</tr>`,
+    );
+    parts.push(`<div class="table-wrap"><table><tr><th>Mẫu</th>${head}</tr>${rows.join("")}</table></div>`);
+  }
+  if (side.opportunityGaps) parts.push(renderOpportunityGapsHtml(side.opportunityGaps, "vi"));
+  for (const item of items) {
+    parts.push(`<details><summary>${escapeHtml(item.teardown.channel.title)}</summary>${channelSummaryVi(buildReport(item.teardown))}</details>`);
+  }
+  return reportPage("Các kênh cạnh nhau", parts.join("\n"), "vi");
 }
 
 export async function runExtensionCompare(input: ExtensionCompareInput): Promise<ExtensionCompareResult> {
@@ -78,9 +141,10 @@ export async function runExtensionCompare(input: ExtensionCompareInput): Promise
     files: [],
     refs,
     top: undefined,
-    lang: "en",
+    lang: input.lang ?? "en",
     thumbnailLabelsPath: undefined,
     json: false,
+    measuredComments: false,
     ...(input.fetcher ? { fetcher: input.fetcher } : {}),
     read: {
       ...(input.fetcher ? { fetcher: input.fetcher } : {}),
@@ -94,5 +158,5 @@ export async function runExtensionCompare(input: ExtensionCompareInput): Promise
     },
   });
   if (run.status === 2) return { status: 2, stderr: run.stderr };
-  return { status: 0, stderr: "", markdown: run.stdout, html: comparePage(run.stdout) };
+  return { status: 0, stderr: "", markdown: run.stdout, html: run.lang === "vi" ? comparePageVi(run.items) : comparePage(run.stdout) };
 }

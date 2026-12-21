@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { Refused } from "../src/ingest/pages.ts";
 import { answerRelay, isRelayUrl, RELAY_TYPE } from "../extension/page-relay-core.ts";
-import { NO_YOUTUBE_TAB, RELOAD_YOUTUBE_TAB, relayFetch } from "../extension/relay-fetch.ts";
+import { closeHelperTab, HELPER_TAB_URL, NO_YOUTUBE_TAB, RELOAD_YOUTUBE_TAB, relayFetch } from "../extension/relay-fetch.ts";
 import { createRoutedFetch, PACE_MS } from "../extension/paced-fetch.ts";
 import type { ExtensionApi } from "../extension/browser.ts";
 
@@ -161,5 +161,42 @@ describe("page relay", () => {
       assert.equal(err.message, RELOAD_YOUTUBE_TAB);
       return true;
     });
+  });
+
+  it("opens one muted background youtube.com tab when no open tab can relay, and closes it", async () => {
+    const created: { url: string; active: boolean }[] = [];
+    const muted: number[] = [];
+    const removed: number[] = [];
+    const api = {
+      tabs: {
+        async query() {
+          return [];
+        },
+        async create(props: { url: string; active: boolean }) {
+          created.push(props);
+          return { id: 40 };
+        },
+        async update(id: number) {
+          muted.push(id);
+        },
+        async get() {
+          return { status: "complete" };
+        },
+        async remove(id: number) {
+          removed.push(id);
+        },
+        async sendMessage(id: number) {
+          return id === 40 ? { status: 200, text: "relayed" } : undefined;
+        },
+      },
+    } as unknown as ExtensionApi;
+    const first = await relayFetch(api, browse, "{}", { sleep: async () => {}, idleMs: 10_000 });
+    const second = await relayFetch(api, browse, "{}", { sleep: async () => {}, idleMs: 10_000 });
+    assert.equal(await first.text(), "relayed");
+    assert.equal(await second.text(), "relayed");
+    assert.deepEqual(created, [{ url: HELPER_TAB_URL, active: false }]);
+    assert.deepEqual(muted, [40]);
+    await closeHelperTab();
+    assert.deepEqual(removed, [40]);
   });
 });

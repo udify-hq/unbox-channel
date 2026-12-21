@@ -62,9 +62,15 @@ export interface VideoRunInput {
   imageFetcher?: ImageFetcher | null;
   write?: (text: string) => void;
   writeError?: (text: string) => void;
+  /**
+   * The video's public page, already read by the caller (the extension reads transcripts in a tab, so the
+   * command does not read the page itself). Gives the title, the length and the channel for the comparison.
+   */
+  page?: Pick<WatchPage, "title" | "durationSeconds" | "channelId">;
 }
 
-export type VideoRun = { status: 0 | 2; stdout: string; stderr: string };
+/** json: the same body `--json` prints, set when the run built one. */
+export type VideoRun = { status: 0 | 2; stdout: string; stderr: string; json?: unknown };
 
 const SOURCES = [
   "a file the user provides",
@@ -267,7 +273,8 @@ export async function runVideoCommand(input: VideoRunInput): Promise<VideoRun> {
     err.push(text);
     input.writeError?.(text);
   };
-  const finish = (status: 0 | 2): VideoRun => ({ status, stdout: out.join(""), stderr: err.join("") });
+  let built: unknown;
+  const finish = (status: 0 | 2): VideoRun => ({ status, stdout: out.join(""), stderr: err.join(""), ...(built !== undefined ? { json: built } : {}) });
   const fail = (error: string): VideoRun => {
     emitErr(error);
     return finish(2);
@@ -384,9 +391,9 @@ export async function runVideoCommand(input: VideoRunInput): Promise<VideoRun> {
   }
 
   const transcript = supplied?.transcript ?? "";
-  const duration = knownDuration(found?.durationSeconds) ?? (wouldFetch ? knownDuration(watched?.durationSeconds) : undefined);
-  const title = found?.title && found.title !== "" ? found.title : watched?.title;
-  const channelId = snapshot?.channel.id;
+  const duration = knownDuration(found?.durationSeconds) ?? (wouldFetch ? knownDuration(watched?.durationSeconds ?? input.page?.durationSeconds) : undefined);
+  const title = found?.title && found.title !== "" ? found.title : watched?.title ?? input.page?.title;
+  const channelId = snapshot?.channel.id ?? watched?.channelId ?? input.page?.channelId;
   const priors = channelId !== undefined && videoId !== undefined ? readPriors(channelId, videoId) : undefined;
   const result = buildVideoTeardown({
     ...(videoId !== undefined ? { videoId } : {}),
@@ -418,7 +425,8 @@ export async function runVideoCommand(input: VideoRunInput): Promise<VideoRun> {
       const path = writeNumbers(channelId, videoId, title, visual.numbers);
       emitErr(`Video teardown: ${path}\n`);
     }
-    emitOut(input.json ? `${JSON.stringify({ quotes: [], notMeasured: [sentence], visual }, null, 2)}\n` : `${report.stdout}${renderVisualMarkdown(visual)}`);
+    built = { quotes: [], notMeasured: [sentence], visual };
+    emitOut(input.json ? `${JSON.stringify(built, null, 2)}\n` : `${report.stdout}${renderVisualMarkdown(visual)}`);
     return finish(0);
   }
   const numbers = { ...videoTeardownNumbers(result), ...visual.numbers };
@@ -427,6 +435,7 @@ export async function runVideoCommand(input: VideoRunInput): Promise<VideoRun> {
     emitErr(`Video teardown: ${path}\n`);
   }
   const body = { ...result, visual };
+  built = body;
   emitOut(input.json ? `${JSON.stringify(body, null, 2)}\n` : `${renderVideoMarkdown(result)}${renderVisualMarkdown(visual)}`);
   return finish(0);
 }

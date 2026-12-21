@@ -87,7 +87,8 @@ test("the Vietnamese report and the extension VI view do not print English title
     "the amber basin really holds (north) today",
     "the amber basin: a steady hold today",
   ];
-  const doubled = titles.flatMap((title) => [title, title]);
+  // The short title repeats most, so the summary names it: a title style is named only when it is the most common one and repeats.
+  const doubled = [...titles.flatMap((title) => [title, title]), titles[0]!, titles[0]!];
   const teardown = teardownChannel(
     {
       ...channel(doubled[0]!, doubled.length),

@@ -15,6 +15,20 @@ export function withoutOrgLinks(text: string): string {
   return text.replaceAll(anchor, "Unbox").replaceAll(`: ${README_API_KEY}`, "").replaceAll(README_API_KEY, "").replaceAll(REPO_URL, "");
 }
 
+/**
+ * In the extension the key is saved in Options, not set as an environment variable,
+ * so its reports say where to add it. The CLI keeps its own wording.
+ */
+export function forExtension(text: string): string {
+  return withoutOrgLinks(text)
+    .replaceAll("Set YOUTUBE_API_KEY (free) to read exact dates", "Add a free YouTube API key in Options to read exact dates")
+    .replaceAll("Đặt YOUTUBE_API_KEY (miễn phí) để đọc ngày chính xác", "Thêm API key YouTube miễn phí trong Tùy chọn để đọc ngày chính xác")
+    .replaceAll("Set YOUTUBE_API_KEY (free)", "Add a free YouTube API key in Options")
+    .replaceAll("Đặt YOUTUBE_API_KEY (miễn phí)", "Thêm API key YouTube miễn phí trong Tùy chọn")
+    .replaceAll("Set YOUTUBE_API_KEY", "Add a YouTube API key in Options")
+    .replaceAll("Đặt YOUTUBE_API_KEY", "Thêm API key YouTube trong Tùy chọn");
+}
+
 function withReadme(lead: string): string {
   return README_API_KEY ? `${lead}: ${README_API_KEY}` : lead;
 }
@@ -48,8 +62,8 @@ export const UNLOCK_VI = {
   "too-recent": (t?: ChannelTeardown) => `Chạy lại sau, khi thêm ${t?.usualLevel.excluded.tooRecentOrAgeUnknown ?? "more"} video đủ 28 ngày.`,
   "channel-small": () => "Không có việc gì bạn cần làm: kênh không đủ video cho phần này.",
   "few-top": () => "Không có việc gì bạn cần làm: chưa đủ video đứng trên mức thường ngày để so.",
-  "no-transcript": () => "Đưa một file transcript: unbox video <id> --transcript file.srt",
-  "captions-locked": () => "Cài Chrome hoặc Chromium; Unbox đọc bảng transcript bằng trình duyệt đó.",
+  "no-transcript": () => "Đưa một file bản chép lời: unbox video <id> --transcript file.srt",
+  "captions-locked": () => "Cài Chrome hoặc Chromium; Unbox đọc khung bản chép lời bằng trình duyệt đó.",
   "could-not-fetch": () => "Thử lại sau; Unbox không thử lại sau khi bị từ chối.",
   "few-thumbnails": () => "Không có việc gì bạn cần làm: không đọc được đủ thumbnail.",
   "needs-agent": () => "Chạy từ Claude Code hoặc một agent khác có skill của Unbox.",

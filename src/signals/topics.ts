@@ -1,8 +1,9 @@
-import { OUTPERFORMER, SHORTS_MAX_SECONDS, TOPICS } from "../config.ts";
+import { OUTPERFORMER, TOPICS } from "../config.ts";
 import { median, ratioShown } from "../stats.ts";
 import { STOPWORDS, words } from "../text.ts";
 import type { ChannelSnapshot } from "../types.ts";
 import type { Trait } from "./traits.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /**
  * Topic groups by shared title keywords (PRD R1, R7, R8).
@@ -12,6 +13,12 @@ import type { Trait } from "./traits.ts";
 export interface TopicGroup {
   id: string;
   keywords: string[];
+  /**
+   * The group's name in a sentence: the run of title words that holds every keyword when at least half of the
+   * group's titles share it ("ghi chép sau 1.000 giờ nấu cơm"), otherwise the keywords in the order the titles
+   * use them. The keywords themselves stay sorted, which scrambles a phrase. Set when there are 2 or more keywords.
+   */
+  phrase?: string;
   videos: string[];
   /** Undefined when no video in the group has a public view count. */
   medianViews?: number;
@@ -63,6 +70,47 @@ function contentWords(text: string): string[] {
     kept.push(stem);
   }
   return kept;
+}
+
+/** The shortest run of title words that holds every keyword, lower-cased, or undefined. At most 8 words. */
+function keywordWindow(title: string, keywords: readonly string[]): string | undefined {
+  const tokens = words(title.toLowerCase());
+  const stems = tokens.map(topicStem);
+  let best: [number, number] | undefined;
+  for (let start = 0; start < tokens.length; start++) {
+    if (!keywords.includes(stems[start]!)) continue;
+    const missing = new Set(keywords);
+    for (let end = start; end < tokens.length && end - start < 8; end++) {
+      missing.delete(stems[end]!);
+      if (missing.size === 0) {
+        if (!best || end - start < best[1] - best[0]) best = [start, end];
+        break;
+      }
+    }
+  }
+  return best ? tokens.slice(best[0], best[1] + 1).join(" ") : undefined;
+}
+
+/** A phrase shared by at least half of the group's titles, or undefined. */
+function groupPhrase(titles: readonly string[], keywords: readonly string[]): string | undefined {
+  if (keywords.length < 2) return undefined;
+  const counts = new Map<string, number>();
+  for (const title of titles) {
+    const window = keywordWindow(title, keywords);
+    if (window) counts.set(window, (counts.get(window) ?? 0) + 1);
+  }
+  const [phrase, seen] = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0] ?? [];
+  if (phrase && seen !== undefined && seen * 2 >= titles.length) return phrase;
+  // No shared run of words: the keywords in the order the titles use them, not in alphabetical order.
+  const place = new Map<string, number[]>();
+  for (const title of titles) {
+    const stems = words(title.toLowerCase()).map(topicStem);
+    stems.forEach((stem, index) => {
+      if (keywords.includes(stem)) place.set(stem, [...(place.get(stem) ?? []), index / Math.max(1, stems.length)]);
+    });
+  }
+  const at = (word: string): number => median(place.get(word) ?? [1]) ?? 1;
+  return [...keywords].sort((a, b) => at(a) - at(b) || a.localeCompare(b)).join(" ");
 }
 
 /** Extract keywords from title and description according to spec rules. */
@@ -138,7 +186,7 @@ export function topicGroups(
 
   // Filter to long-form videos only
   const longFormVideos = snapshot.videos.filter(
-    (v) => v.durationSeconds === undefined || v.durationSeconds > SHORTS_MAX_SECONDS,
+    (v) => !isShortVideo(v),
   );
 
   if (longFormVideos.length < cfg.minLongForm) {
@@ -306,9 +354,14 @@ export function topicGroups(
     topic.keywords.sort();
 
     const groupId = `topic-${topic.keywords.join("-")}`;
+    const phrase = groupPhrase(
+      topicVideos.map((id) => longFormVideos.find((v) => v.id === id)?.title ?? ""),
+      topic.keywords,
+    );
     groups.push({
       id: groupId,
       keywords: topic.keywords,
+      ...(phrase ? { phrase } : {}),
       videos: topicVideos,
       medianViews,
       medianRatio,

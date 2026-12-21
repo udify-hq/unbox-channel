@@ -1,7 +1,7 @@
-import { SHORTS_MAX_SECONDS, THUMBNAILS } from "../config.ts";
+import { THUMBNAILS } from "../config.ts";
 import { median } from "../stats.ts";
 import { clock, type ChannelTeardown } from "../teardown.ts";
-import { visualLineVi } from "../report/wording.ts";
+import { largeTextVi, visualLineVi } from "../report/wording.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import type { BreakdownResult } from "./breakdown.ts";
 import { TONE_ONLY, thumbnailToneWords } from "./thumbnail-measure.ts";
@@ -11,6 +11,7 @@ import { scriptStructureNote } from "./script-structure.ts";
 import { splitMainPart } from "./title-text.ts";
 import { frameWording, isRequestTopic, viewerExample } from "./viewer-insights.ts";
 import { words } from "../text.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /**
  * Next Video Blueprint (issue #210).
@@ -103,19 +104,35 @@ function publicTitles(teardown: ChannelTeardown, breakdown: BreakdownResult, sna
   return out;
 }
 
+/**
+ * A viewer theme as a subject. When a channel topic holds every word of the theme and more ("sperm" and the topic
+ * "sperm whale"), the topic's fuller name is the subject, so a draft does not cut a name in half.
+ */
+export function viewerSubject(label: string, teardown: ChannelTeardown): string {
+  const want = words(label).map((word) => word.toLowerCase());
+  if (want.length === 0) return label.trim();
+  for (const group of teardown.topics.groups) {
+    const keys = group.keywords.map((word) => word.toLowerCase());
+    if (keys.length <= want.length || !want.every((word) => keys.includes(word))) continue;
+    const subject = topicSubject(group, teardown);
+    if (subject && words(subject).length > want.length) return subject;
+  }
+  return label.trim();
+}
+
 function subjectOf(idea: NextVideoIdea, teardown: ChannelTeardown, used: ReadonlySet<string> = new Set()): string {
   const question = idea.pointsTo.find((point) => point.type === "viewer-question");
   if (question && question.type === "viewer-question") {
     const item = teardown.viewerInsights.questions.find((entry) => entry.id === question.itemId);
-    if (item?.label.trim()) return item.label.trim();
+    if (item?.label.trim()) return viewerSubject(item.label, teardown);
   }
   if (idea.id.startsWith("topic:")) {
     const group = teardown.topics.groups.find((entry) => `topic:${entry.id}` === idea.id);
-    const subject = group ? topicSubject(group.keywords, teardown) : undefined;
+    const subject = group ? topicSubject(group, teardown) : undefined;
     if (subject) return subject;
   }
   for (const group of teardown.topics.groups) {
-    const subject = topicSubject(group.keywords, teardown);
+    const subject = topicSubject(group, teardown);
     if (subject && !used.has(subject)) return subject;
   }
   // No topic group names a subject: a viewer topic that another idea did not take.
@@ -135,10 +152,19 @@ const NO_SUBJECT = "this topic";
  * A topic group's keywords as a subject, without a measured title frame's wording ("meet" in "why you'd never
  * want to meet a […]"): those words are the frame, not what a video is about. Undefined when nothing else is left.
  */
-export function topicSubject(keywords: readonly string[], teardown: ChannelTeardown): string | undefined {
+export function topicSubject(group: readonly string[] | { keywords: readonly string[]; phrase?: string }, teardown: ChannelTeardown): string | undefined {
+  const keywords = Array.isArray(group) ? group : (group as { keywords: readonly string[] }).keywords;
+  const phrase = Array.isArray(group) ? undefined : (group as { phrase?: string }).phrase;
   const frameWords = frameWording(teardown.titleForms.frames.map((frame) => frame.pattern));
+  // A shared title phrase reads as the creator wrote it. It is used only when no frame word is in it.
+  if (phrase && !words(phrase).some((word) => frameWords.has(word.toLowerCase()))) return phrase;
   const kept = keywords.filter((word) => !frameWords.has(word.toLowerCase()));
   return kept.length > 0 ? kept.join(" ") : undefined;
+}
+
+/** A topic group's name in a sentence: the shared title phrase when there is one, else its keywords. */
+export function topicName(group: { keywords: readonly string[]; phrase?: string }): string {
+  return group.phrase ?? group.keywords.join(" ");
 }
 
 /** Placeholder numbers that fill a measured `[number]` slot. They are not a measured count. */
@@ -221,10 +247,19 @@ export function draftFromExample(pattern: string, example: string, subject: stri
     if (!segments.some((segment) => segment.token === "[number]")) return undefined;
     return segments.flatMap((segment) => (segment.token === "[number]" ? [number] : segment.words)).join(" ");
   }
+  // Words that end the frame right after the topic slot ("meet a […] whale") name a kind of thing.
+  // A subject fills that slot only when it ends with those words, and then they are not written twice.
+  const after = segments.slice(topic + 1).map((segment) => segment.token);
+  let fill = subjectWords;
+  if (after.length > 0 && !after.some((token) => SLOT.test(token))) {
+    const tail = subjectWords.slice(-after.length).map((word) => word.toLowerCase());
+    if (subjectWords.length <= after.length || !after.every((word, k) => sameWord(tail[k]!, word) || sameWord(word, tail[k]!))) return undefined;
+    fill = subjectWords.slice(0, -after.length);
+  }
   const capitalised = segments[topic]!.words.every((word) => /^\p{Lu}/u.test(word));
   const out: string[] = [];
   segments.forEach((segment, index) => {
-    if (index === topic) out.push(...subjectWords.map((word) => (capitalised ? titleCase(word) : word)));
+    if (index === topic) out.push(...fill.map((word) => (capitalised ? titleCase(word) : word)));
     else if (segment.token === "[number]") out.push(number);
     else out.push(...segment.words);
   });
@@ -238,10 +273,33 @@ export function draftFromExample(pattern: string, example: string, subject: stri
   return /\?\s*$/.test(splitMainPart(example)) ? `${text}?` : text;
 }
 
+const ARTICLES = new Set(["a", "an", "the"]);
+const sameWord = (titleWord: string, subjectWord: string): boolean => titleWord === subjectWord || titleWord === `${subjectWord}s`;
+
+/**
+ * A subject a channel title names as a thing: in some title its words follow one another and either begin the title
+ * or have "a", "an" or "the" one or two words before them ("a Colossal Squid"); any place in a Vietnamese title counts. A verb such as "survive" or a word
+ * that only describes a place ("every prehistoric ocean") does not fill a frame's topic slot.
+ */
+export function namedAsThing(subject: string, titles: readonly string[]): boolean {
+  const want = words(subject).map((word) => word.toLowerCase());
+  if (want.length === 0) return false;
+  return titles.some((title) => {
+    const have = words(splitMainPart(title)).map((word) => word.toLowerCase());
+    for (let i = 0; i + want.length <= have.length; i++) {
+      if (!want.every((word, k) => sameWord(have[i + k]!, word))) continue;
+      // Vietnamese titles have no articles, so any place in a Vietnamese title counts.
+      if (i === 0 || VIETNAMESE.test(title) || ARTICLES.has(have[i - 1]!) || (i >= 2 && ARTICLES.has(have[i - 2]!))) return true;
+    }
+    return false;
+  });
+}
+
 /** Drafts from the measured frames, each following one real title of that frame. Public titles and repeats are left out. */
 export function framedDrafts(teardown: ChannelTeardown, subject: string, numbers: readonly string[], taken: ReadonlySet<string>, limit: number): string[] {
   const titleOf = new Map(teardown.longVideos.map((video) => [video.id, video.title]));
   const out: string[] = [];
+  if (!namedAsThing(subject, teardown.longVideos.map((video) => video.title))) return out;
   const seen = new Set(taken);
   teardown.titleForms.frames.forEach((frame) => {
     if (out.length >= limit) return;
@@ -257,7 +315,32 @@ export function framedDrafts(teardown: ChannelTeardown, subject: string, numbers
   return out;
 }
 
-function traitTitle(traitId: string | undefined, subject: string): string {
+/** Vietnamese letters with tone or vowel marks. A subject that has one gets Vietnamese title templates. */
+const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/iu;
+
+/** Most of the channel's long-form titles are written in Vietnamese. */
+export function vietnameseChannel(teardown: ChannelTeardown): boolean {
+  const titles = teardown.longVideos.map((video) => video.title);
+  return titles.length > 0 && titles.filter((title) => VIETNAMESE.test(title)).length * 2 >= titles.length;
+}
+
+export function traitTitle(traitId: string | undefined, subject: string, vietnamese = VIETNAMESE.test(subject)): string {
+  if (vietnamese) {
+    switch (traitId) {
+      case "question":
+        return `Điều gì thay đổi ở ${subject}?`;
+      case "number":
+        return `3 điều về ${subject}`;
+      case "you":
+        return `${subject.charAt(0).toUpperCase() + subject.slice(1)} của bạn`;
+      case "brackets":
+        return `${subject.charAt(0).toUpperCase() + subject.slice(1)} (nhìn kỹ hơn)`;
+      case "colon-or-dash":
+        return `${subject.charAt(0).toUpperCase() + subject.slice(1)}: từ bước đầu tiên`;
+      default:
+        return subject.charAt(0).toUpperCase() + subject.slice(1);
+    }
+  }
   switch (traitId) {
     case "question":
       return `What changes in ${subject}`;
@@ -279,11 +362,12 @@ function traitTitle(traitId: string | undefined, subject: string): string {
   }
 }
 
-function distinct(candidate: string, taken: Set<string>, subject: string): string {
+function distinct(candidate: string, taken: Set<string>, subject: string, vietnamese = VIETNAMESE.test(subject)): string {
   let title = candidate.trim() || subject;
   let n = 2;
   while (taken.has(norm(title))) {
-    title = n === 2 ? `A closer look at ${subject}` : `A closer look at ${subject} (${n})`;
+    const closer = vietnamese ? `Nhìn kỹ hơn về ${subject}` : `A closer look at ${subject}`;
+    title = n === 2 ? closer : `${closer} (${n})`;
     n += 1;
   }
   taken.add(norm(title));
@@ -297,11 +381,13 @@ function draftTitles(subject: string, teardown: ChannelTeardown, idea: NextVideo
     ? idea.pointsTo.find((point) => point.type === "top-vs-rest")?.traitId
     : teardown.titleForms.traits.slice().sort((a, b) => b.seen - a.seen || a.id.localeCompare(b.id))[0]?.id;
   const framed = frame && subject !== NO_SUBJECT ? framedDrafts(teardown, subject, FRAME_PLACEHOLDER.drafts, taken, 3) : [];
-  const first = framed[0] ?? traitTitle(traitId, subject);
-  const second = framed[1] ?? `A closer look at ${subject}`;
-  let third = framed[2] ?? `Where ${subject} starts`;
-  if (norm(third) === norm(first) || norm(third) === norm(second)) third = `Where ${subject} starts`;
-  const titles = [distinct(first, taken, subject), distinct(second, taken, subject), distinct(third, taken, subject)];
+  const vi = VIETNAMESE.test(subject) || vietnameseChannel(teardown);
+  const first = framed[0] ?? traitTitle(traitId, subject, vi);
+  const where = vi ? `${subject.charAt(0).toUpperCase() + subject.slice(1)} bắt đầu từ đâu` : `Where ${subject} starts`;
+  const second = framed[1] ?? (vi ? `Nhìn kỹ hơn về ${subject}` : `A closer look at ${subject}`);
+  let third = framed[2] ?? where;
+  if (norm(third) === norm(first) || norm(third) === norm(second)) third = where;
+  const titles = [distinct(first, taken, subject, vi), distinct(second, taken, subject, vi), distinct(third, taken, subject, vi)];
   if (frame) {
     const note = {
       en: `Uses the title pattern seen in ${frame.titles.length} of ${teardown.titleForms.titles} titles: ${frame.pattern}. A number in a draft fills the frame and is a placeholder, not a measured count.`,
@@ -362,7 +448,7 @@ function lengthOf(teardown: ChannelTeardown): { en: string; vi: string } | undef
 function measuredThumbs(snapshot: ChannelSnapshot | undefined): Video[] {
   if (!snapshot) return [];
   return snapshot.videos.filter((video) => {
-    if (video.durationSeconds !== undefined && video.durationSeconds <= SHORTS_MAX_SECONDS) return false;
+    if (isShortVideo(video)) return false;
     const thumb = video.thumbnail;
     return !!thumb && typeof thumb.brightness === "number" && typeof thumb.contrast === "number" && typeof thumb.textShare === "number";
   });
@@ -384,7 +470,7 @@ function thumbnailFacts(teardown: ChannelTeardown, snapshot: ChannelSnapshot | u
     const words = thumbnailToneWords(brightness, contrast, lang);
     facts.push(words.brightness, words.contrast);
   }
-  facts.push(lang === "vi" ? `chữ lớn trên ${teardown.thumbnails.largeText} trên ${teardown.thumbnails.read} ảnh thu nhỏ` : `large text on ${teardown.thumbnails.largeText} of ${teardown.thumbnails.read} thumbnails`);
+  facts.push(lang === "vi" ? largeTextVi(teardown.thumbnails.largeText, teardown.thumbnails.read) : `large text on ${teardown.thumbnails.largeText} of ${teardown.thumbnails.read} thumbnails`);
   if (hue && !TONE_ONLY.has(hue)) facts.push(lang === "vi" ? `màu hay gặp nhất: ${hue}` : `most common colour: ${hue}`);
   return facts;
 }
@@ -447,7 +533,7 @@ function promptsFor(
   const visualText = `Describe scenes and B-roll for one original video about ${subject}.${visualEn} The shots stay the creator's own.`;
   return [
     { id: "titles", label: PROMPT_LABEL.titles, text: { en: titleText, vi: `Viết thêm 10 tiêu đề cho một video gốc về ${subject}. ${patternNote.vi} Tiêu đề đã có trên kênh này không được dùng lại. Không dự đoán lượt xem.` } },
-    { id: "script", label: PROMPT_LABEL.script, text: { en: scriptText, vi: `Viết kịch bản cho một video gốc về ${subject}.${lengthVi}${openVi}${structureVi}${viewerVi} Dùng lời của chính người làm. Transcript của kênh khác không được dùng lại. Không dự đoán lượt xem.` } },
+    { id: "script", label: PROMPT_LABEL.script, text: { en: scriptText, vi: `Viết kịch bản cho một video gốc về ${subject}.${lengthVi}${openVi}${structureVi}${viewerVi} Dùng lời của chính người làm. Bản chép lời của kênh khác không được dùng lại. Không dự đoán lượt xem.` } },
     { id: "thumbnail", label: PROMPT_LABEL.thumbnail, text: { en: thumbText, vi: `Mô tả một ý tưởng ảnh thu nhỏ cho video gốc về ${subject}.${thumbs.vi.length ? ` Số đo ảnh thu nhỏ: ${thumbs.vi.join("; ")}.` : " Chưa đo ảnh thu nhỏ, đừng bịa số độ sáng, độ tương phản hay màu."} Bố cục, khuôn mặt và logo là của chính người làm.` } },
     // Without a measured visual line there is nothing to build this prompt on. The report says once, under
     // "About these numbers", that visual style was not measured.

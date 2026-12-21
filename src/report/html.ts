@@ -116,7 +116,8 @@ function vietnameseWhenMissing(id: string, err: unknown, count: [number, number]
   throw err;
 }
 
-function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown, quotes: BreakdownResult["keep"][number]["quotes"] = []): string {
+/** A line's printed sentence and its note, in one language. The count is printed apart from it. */
+function lineSentence(l: ReportLine, lang: "en" | "vi", t: ChannelTeardown): { text: string; note: string | undefined } {
   const vi = lang === "vi";
   let text = l.text;
   let note = l.note;
@@ -142,7 +143,12 @@ function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown,
       .replace(new RegExp(`, seen in ${n} of ${m}\\b[\\s\\S]*`), "")
       .trim();
   }
-  text = printedLine(l.id, text, lang, t, l.note);
+  return { text: printedLine(l.id, text, lang, t, l.note), note };
+}
+
+function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown, quotes: BreakdownResult["keep"][number]["quotes"] = []): string {
+  const vi = lang === "vi";
+  const { text, note } = lineSentence(l, lang, t);
   const count = l.count ? `${dots(l.count, cls)} <b>${l.count[0]} ${vi ? "trên" : "of"} ${l.count[1]}</b>${note ? ` <span class="note">${esc(note)}</span>` : ""}` : "";
   const mark = vi ? "video bứt phá" : "breakout (3× normal views)";
   const quoted = quotes.map((quote) => `<li>${esc(quote.text)} ${link(watchUrl(quote.videoId, quote.startSeconds), esc(`at ${clock(quote.startSeconds)}`))}</li>`).join("");
@@ -180,7 +186,7 @@ function figure(f: Report["figures"][number], lang: "en" | "vi", r: Report): str
     } else if (x.id === "transcripts-read") {
       if (!x.transcripts) throw new Error("no Vietnamese line for transcripts-read");
       big = `${x.transcripts.read} trên ${x.transcripts.of}`;
-      small = "transcript đã đọc cho phần phân tích";
+      small = "bản chép lời đã đọc cho phần phân tích";
     } else {
       const _never: never = x.id;
       return _never;
@@ -210,7 +216,7 @@ function headlineVi(r: Report): string {
   switch (r.headline.template) {
     case "H2": {
       const inf = t.inflection;
-      const where = `đăng ${inf.position} trên ${inf.of}${inf.date ? ` (${inf.date})` : ""}`;
+      const where = `video thứ ${inf.position} trong ${inf.of} video dài có đủ số liệu${inf.date ? ` (${inf.date})` : ""}`;
       return TEMPLATES_VI.H2(inf.rise!.toFixed(1), where);
     }
     case "H3": {
@@ -313,7 +319,7 @@ function visualNotes(lang: "en" | "vi", markdown: string | undefined, breakdown:
 
 /** Vietnamese for the fixed per-video lines. Counts already in the English line stay as they are. */
 function videoNoteVi(text: string): string {
-  if (text === "Not measured: no transcript for the first 30 seconds.") return "Chưa đo được: không có transcript cho 30 giây đầu";
+  if (text === "Not measured: no transcript for the first 30 seconds.") return "Chưa đo được: không có bản chép lời cho 30 giây đầu";
   if (text === "Not measured: no topic word in the title.") return "Chưa đo được: tiêu đề không có từ chủ đề";
   if (text === "Not measured: thumbnail not read.") return "Chưa đo được: chưa đọc thumbnail";
   const words = /^(\d+) (word|words)(?:, (.*))?$/.exec(text);
@@ -340,7 +346,7 @@ function evidenceVi(t: ChannelTeardown, markdown?: string, breakdown?: Breakdown
     ...(t.confidence ? [`<p>${esc(t.confidence.vi)}</p>`] : []),
     ...(t.videoNotes?.length ? [`<h3>Từng video</h3><ul>${t.videoNotes.map((note) => `<li>${esc(note.title)}: ${esc(videoNoteVi(note.titleStructure))}. ${esc(videoNoteVi(note.hook))}. ${esc(videoNoteVi(note.topic))}. ${esc(videoNoteVi(note.thumbnail))}.</li>`).join("")}</ul>`] : []),
     fewVideoMode(t) && t.excluded.shorts > 0
-      ? `<p>${esc(sourceReadLineVi(t.source))} ${esc(longFormCountLineVi(t.videos, t.excluded.shorts, true))}.</p>`
+      ? `<p>${esc(sourceReadLineVi(t.source))} ${esc(longFormCountLineVi(t.videos, t.excluded.shorts))}.</p>`
       : `<p>${esc(sourceReadLineVi(t.source))} Số video dài: ${t.videos} (để ngoài: ${shorts(t.excluded.shorts)}).</p>`,
     `<p>Thời lượng đứng giữa: ${med}.</p>`,
     `<h3>Nhiều lượt xem nhất</h3>${wrapTable(`<table><thead>${videoHead}</thead><tbody>${videoRows(t.mostViewed)}</tbody></table>`)}`,
@@ -435,7 +441,7 @@ function inflectionVi(t: ChannelTeardown): string {
     const reason = r.of < INFLECTION.minEligible ? `${r.of} video đủ điều kiện, cần ${INFLECTION.minEligible}.` : `mức thường ngày không tăng ${INFLECTION.minRise}× và giữ trong ${INFLECTION.heldFor} video (${r.of} video đủ điều kiện).`;
     return `${head}<p>Chưa thấy điểm chuyển rõ: ${reason}</p>`;
   }
-  const where = `đăng ${r.position} trên ${r.of}${r.date ? ` (${r.date})` : r.dateBetween ? ` (giữa ${r.dateBetween[0]} và ${r.dateBetween[1]})` : ""}`;
+  const where = `video thứ ${r.position} trong ${r.of} video dài có đủ số liệu${r.date ? ` (${r.date})` : r.dateBetween ? ` (giữa ${r.dateBetween[0]} và ${r.dateBetween[1]})` : ""}`;
   const out = [`${head}<p>${ESTIMATE_VI} Lượt xem thường tăng khoảng ${r.rise!.toFixed(1)}× quanh ${where} và giữ ở mức đó: khoảng ${about(r.before!)} lượt xem trước đó, khoảng ${about(r.after!)} sau đó.</p>`];
   if (r.otherRises.length) out.push(`<p>${r.otherRises.length} lần tăng khác cũng đạt quy tắc (lần đăng ${r.otherRises.join(", ")}).</p>`);
   const s = r.sides!;
@@ -558,7 +564,9 @@ function cadenceBlockVi(t: ChannelTeardown): string {
     return out.join("");
   }
   const rate = c.videosPerMonth !== undefined ? `${ratioShown(c.videosPerMonth).toFixed(1)} lần đăng một tháng` : `${c.dated} video có ngày`;
-  out.push(`<p>${rate}, ${c.dated} video có ngày trên ${ratioShown(c.spanDays).toFixed(1)} ngày, trong ${c.longForm} video dài.</p>`);
+  const counted = c.inSpan ?? c.dated;
+  const datedPart = counted > c.dated ? ` (${c.dated} video có ngày chính xác)` : "";
+  out.push(`<p>${rate}, ${counted} video dài${datedPart} trên ${ratioShown(c.spanDays).toFixed(1)} ngày, trong ${c.longForm} video dài.</p>`);
   const gap = Math.round(c.medianGapDays);
   out.push(`<p>Khoảng cách đứng giữa: ${gap} ngày, trên ${c.gaps} khoảng cách.</p>`);
   for (const day of c.weekdays ?? []) out.push(`<p>${WEEKDAYS_VI[day.day]}: ${day.seen} trên ${day.of} video.</p>`);
@@ -741,7 +749,7 @@ function ideaDirectionVi(idea: NextVideoIdea, breakdown: BreakdownResult, teardo
     case "hook":
       return `Mẫu ở các video đứng đầu: một kiểu mở đầu chung.${fact}`;
     case "keep":
-      return `Mẫu ở các video đứng đầu: một thói quen chung.${fact}`;
+      return `Mẫu lặp lại ở các video đã đọc: một thói quen chung.${fact}`;
     default: {
       const never: never = idea.kind;
       return never;
@@ -858,7 +866,7 @@ function wordFlags(text: string, lang: "en" | "vi"): string {
   return lang === "vi"
     ? text
         .replace(/chạy lại phân tích với --more \d+/g, "phân tích thêm video")
-        .replace(/Đưa một file transcript: unbox video <id> --transcript file\.srt/g, "Đưa một file transcript cho lệnh video.")
+        .replace(/Đưa một file bản chép lời: unbox video <id> --transcript file\.srt/g, "Đưa một file bản chép lời cho lệnh video.")
     : text
         .replace(/the same breakdown with --more \d+/g, "a breakdown of more videos")
         .replace(/Give a transcript file: unbox video <id> --transcript file\.srt/g, "Give the video command a transcript file.");
@@ -958,10 +966,9 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const vi = lang === "vi";
   const surface = surfaceOf(opts);
   const h = r.headline;
-  const few = fewVideoMode(r.teardown);
   const count = vi
-    ? longFormCountLineVi(r.videos, r.teardown.excluded.shorts, few)
-    : longFormCountLine(r.videos, r.teardown.excluded.shorts, few);
+    ? longFormCountLineVi(r.videos, r.teardown.excluded.shorts)
+    : longFormCountLine(r.videos, r.teardown.excluded.shorts);
   const meta = vi
     ? `Unbox · mổ xẻ kênh · ${channelAnchor(r.channel)} · ${esc(count)}${r.readDate ? ` · đọc ${esc(r.readDate)}` : ""}`
     : `Unbox channel breakdown · ${channelAnchor(r.channel)} · ${esc(count)}${r.readDate ? ` · read ${esc(r.readDate)}` : ""}`;
@@ -1048,7 +1055,7 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const transcriptGap = r.figures.find((f) => f.id === "transcripts-read" && "notMeasured" in f);
   const transcriptNote =
     transcriptGap && "notMeasured" in transcriptGap
-      ? `<li><b>${vi ? "Transcript" : "Transcripts"}</b>: ${vi ? "chưa đọc transcript" : esc(transcriptGap.notMeasured)}.</li>`
+      ? `<li><b>${vi ? "Bản chép lời" : "Transcripts"}</b>: ${vi ? "chưa đọc bản chép lời" : esc(transcriptGap.notMeasured)}.</li>`
       : "";
   const shownLater = opts.nextVideoIdeas ? r.notInThisVersion.filter((item) => item !== "next video ideas") : r.notInThisVersion;
   const later = vi ? shownLater.map((item) => NOT_IN_THIS_VERSION_VI[item] ?? "phần này chưa có câu tiếng Việt") : shownLater;
@@ -1078,7 +1085,7 @@ ${scriptNote || channelPlan?.system.some((part) => part.id === "script") ? "" : 
 ${viewers.groups.length ? viewerInsightsBlock(r.teardown, lang) : ""}
 ${evidence}
 <details class="section about" open><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${hiddenNotes}${transcriptNote}${steps}</ul></details>
-<footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Dùng để tham khảo cấu trúc kênh và tối ưu nội dung gốc của bạn." : "For studying channel structure and optimizing your own original videos."}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${brand} ${esc(VERSION)}.</p></footer>`;
+<footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Dùng để tham khảo cấu trúc kênh và tối ưu nội dung gốc của bạn." : "For studying channel structure and optimizing your own original videos."}</p>${later.length ? `<p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p>` : ""}<p>${vi ? "Làm bằng" : "Made with"} ${brand} ${esc(VERSION)}.</p></footer>`;
   return html.replace(/ \(provisional\)(?=<\/)/g, "");
 }
 
@@ -1100,7 +1107,7 @@ function scriptBlock(part: ScriptStructure | undefined, lang: "en" | "vi"): stri
   const compared = part.comparison.length
     ? `<p>${vi ? "So video đứng đầu với video thấp nhất, xếp theo lượt xem so với mức thường ngày." : "Top vs bottom videos, ranked by views relative to the usual level."}</p><ul>${part.comparison.map((line) => `<li>${esc(vi ? line.vi : line.en)}</li>`).join("")}</ul>`
     : "";
-  return `${head}<p>${vi ? `Đo trên ${part.readable} transcript đọc được.` : `Measured on ${part.readable} readable transcripts.`}</p><ul>${lines}</ul>${compared}<p class="small">${vi ? "Tương quan, không phải nguyên nhân." : "Correlation, not cause."}</p></details>`;
+  return `${head}<p>${vi ? `Đo trên ${part.readable} bản chép lời đọc được.` : `Measured on ${part.readable} readable transcripts.`}</p><ul>${lines}</ul>${compared}<p class="small">${vi ? "Tương quan, không phải nguyên nhân." : "Correlation, not cause."}</p></details>`;
 }
 
 function hookBlock(comparison: HookComparison | undefined, lang: "en" | "vi", labelShownAbove: boolean): string {
@@ -1185,7 +1192,9 @@ ${cardGrid(ideas)}`;
 
 /** The three "In short" lines (spec 2026-12-21-patterns-summary-script-structure, part B). Not on the share card. */
 function inShortCard(r: Report, lang: "en" | "vi"): string {
-  const lines = inShort(r.teardown).map((line) => (lang === "vi" ? line.vi : line.en));
+  const first = r.keep.find((l) => l.count !== undefined);
+  const keep = first?.count ? { en: lineSentence(first, "en", r.teardown).text, vi: lineSentence(first, "vi", r.teardown).text, count: first.count } : undefined;
+  const lines = inShort(r.teardown, keep).map((line) => (lang === "vi" ? line.vi : line.en));
   return `<section class="in-short"><h2>${lang === "vi" ? "Tóm tắt" : "In short"}</h2><ul>${lines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul></section>`;
 }
 
@@ -1318,4 +1327,27 @@ export function renderHtml(r: Report, opts: { markdown?: string; lang?: "en" | "
 </html>
 `;
   return opts.orgLinks === false ? withoutOrgLinks(html) : html;
+}
+
+/**
+ * One channel's headline and Keep lines in Vietnamese, as plain HTML for the side-by-side page.
+ * The same sentences as the full report; nothing is computed here.
+ */
+export function channelSummaryVi(r: Report): string {
+  const t = r.teardown;
+  const items = r.keep.map((l) => {
+    let text = l.text;
+    try {
+      text = lineText(l.id, l.text, t);
+    } catch (err) {
+      text = vietnameseWhenMissing(l.id, err, l.count);
+    }
+    if (l.count) {
+      const [n, m] = l.count;
+      text = text.replace(new RegExp(`\\s*\\(${n} of ${m}\\)`), "").replace(new RegExp(`, seen in ${n} of ${m}\\b[\\s\\S]*`), "").trim();
+    }
+    const count = l.count ? ` <b>${l.count[0]} trên ${l.count[1]}</b>` : "";
+    return `<li>${esc(printedLine(l.id, text, "vi", t, l.note))}${count}</li>`;
+  });
+  return [`<p><b>${esc(headlineVi(r))}</b></p>`, items.length ? `<ul>${items.join("")}</ul>` : "<p>Chưa thấy mẫu rõ.</p>"].join("\n");
 }

@@ -21,15 +21,15 @@ const REASONS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^YouTube answered HTTP (\d+)\.$/, (m) => `YouTube trả lời HTTP ${m[1]}`],
   [/^YouTube's answer could not be read\.$/, () => "Không đọc được câu trả lời của YouTube"],
   [/^YouTube showed a consent or verification page instead of the video page\.$/, () => "YouTube hiện trang đồng ý hoặc xác minh thay cho trang video"],
-  [/^the page has no transcript button$/, () => "trang không có nút transcript"],
+  [/^the page has no transcript button$/, () => "trang không có nút bản chép lời"],
   [/^the browser automation library could not be loaded$/, () => "không tải được thư viện điều khiển trình duyệt"],
   [/^Google Chrome was not found on this machine$/, () => "không thấy Google Chrome trên máy này"],
   [/^YouTube showed a consent or verification page; run again with --show-browser to answer it$/, () => "YouTube hiện trang đồng ý hoặc xác minh; chạy lại với --show-browser để trả lời"],
-  [/^the transcript panel stayed empty$/, () => "bảng transcript vẫn trống"],
+  [/^the transcript panel stayed empty$/, () => "khung bản chép lời vẫn trống"],
   [/^YouTube serves these captions only to a browser, and the browser route is turned off$/, () => "YouTube chỉ đưa phụ đề này cho trình duyệt, và đường đọc bằng trình duyệt đang tắt"],
   [/^reading stopped after three failures in a row$/, () => "đã dừng sau ba lần đọc không được liên tiếp"],
-  [/^the transcript is too short to be a script$/, () => "transcript quá ngắn để thành lời thoại"],
-  [/^no transcript came back$/, () => "không có transcript trả về"],
+  [/^the transcript is too short to be a script$/, () => "bản chép lời quá ngắn để thành lời thoại"],
+  [/^no transcript came back$/, () => "không có bản chép lời trả về"],
 ];
 
 function reasonVi(reason: string): string {
@@ -122,6 +122,12 @@ export function limitLineVi(line: string): string {
   match = line.match(/^The upload history could not be read \((.+)\) Only the newest videos from the public feed were checked\.$/);
   if (match) return `Không đọc được lịch sử đăng (${reasonVi(match[1]!)}). Chỉ kiểm tra các video mới nhất từ nguồn công khai.`;
 
+  match = line.match(/^Upload history: only the newest (\d+) uploads were read \(the limit for one read\); older uploads are left out\.$/);
+  if (match) return `Lịch sử đăng: chỉ đọc ${match[1]} video mới nhất (giới hạn của một lần đọc); các video cũ hơn bị để ngoài.`;
+
+  match = line.match(/^The upload history could not be read in full \((.+)\) Only the newest (\d+) uploads were listed\.$/);
+  if (match) return `Không đọc được hết lịch sử đăng (${reasonVi(match[1]!)}). Chỉ liệt kê ${match[2]} video mới nhất.`;
+
   match = line.match(/^YouTube stopped answering after (\d+) of (\d+) sampled videos \((.+)\) Nothing was retried\. The checks ran on what had been read; run again later for the rest\.$/);
   if (match) return `YouTube ngừng trả lời sau ${match[1]} trên ${match[2]} video đã lấy mẫu (${reasonVi(match[3]!)}). Không thử lại. Các bước kiểm tra chạy trên phần đã đọc; chạy lại sau để đọc phần còn lại.`;
 
@@ -144,8 +150,8 @@ export function limitLineVi(line: string): string {
   if (match) {
     const parts = match[2]!.split(", ").map(transcriptPartVi);
     if (parts.every((part) => part !== undefined)) {
-      const tail = match[3] ? " Đưa các transcript đó bằng file với --transcripts, hoặc chạy lại với --show-browser." : "";
-      return `Transcript của ${match[1]} video trải trên lịch sử kênh: ${parts.join(", ")}.${tail}`;
+      const tail = match[3] ? " Đưa các bản chép lời đó bằng file với --transcripts, hoặc chạy lại với --show-browser." : "";
+      return `Bản chép lời của ${match[1]} video trải trên lịch sử kênh: ${parts.join(", ")}.${tail}`;
     }
   }
 

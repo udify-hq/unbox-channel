@@ -423,3 +423,34 @@ test("a cancelled run does not request the next page and does not say YouTube re
   assert.equal(run.reportPath, undefined);
   assert.equal(run.stderr.includes("YouTube stopped"), false);
 });
+
+test("history: a refused load-more keeps the first page, says so, and is not kept in the cache", async () => {
+  await inCache(async () => {
+    const refused = stub({ "/youtubei/v1/browse": () => ({ status: 403, body: "" }) });
+    const a = await historyOnce(refused.fetcher);
+    assert.equal(a.videos.length, 20);
+    assert.ok(a.videos.every((v) => v.durationSeconds !== undefined));
+    assert.match(a.note!, /^The upload history could not be read in full \(YouTube answered HTTP 403\.\) Only the newest 20 uploads were listed\.$/);
+    const again = stub();
+    const b = await historyOnce(again.fetcher);
+    assert.equal(again.calls.length, 2, "the cut-short list was not kept, so it is read again");
+    assert.equal(b.videos.length, 25);
+    const noCache = await historyOnce(stub({ "/youtubei/v1/browse": () => ({ status: 403, body: "" }) }).fetcher, { cache: false });
+    assert.equal(noCache.videos.length, 20);
+    assert.match(noCache.note!, /could not be read in full/);
+  });
+});
+
+test("history: a list that stops at the video limit says older uploads were left out, read fresh or from the cache", async () => {
+  await inCache(async () => {
+    const a = await historyOnce(stub().fetcher, { max: 20 });
+    assert.equal(a.videos.length, 20);
+    assert.match(a.capped!, /^Upload history: only the newest 20 uploads were read \(the limit for one read\); older uploads are left out\.$/);
+    const b = await historyOnce(stub().fetcher, { max: 20, now: Date.parse("2026-12-08T10:00:00Z") });
+    assert.match(b.capped!, /only the newest 20 uploads were read/);
+    const noCache = await historyOnce(stub().fetcher, { max: 20, cache: false });
+    assert.match(noCache.capped!, /only the newest 20 uploads were read/);
+    const whole = await historyOnce(stub().fetcher, { cache: false });
+    assert.equal(whole.capped, undefined);
+  });
+});

@@ -1,4 +1,5 @@
 import { BREAKDOWN, SHORTS_MAX_SECONDS } from "../config.ts";
+import { isShortVideo } from "../shorts.ts";
 import { parseChannelRef } from "../ingest/youtube.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 
@@ -54,10 +55,7 @@ const exactDate = (value: string | undefined): number | undefined => {
 const lengthOf = (video: Video): number | undefined =>
   typeof video.durationSeconds === "number" && Number.isFinite(video.durationSeconds) ? video.durationSeconds : undefined;
 
-const isShort = (video: Video): boolean => {
-  const length = lengthOf(video);
-  return length !== undefined && length <= SHORTS_MAX_SECONDS;
-};
+const isShort = (video: Video): boolean => isShortVideo(video);
 
 const isLong = (video: Video): boolean => {
   const length = lengthOf(video);

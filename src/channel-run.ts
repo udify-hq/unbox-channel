@@ -29,6 +29,8 @@ export type ChannelRunInput = {
   fetcher?: PageFetcher;
   /** How a live channel is read. The extension passes its own page reader, key and progress; the CLI leaves it out. */
   read?: FetchOptions;
+  /** Read the comments of each channel's measured videos for viewer insights. Default true. The extension compare turns it off: one comment read per video is slow and can trip YouTube's bot check. */
+  measuredComments?: boolean;
   json: boolean;
 };
 
@@ -110,7 +112,7 @@ function teardownOf(snapshot: ChannelSnapshot, top: number | undefined, thumbnai
 }
 
 /** After a live snapshot is fetched, read comments for every long-form video. A file snapshot is not passed here. */
-async function withMeasuredComments(snapshots: ChannelSnapshot[], fetcher: PageFetcher | undefined): Promise<ChannelSnapshot[]> {
+async function withMeasuredComments(snapshots: ChannelSnapshot[], fetcher: PageFetcher | undefined, onProgress: (message: string) => void): Promise<ChannelSnapshot[]> {
   const reader = fetcher ?? defaultPages();
   const out: ChannelSnapshot[] = [];
   for (const snapshot of snapshots) {
@@ -122,7 +124,7 @@ async function withMeasuredComments(snapshots: ChannelSnapshot[], fetcher: PageF
         : await readMeasuredComments(snapshot, reader, ids, {
             cache: true,
             now,
-            onProgress: (message) => process.stderr.write(`${message}\n`),
+            onProgress,
           }),
     );
   }
@@ -183,7 +185,9 @@ export async function runChannelCommand(input: ChannelRunInput): Promise<Channel
       return { status: 2, stderr: message.endsWith("\n") ? message : `${message}\n` };
     }
   }
-  for (const ref of input.refs) {
+  for (const [index, ref] of input.refs.entries()) {
+    // The extension shows each channel as it starts, so a long read does not look stuck.
+    if (input.read?.onProgress && input.refs.length > 1) input.read.onProgress(`Reading channel ${index + 1} of ${input.refs.length}: ${ref}`);
     snapshots.push(
       await fetchChannel(
         ref,
@@ -200,7 +204,9 @@ export async function runChannelCommand(input: ChannelRunInput): Promise<Channel
   if (duplicate) {
     return { status: 2, stderr: `The same channel was given more than once (${duplicate}). Give each channel once.\n` };
   }
-  const read = input.refs.length > 0 ? await withMeasuredComments(snapshots, input.fetcher) : snapshots;
+  // The extension has no process.stderr: its progress goes to the reader's own callback.
+  const progress = input.read ? (input.read.onProgress ?? (() => {})) : (message: string) => void process.stderr.write(`${message}\n`);
+  const read = input.refs.length > 0 && input.measuredComments !== false ? await withMeasuredComments(snapshots, input.fetcher, progress) : snapshots;
   const teardowns = read.map((snapshot) => rememberChannelRun(teardownOf(snapshot, top, thumbnailLabels, commentThemeNames)));
   const items = teardowns.map((teardown) => ({ teardown, markdown: renderMarkdown(teardown) }));
   const first = items[0];

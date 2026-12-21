@@ -177,7 +177,7 @@ function channelLines(videos: readonly ScriptVideo[]): ScriptStructure["lines"] 
     lines.push({
       id: "sections",
       en: `Sections: median ${oneDecimal(sections)} per video (from description chapters in ${fromChapters}, transcript markers in ${fromMarkers}), seen in ${sectioned.length} of ${m}.`,
-      vi: `Số đoạn: trung vị ${oneDecimal(sections)} đoạn mỗi video (từ chương trong mô tả ở ${fromChapters}, từ dấu hiệu trong transcript ở ${fromMarkers}), thấy ở ${sectioned.length} trên ${m}.`,
+      vi: `Số đoạn: trung vị ${oneDecimal(sections)} đoạn mỗi video (từ chương trong mô tả ở ${fromChapters}, từ dấu hiệu trong bản chép lời ở ${fromMarkers}), thấy ở ${sectioned.length} trên ${m}.`,
     });
     const length = median(sectioned.flatMap((item) => (item.sectionMinutes !== undefined ? [item.sectionMinutes] : [])));
     if (length !== undefined) {
@@ -264,7 +264,7 @@ export function scriptStructure(snapshot: ChannelSnapshot, teardown: ChannelTear
       readable: videos.length,
       notMeasured: {
         en: `Not measured: ${videos.length} readable transcripts, at least ${S.minTranscripts} needed.`,
-        vi: `Chưa đo được: ${videos.length} transcript đọc được, cần ít nhất ${S.minTranscripts}.`,
+        vi: `Chưa đo được: ${videos.length} bản chép lời đọc được, cần ít nhất ${S.minTranscripts}.`,
       },
       videos: [],
       lines: [],
@@ -303,7 +303,7 @@ export function scriptStructureMarkdown(part: ScriptStructure | undefined, lang:
   const vi = lang === "vi";
   const head = vi ? "## Cấu trúc kịch bản" : "## Script structure";
   if (!part.measured) return [head, "", vi ? part.notMeasured!.vi : part.notMeasured!.en, ""];
-  const out = [head, "", vi ? `Đo trên ${part.readable} transcript đọc được.` : `Measured on ${part.readable} readable transcripts.`, ""];
+  const out = [head, "", vi ? `Đo trên ${part.readable} bản chép lời đọc được.` : `Measured on ${part.readable} readable transcripts.`, ""];
   out.push(...part.lines.map((line) => `- ${vi ? line.vi : line.en}`), "");
   if (part.comparison.length > 0) {
     out.push(vi ? "So video đứng đầu với video thấp nhất, xếp theo lượt xem so với mức thường ngày." : "Top vs bottom videos, ranked by views relative to the usual level.", "");

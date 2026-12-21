@@ -279,7 +279,7 @@ test("the summary copies existing lines, caps each part, and stays quiet when a 
   assert.equal(capped.includes("IDEA-4"), false);
   assert.ok(capped.includes(`Evidence: "Fictional lamp 1" (${idOf(1)}).`));
   assert.ok(capped.includes("Direction (judgment): The next one stays on lamps."));
-  assert.ok(capped.includes("Pattern in the stronger videos:"));
+  assert.ok(capped.includes("Pattern repeated in the videos read:"));
   assert.doesNotMatch(capped, /Stand apart/);
   const changeBlock = capped.split("## Channel playbook")[1] ?? "";
   assert.doesNotMatch(changeBlock.split("##")[0] ?? "", /\brecurrence\b/);
@@ -364,7 +364,7 @@ test("the fourth key figure is transcripts read, and the locked choices stay", a
   const html = renderHtml(report);
   assert.match(html, /<div class="big">2 of 3<\/div><div class="small">transcripts read for the breakdown<\/div>/);
   assert.match(html, /2 trên 3/);
-  assert.match(html, /transcript đã đọc cho phần phân tích/);
+  assert.match(html, /bản chép lời đã đọc cho phần phân tích/);
 
   const none = buildReport(teardownChannel(quietSnapshot(), { now: NOW }));
   const missing = none.figures[3];
@@ -375,7 +375,7 @@ test("the fourth key figure is transcripts read, and the locked choices stay", a
   assert.equal(quietSummary.includes("transcripts read for the breakdown"), false);
   const htmlNone = renderHtml(none);
   assert.match(htmlNone, /transcripts read not measured/);
-  assert.match(htmlNone, /chưa đọc transcript/);
+  assert.match(htmlNone, /chưa đọc bản chép lời/);
 
   const short = snapshot([{ ...video(1, "Alpha kettle switch"), transcript: "too short" }]);
   const unread = buildReport(teardownChannel(short, { now: NOW })).figures[3];

@@ -1,9 +1,10 @@
-import { NEW_VIDEO, SHORTS_MAX_SECONDS, VIDEO_TEARDOWN } from "../config.ts";
+import { NEW_VIDEO, VIDEO_TEARDOWN } from "../config.ts";
 import { usableFileTranscript } from "../ingest/transcripts.ts";
 import { ratioShown } from "../stats.ts";
 import { sentences, words } from "../text.ts";
 import type { ChannelTeardown } from "../teardown.ts";
 import type { ChannelSnapshot, TranscriptSegment, Video } from "../types.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /**
  * Top vs bottom opening hooks (issue #209).
@@ -136,7 +137,7 @@ function openingOf(video: Video): { text: string; startSeconds?: number; estimat
 }
 
 function longForm(video: Video): boolean {
-  return !(video.durationSeconds !== undefined && video.durationSeconds <= SHORTS_MAX_SECONDS);
+  return !(isShortVideo(video));
 }
 
 function countMarks(group: readonly HookVideo[]): Record<HookMark, number> {
@@ -214,7 +215,14 @@ export function hookComparison(snapshot: ChannelSnapshot, teardown: ChannelTeard
   const top = pool.slice(0, size).map(({ tooNew: _tooNew, ...video }) => video);
   const topIds = new Set(top.map((video) => video.id));
   const mature = pool.filter((video) => !video.tooNew && !topIds.has(video.id));
-  if (mature.length < size) return quiet(pool.length, { en: TOO_FEW_EN, vi: TOO_FEW_VI });
+  if (mature.length < size) {
+    // Say how many openings were left after the top ones, so a channel with years of uploads does not read as new.
+    const rest = pool.length - size;
+    return quiet(pool.length, {
+      en: `${TOO_FEW_EN.replace(/\.$/, "")}: outside the top ${size}, ${mature.length} of ${rest} readable ${rest === 1 ? "opening is" : "openings are"} from videos older than 7 days, ${size} needed.`,
+      vi: `${TOO_FEW_VI.replace(/\.$/, "")}: cần ${size} mở đầu đọc được từ video đăng hơn 7 ngày ngoài nhóm đầu, mới có ${mature.length} (trong ${rest} mở đầu còn lại).`,
+    });
+  }
   const bottom = mature.slice(mature.length - size).reverse().map(({ tooNew: _tooNew, ...video }) => video);
   const topMarks = countMarks(top);
   const bottomMarks = countMarks(bottom);

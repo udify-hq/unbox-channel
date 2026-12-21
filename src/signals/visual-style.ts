@@ -237,7 +237,7 @@ function present(value: string | undefined): string | undefined {
 }
 
 function shown(value: number): string {
-  const text = value.toFixed(6).replace(/\.?0+$/, "");
+  const text = value.toFixed(2).replace(/\.?0+$/, "");
   return text === "-0" ? "0" : text;
 }
 

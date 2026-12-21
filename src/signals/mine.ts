@@ -14,6 +14,7 @@ import type { BreakdownLine, BreakdownResult, BreakdownVideoInput, RecurrenceLev
 import { selectBreakdown } from "./breakdown-selection.ts";
 import { cadencePart } from "./cadence.ts";
 import { maskAgainstChannelTitles, titleForms, titleHasTrait } from "./title-forms.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /** Section 9's count. Not a new threshold and not a key in config. */
 const LONG_FORM_NEEDED = 5;
@@ -82,7 +83,10 @@ function countsOf(snapshot: ChannelSnapshot): Counts {
   let unknown = 0;
   for (const video of snapshot.videos) {
     const length = video.durationSeconds;
-    if (typeof length !== "number" || !Number.isFinite(length)) unknown += 1;
+    if (typeof length !== "number" || !Number.isFinite(length)) {
+      if (isShortVideo(video)) shorts += 1;
+      else unknown += 1;
+    }
     else if (length <= SHORTS_MAX_SECONDS) shorts += 1;
     else longForm += 1;
   }
@@ -186,7 +190,7 @@ function containsWindow(value: string, windows: ReadonlySet<string>): boolean {
 }
 
 function formsTitles(snapshot: ChannelSnapshot): string[] {
-  return snapshot.videos.filter((video) => video.durationSeconds === undefined || video.durationSeconds > SHORTS_MAX_SECONDS).map((video) => video.title);
+  return snapshot.videos.filter((video) => !isShortVideo(video)).map((video) => video.title);
 }
 
 function countPattern(snapshot: ChannelSnapshot, pattern: string): { seen: number; of: number } {

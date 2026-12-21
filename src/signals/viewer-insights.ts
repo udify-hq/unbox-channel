@@ -1,7 +1,8 @@
-import { SHORTS_MAX_SECONDS, TOPICS, VIEWER_INSIGHTS } from "../config.ts";
+import { TOPICS, VIEWER_INSIGHTS } from "../config.ts";
 import { STOPWORDS, sentences, words } from "../text.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import { GENERIC_WORDS } from "./topics.ts";
+import { isShortVideo } from "../shorts.ts";
 
 /**
  * Viewer Insights (issue #215). Spec: design/specs/2026-12-19-viewer-insights.md.
@@ -72,7 +73,7 @@ export function redactIdentifiers(text: string): string {
   return text.replace(channelUrl, REDACTED).replace(handle, `$1${REDACTED}`);
 }
 
-const isLongForm = (video: Video): boolean => !(video.durationSeconds !== undefined && video.durationSeconds <= SHORTS_MAX_SECONDS);
+const isLongForm = (video: Video): boolean => !(isShortVideo(video));
 
 const keptComments = (video: Video): string[] | undefined => (video.comments && !video.commentsOff ? video.comments : undefined);
 

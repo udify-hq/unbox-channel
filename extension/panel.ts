@@ -10,6 +10,8 @@ import { applyPanelText, compareSummary, videoSummary, PANEL_LANG_KEY, panelText
 import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage, type ExtensionApi } from "./browser.ts";
 import { extractChannelRef, extractVideoId, panelChannelRefs, panelInputError } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
+import { reportFileBase } from "./report-name.ts";
+import { reportMarkdown } from "./report-markdown.ts";
 import { readChannelAvatar } from "./channel-avatar.ts";
 import { withDownloadMenu } from "./full-report.ts";
 import { REPORT_HTML, REPORT_PAGE, REPORT_READY } from "./report-frame-core.ts";
@@ -55,6 +57,23 @@ export function doneSummary(lang: PanelLang, channel: string, videos: number | u
   return `✓ ${channel}${count} · ${minutes} ${lang === "vi" ? "phút" : "min"}`;
 }
 
+/**
+ * The .md file: the report as shown, in the panel's language. A video report's Markdown is already written
+ * in that language. A report saved before this version has no language parts and keeps its Markdown.
+ */
+export function markdownOf(report: { html: string; markdown: string; video?: string; compared?: number }, lang: "en" | "vi"): string {
+  if (report.video !== undefined) return report.markdown;
+  const single = report.compared !== undefined;
+  if (!single && !report.html.includes(`<div class="${lang}" lang="${lang}">`)) return report.markdown;
+  return reportMarkdown(report.html, lang);
+}
+
+/** In the side panel the panel's own EN / VI buttons choose the language, so the report's switch is hidden. */
+export function inPanel(html: string): string {
+  const style = "<style>.lang-switch{visibility:hidden !important}</style>";
+  return html.includes("</head>") ? html.replace("</head>", `${style}</head>`) : html;
+}
+
 /** Swap the report's own language control. Does not read YouTube again. */
 export function htmlWithLang(html: string, lang: "en" | "vi"): string {
   const cleared = html.replace('id="lang-en" checked', 'id="lang-en"').replace('id="lang-vi" checked', 'id="lang-vi"');
@@ -93,8 +112,20 @@ export function panelStep(line: string, lang: PanelLang = "en"): PanelStep | und
     const total = Number(frames[2]);
     return { id: "frames", label: `${panelText(lang, "readingFrames")} · ${done} ${panelText(lang, "of")} ${total}`, done, total };
   }
+  // A compare reads one channel after another. It takes the bar's wide middle slice, so each new channel moves the label and the bar on.
+  const channel = /^Reading channel (\d+) of (\d+): (.+)$/.exec(text);
+  if (channel) {
+    const at = Number(channel[1]);
+    const total = Number(channel[2]);
+    return { id: "captions", label: `${panelText(lang, "readingChannel")} ${channel[3]} · ${at} ${panelText(lang, "of")} ${total}`, done: at - 1, total };
+  }
   const videos = /^Read video (\d+) of (\d+)/.exec(text);
-  if (videos) return { id: "channel", label: panelText(lang, "readingChannel"), done: Number(videos[1]), total: Number(videos[2]) };
+  if (videos) {
+    // Video pages are read after the upload history, so they share its slice of the bar.
+    const done = Number(videos[1]);
+    const total = Number(videos[2]);
+    return { id: "history", label: `${panelText(lang, "readingVideos")} · ${done} ${panelText(lang, "of")} ${total}`, done, total };
+  }
   if (text.startsWith("Reading the upload history")) return { id: "history", label: panelText(lang, "readingHistory") };
   const mine = /^Also reading your channel (.+)\.$/.exec(text);
   if (mine) return { id: "history", label: `${panelText(lang, "readingMine")} · ${mine[1]}` };
@@ -319,7 +350,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
     const button = doc.querySelector("#details");
     if (button) button.textContent = panelText(next, button.getAttribute("aria-expanded") === "true" ? "hideDetails" : "showDetails");
     if (remember) void api.storage.local.set({ [PANEL_LANG_KEY]: next });
-    if (saved) assignReportFrame(frame, htmlWithLang(saved.html, next));
+    if (saved) assignReportFrame(frame, inPanel(htmlWithLang(saved.html, next)));
     const summary = doc.querySelector("#summary");
     if (summary && saved && doc.body?.getAttribute?.("data-state") === "done") summary.textContent = summaryOf(saved);
     // A run in progress keeps its step, in the new language.
@@ -352,10 +383,10 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
     lang = next;
     pressLang(next);
     actions.hidden = false;
-    // A compare page has no breakdown JSON to download.
+    // A compare page has no JSON to download. A breakdown and a video report have one.
     const json = doc.querySelector<HTMLElement>("#json");
     if (json) json.hidden = report.json === "";
-    assignReportFrame(frame, htmlWithLang(report.html, lang));
+    assignReportFrame(frame, inPanel(htmlWithLang(report.html, lang)));
   };
 
   const fillFromPage = (): void => {
@@ -499,20 +530,20 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
   doc.querySelector("#lang-vi-btn")?.addEventListener("click", () => setLang("vi", true));
   doc.querySelector("#open")?.addEventListener("click", () => {
     if (!saved) return;
-    openReportTab(withDownloadMenu({ html: htmlWithLang(saved.html, lang), markdown: saved.markdown, json: saved.json }));
+    openReportTab(withDownloadMenu({ html: htmlWithLang(saved.html, lang), markdown: markdownOf(saved, lang), json: saved.json, name: reportFileBase(saved) }));
   });
   doc.querySelector("#md")?.addEventListener("click", () => {
-    if (saved) download("unbox-breakdown.md", saved.markdown, "text/markdown");
+    if (saved) download(`${reportFileBase(saved)}.md`, markdownOf(saved, lang), "text/markdown");
   });
   doc.querySelector("#json")?.addEventListener("click", () => {
-    if (saved) download("unbox-breakdown.json", saved.json, "application/json");
+    if (saved) download(`${reportFileBase(saved)}.json`, saved.json, "application/json");
   });
   doc.querySelector("#pdf")?.addEventListener("click", () => {
     if (!saved) return;
     printReport(htmlWithLang(saved.html, lang));
   });
   doc.querySelector("#html")?.addEventListener("click", () => {
-    if (saved) download("unbox-breakdown.html", htmlWithLang(saved.html, lang), "text/html");
+    if (saved) download(`${reportFileBase(saved)}.html`, htmlWithLang(saved.html, lang), "text/html");
   });
   const doClear = (): void => {
     cancelReportPaint();
@@ -686,7 +717,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
     const refs = [base, ...others];
     lastRun = "compare";
     runPage(panelText(lang, "comparing"), (current, onProgress, key) =>
-      compare({ refs, fetcher: panelFetchOptions().fetcher, history: true, cache: true, ...(key ? { apiKey: key } : {}), isCurrent: current, onProgress }),
+      compare({ refs, lang, fetcher: panelFetchOptions().fetcher, history: true, cache: true, ...(key ? { apiKey: key } : {}), isCurrent: current, onProgress }),
       (result, log) => ({ html: result.html, markdown: result.markdown ?? "", json: "", channel: refs.join(", "), compared: refs.length, log }),
     );
   });
@@ -696,16 +727,16 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
     if (!id) return;
     lastRun = "video";
     runPage(panelText(lang, "readingVideo"), (current) =>
-      video({ ref: id, fetcher: panelFetchOptions().fetcher, imageFetcher: panelFetchOptions().imageFetcher, tabs: api, cache: true, isCurrent: current }),
-      (result, log) => ({ html: result.html, markdown: result.markdown ?? "", json: "", channel: input.value.trim(), video: id, log }),
+      video({ ref: id, lang, fetcher: panelFetchOptions().fetcher, imageFetcher: panelFetchOptions().imageFetcher, tabs: api, cache: true, isCurrent: current }),
+      (result, log) => ({ html: result.html, markdown: result.markdown ?? "", json: result.json ?? "", channel: input.value.trim(), video: id, log }),
     );
   });
 
   /** A compare or a video run: the same running, error and done states as a breakdown. Not added to Recent. */
   const runPage = (
     label: string,
-    start: (current: () => boolean, onProgress: (line: string) => void, key: string | undefined) => Promise<{ status: 0 | 2; stderr: string; html?: string; markdown?: string }>,
-    toReport: (result: { html: string; markdown?: string }, log: string) => SavedReport,
+    start: (current: () => boolean, onProgress: (line: string) => void, key: string | undefined) => Promise<{ status: 0 | 2; stderr: string; html?: string; markdown?: string; json?: string }>,
+    toReport: (result: { html: string; markdown?: string; json?: string }, log: string) => SavedReport,
   ): void => {
     const current = guard.start();
     active = current;
@@ -731,7 +762,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
         setStatus(plainRunError(result.stderr, lang), "error");
         return;
       }
-      const report = toReport({ html: result.html, ...(result.markdown !== undefined ? { markdown: result.markdown } : {}) }, lines.join("") || result.stderr);
+      const report = toReport({ html: result.html, ...(result.markdown !== undefined ? { markdown: result.markdown } : {}), ...(result.json !== undefined ? { json: result.json } : {}) }, lines.join("") || result.stderr);
       progress.textContent = report.log ?? "";
       setState("done");
       const summary = doc.querySelector("#summary");

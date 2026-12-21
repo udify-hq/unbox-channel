@@ -18,7 +18,7 @@ const TOP = new Set([10, 17, 24, 31, 38, 45]);
 const wob = (j: number) => 1 + (((j * 37) % 11) - 5) / 100;
 
 const EN_SURFACE = /^(Title|Thumbnail|Length|Topic|Transcript|Script|Cadence|Visual): /;
-const VI_SURFACE = /^(Tiêu đề|Thumbnail|Thời lượng|Chủ đề|Script \/ Mở đầu|Lịch đăng|Hình ảnh): /;
+const VI_SURFACE = /^(Tiêu đề|Thumbnail|Thời lượng|Chủ đề|Kịch bản \/ Mở đầu|Lịch đăng|Hình ảnh): /;
 const BARE = ["Question", "6 words or fewer", "Câu hỏi", "6 từ trở xuống", "Có chứa một số", "Có chứa con số"];
 
 function traitChannel(): ChannelSnapshot {

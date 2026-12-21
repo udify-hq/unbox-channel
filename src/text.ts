@@ -4,7 +4,7 @@
 const WORD = /[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu;
 
 export function words(s: string): string[] {
-  return s.match(WORD) ?? [];
+  return s.normalize("NFC").match(WORD) ?? [];
 }
 
 export function sentences(s: string): string[] {
@@ -87,6 +87,19 @@ export function lcs(a: string[], b: string[]): string[] {
   return out;
 }
 
+/**
+ * Vietnamese function words and fillers, one syllable each, since Vietnamese words are written syllable by syllable.
+ * Also their plain-letter spellings that show up in hashtags ("minh", "khong").
+ */
+const VI_STOPWORDS = `và của là có không những các một được cho với này đó đấy ấy kia đây khi thì mà để
+  người làm mình bạn tôi ta chúng họ em anh chị nó cũng đã đang sẽ rất nhiều lại lúc sao gì nào ai đâu bao nhiêu
+  thế như vì nên nếu hay hoặc nhưng ra vào lên xuống đi đến từ trong ngoài trên dưới về theo sau trước giữa
+  bị bởi còn chỉ vẫn đều nữa rồi thôi nhé nha ạ à ơi vậy thật quá hơn nhất mới cái chiếc việc điều sự
+  phải muốn biết nói thấy cần thể nhau mọi tất cả hết luôn đúng chưa đừng hãy cùng bằng tại do qua kiểu
+  minh khong nhung cua nguoi lam`
+  .split(/\s+/)
+  .filter(Boolean);
+
 /** Function words. A title frame made only of these ("Why do we ...?") is not a template. */
 export const STOPWORDS = new Set(
   `a an the and or but nor so yet if then than that this these those there here
@@ -97,7 +110,8 @@ export const STOPWORDS = new Set(
   not no never ever always only just also too very more most much many some any all each every both few less least own same such still even really actually
   as s t don't doesn't didn't can't won't isn't aren't wasn't weren't it's that's you're we're they're i'm`
     .split(/\s+/)
-    .filter(Boolean),
+    .filter(Boolean)
+    .concat(VI_STOPWORDS),
 );
 
 export function round(x: number, digits = 2): number {
