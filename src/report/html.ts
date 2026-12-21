@@ -1074,7 +1074,7 @@ ${drawn.length ? `<div class="cols">\n${drawn.map((section) => column(section.co
 ${mineSection(opts.mine, lang)}
 ${r.oneChannel ? `<p class="small">${vi ? ONE_CHANNEL_VI : "These are this channel's patterns, which may be its own style. Add 2–4 channels of the same niche to see what they share."}</p>` : ""}
 ${hookNote ? "" : hooks}
-${scriptNote ? "" : scriptBlock(r.teardown.scriptStructure, lang)}
+${scriptNote || channelPlan?.system.some((part) => part.id === "script") ? "" : scriptBlock(r.teardown.scriptStructure, lang)}
 ${viewers.groups.length ? viewerInsightsBlock(r.teardown, lang) : ""}
 ${evidence}
 <details class="section about" open><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${hiddenNotes}${transcriptNote}${steps}</ul></details>

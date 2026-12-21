@@ -10,6 +10,7 @@ import { applyPanelText, compareSummary, videoSummary, PANEL_LANG_KEY, panelText
 import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage, type ExtensionApi } from "./browser.ts";
 import { extractChannelRef, extractVideoId, panelChannelRefs, panelInputError } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
+import { readChannelAvatar } from "./channel-avatar.ts";
 import { withDownloadMenu } from "./full-report.ts";
 import { REPORT_HTML, REPORT_PAGE, REPORT_READY } from "./report-frame-core.ts";
 import { runGuard } from "./run-guard.ts";
@@ -36,12 +37,16 @@ interface SavedReport {
   compared?: number;
   /** Set on a video teardown: the video id. */
   video?: string;
+  /** The channel's profile picture address, read from its public channel page. */
+  avatar?: string;
 }
 
 /** What the panel calls to compare channels. Tests pass a stand-in. */
 export interface PanelDeps {
   compare?: (input: ExtensionCompareInput) => Promise<ExtensionCompareResult>;
   video?: (input: ExtensionVideoInput) => Promise<ExtensionVideoResult>;
+  /** The channel's profile picture for the channel card. Tests pass a stand-in. */
+  avatar?: (ref: string) => Promise<string | undefined>;
 }
 
 /** The one-line done summary in the panel language. */
@@ -238,6 +243,7 @@ function download(filename: string, body: string, type: string): void {
 export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), deps: PanelDeps = {}): void {
   const compare = deps.compare ?? runExtensionCompare;
   const video = deps.video ?? runExtensionVideo;
+  const avatar = deps.avatar ?? ((ref: string) => readChannelAvatar(ref, panelFetchOptions().fetcher));
   let pageVideo: string | null = null;
   const input = doc.querySelector<HTMLInputElement>("#channel");
   const progress = doc.querySelector<HTMLElement>("#progress");
@@ -328,8 +334,21 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
         ? videoSummary(lang, report.video)
         : report.minutes === undefined ? (report.summary ?? `✓ ${report.channel}`) : doneSummary(lang, report.channel, report.videos, report.minutes);
   let lastLine = "";
+  /** The channel card: name, and the profile picture once it is known. The name is set as text: it is typed or saved text. */
+  const setCard = (name: string | undefined, picture?: string): void => {
+    const card = doc.querySelector<HTMLElement>("#who");
+    const img = doc.querySelector<HTMLImageElement>("#who-img");
+    const label = doc.querySelector<HTMLElement>("#who-name");
+    if (!card || !img || !label) return;
+    card.hidden = !name;
+    label.textContent = name ?? "";
+    img.hidden = !picture;
+    if (picture) img.src = picture;
+    else img.removeAttribute?.("src");
+  };
   const show = (report: SavedReport, next: PanelLang = lang): void => {
     saved = report;
+    setCard(report.compared === undefined && report.video === undefined ? report.channel : undefined, report.avatar);
     lang = next;
     pressLang(next);
     actions.hidden = false;
@@ -442,6 +461,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
     showEl("done-line", state === "done");
     showEl("recent", state === "idle" && recent.length > 0);
     if (state !== "done") showEl("partial", false);
+    if (state === "idle") setCard(undefined);
     if (state === "idle" || state === "running") {
       showEl("actions", false);
       frame.hidden = true;
@@ -583,6 +603,14 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
     setStatus("", "note");
     setState("running");
     paintStep({ id: "channel", label: panelText(lang, "readingChannel") });
+    // The picture is read beside the run and never holds it up.
+    setCard(channel);
+    let picture: string | undefined;
+    void avatar(channel).then((url) => {
+      if (!current() || !url) return;
+      picture = url;
+      setCard(channel, url);
+    });
     const lines: string[] = [];
     void api.storage.local.get(null).then(async (all) => {
       fillCacheMap(store, all);
@@ -624,6 +652,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
         ...(videoCount === undefined ? {} : { videos: videoCount }),
         minutes,
         log: lines.join(""),
+        ...(picture ? { avatar: picture } : {}),
       };
       progress.textContent = report.log ?? "";
       const summary = doc.querySelector("#summary");

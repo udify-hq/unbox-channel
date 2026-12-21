@@ -347,6 +347,9 @@ function floodFill(quantized: Uint8Array, width: number, height: number, start: 
   return size;
 }
 
+/** Hue buckets that only say how light a picture is. The brightness words already say that, so a colour line leaves them out. */
+export const TONE_ONLY: ReadonlySet<string> = new Set(["dark", "light grey"]);
+
 /**
  * Plain words for a median brightness and contrast, with the number kept beside them on its 0–1 scale.
  * The bands are fixed wording, not a judgment of the thumbnails: brightness under 0.35 is dark and from 0.65 bright;
