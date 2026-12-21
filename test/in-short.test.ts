@@ -38,13 +38,13 @@ const question = {
   excerpts: [{ videoId: "volt0000003", title: "Fixing a bench lamp", text: "Which bulb fits the bench lamp?" }],
 };
 
-test("three lines, each with its count: the top videos' trait, the formula, the top viewer question", () => {
+test("three lines, each with its count: the top videos' trait, the repeated pattern, the top viewer question", () => {
   const t = withParts({
     topVsRest: { ...base.topVsRest, measured: true, traits: [you] },
     viewerInsights: { measured: true, provisional: true, questions: [question], requests: [], praise: [], friction: [] },
   });
   const lines = inShort(t);
-  assert.deepEqual(lines.map((line) => line.id), ["top", "formula", "viewers"]);
+  assert.deepEqual(lines.map((line) => line.id), ["top", "pattern", "viewers"]);
   assert.equal(lines[0]!.en, 'What the top videos share: Title addresses the viewer ("you"), 6 of 6 top videos vs 2 of 12 others.');
   assert.match(lines[0]!.vi, /^Điểm chung của các video đứng đầu: .+, 6 trên 6 video đứng đầu so với 2 trên 12 video còn lại\.$/);
   assert.equal(lines[1]!.en, "Repeated pattern: titles like [-ing word] a […] (seen in 11 of 27 titles), most videos 12:36 to 17:37 long, uploads weekly, about 7 days apart.");

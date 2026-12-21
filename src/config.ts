@@ -45,6 +45,17 @@ export const VIDEO_TEARDOWN = {
   minCompared: 5,
 } as const;
 
+/** Script structure (spec 2026-12-21-patterns-summary-script-structure, part C). Provisional until calibration. */
+export const SCRIPT_STRUCTURE = {
+  minTranscripts: 3,
+  minChapters: 3,
+  minListItems: 3,
+  rehookAfterSeconds: 30,
+  endingSeconds: 60,
+  markerGapSeconds: 20,
+  provisional: true,
+} as const;
+
 /**
  * Visual style from public preview frames (R6; spec: design/specs/2026-12-09-visual-style.md).
  * maxIntervalSeconds is the 10 seconds section 9 proposes. minMeasured is the floor of 6, whatever the selection size.

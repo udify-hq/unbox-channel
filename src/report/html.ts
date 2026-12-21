@@ -8,6 +8,7 @@ import { visualNoteVi } from "../signals/visual-style.ts";
 import { channelLabel, channelPageUrl } from "../channel-link.ts";
 import { channelDnaLines, shareIntents, shareSummary } from "../signals/channel-dna.ts";
 import { inShort } from "../signals/in-short.ts";
+import type { ScriptStructure } from "../signals/script-structure.ts";
 import { renderWhatChangedHtml } from "../signals/snapshot-diff.ts";
 import type { HookComparison, HookVideo } from "../signals/hook-comparison.ts";
 import { viewerInsightView } from "../signals/viewer-insights.ts";
@@ -929,6 +930,7 @@ ${column(cols.channel.title, cols.channel.sub, "channel", channelBody, `channel-
 </div>
 ${r.oneChannel ? `<p class="small">${vi ? ONE_CHANNEL_VI : "These are this channel's patterns, which may be its own style. Add 2–4 channels of the same niche to see what they share."}</p>` : ""}
 ${hookBlock(r.teardown.hookComparison, lang, dnaLabelsRatio)}
+${scriptBlock(r.teardown.scriptStructure, lang)}
 ${viewerInsightsBlock(r.teardown, lang)}
 ${vi ? evidenceBlock("Bằng chứng", evidenceVi(r.teardown, opts.markdown, opts.nextVideoIdeas?.breakdown)) : `${opts.markdown ? evidenceBlock("Evidence", `<pre>${esc(evidenceMarkdown(opts.markdown))}</pre>`) : ""}${visualNotes("en", opts.markdown, opts.nextVideoIdeas?.breakdown)}`}
 <details class="section" open><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${transcriptNote}${steps}</ul></details>
@@ -943,6 +945,19 @@ function hookVideo(video: HookVideo, lang: "en" | "vi"): string {
   const viewsText = lang === "vi" ? `${views} lượt xem` : `${views} views`;
   const estimated = video.estimatedFromWordCount ? `<p class="small">${lang === "vi" ? "Ước tính từ số từ." : "Estimated from word count."}</p>` : "";
   return `<article class="hook-video"><h4>${esc(video.title)}</h4><p class="small">${esc(viewsText)}${esc(ratio)}</p><blockquote>${esc(video.quote)}</blockquote>${estimated}</article>`;
+}
+
+/** Script structure (spec 2026-12-21-patterns-summary-script-structure, part C). Absent when the teardown has none. */
+function scriptBlock(part: ScriptStructure | undefined, lang: "en" | "vi"): string {
+  if (!part || part.readable === 0) return "";
+  const vi = lang === "vi";
+  const head = `<details class="hooks" open><summary><h2>${vi ? "Cấu trúc kịch bản" : "Script structure"}</h2></summary>`;
+  if (!part.measured) return `${head}<p>${esc(vi ? part.notMeasured!.vi : part.notMeasured!.en)}</p></details>`;
+  const lines = part.lines.map((line) => `<li>${esc(vi ? line.vi : line.en)}</li>`).join("");
+  const compared = part.comparison.length
+    ? `<p>${vi ? "So video đứng đầu với video thấp nhất, xếp theo lượt xem so với mức thường ngày." : "Top vs bottom videos, ranked by views relative to the usual level."}</p><ul>${part.comparison.map((line) => `<li>${esc(vi ? line.vi : line.en)}</li>`).join("")}</ul>`
+    : "";
+  return `${head}<p>${vi ? `Đo trên ${part.readable} transcript đọc được.` : `Measured on ${part.readable} readable transcripts.`}</p><ul>${lines}</ul>${compared}<p class="small">${vi ? "Tương quan, không phải nguyên nhân." : "Correlation, not cause."}</p></details>`;
 }
 
 function hookBlock(comparison: HookComparison | undefined, lang: "en" | "vi", dnaLabelsRatio: boolean): string {
