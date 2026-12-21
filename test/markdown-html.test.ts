@@ -42,3 +42,10 @@ test("keeps a heading level offset and drops empty input", () => {
   assert.equal(markdownToHtml("", { headingOffset: 1 }), "");
   assert.equal(markdownToHtml("## Limits", { headingOffset: 1 }), "<h3>Limits</h3>");
 });
+
+test("links only to YouTube, so a title someone else wrote cannot add a link elsewhere", () => {
+  const html = markdownToHtml("Video: [Fictional](https://www.youtube.com/watch?v=fict0000001) and [x](https://example.com/page)");
+  assert.match(html, /<a href="https:\/\/www\.youtube\.com\/watch\?v=fict0000001"/);
+  assert.doesNotMatch(html, /example\.com/);
+  assert.match(html, / and x<\/p>/);
+});

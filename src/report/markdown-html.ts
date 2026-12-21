@@ -1,5 +1,5 @@
 /**
- * The engine's own Markdown, drawn as HTML: headings, paragraphs, lists, pipe tables, https links and inline code.
+ * The engine's own Markdown, drawn as HTML: headings, paragraphs, lists, pipe tables, YouTube links and inline code.
  * Every other character is escaped, so titles and comments written by other people stay text.
  * Used for Evidence in the HTML report and for the extension's channel compare page.
  */
@@ -15,8 +15,8 @@ function inline(text: string): string {
   for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
     out.push(escapeHtml(text.slice(at, match.index)));
     if (match[1] !== undefined) out.push(`<code>${escapeHtml(match[1])}</code>`);
-    // A link to anything but https stays as its visible text only.
-    else if (/^https:\/\//.test(match[3]!)) out.push(`<a href="${escapeHtml(match[3]!)}" target="_blank" rel="noopener">${escapeHtml(match[2]!)}</a>`);
+    // The engine links only to YouTube. Any other link (for example inside a title someone else wrote) stays as its visible text.
+    else if (/^https:\/\/(?:(?:www|m)\.)?(?:youtube\.com|youtu\.be)\//.test(match[3]!)) out.push(`<a href="${escapeHtml(match[3]!)}" target="_blank" rel="noopener">${escapeHtml(match[2]!)}</a>`);
     else out.push(escapeHtml(match[2]!));
     at = match.index + match[0].length;
   }
