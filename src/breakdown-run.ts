@@ -436,7 +436,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
       }
       videos.push(entry);
       const left = readsLeft(order, index + 1, byId, readNow, useCache);
-      note(`Read transcript ${index + 1} of ${order.length}. About ${left} transcript reads left.\n`);
+      note(`Read transcript ${index + 1} of ${order.length}.${left > 0 ? ` About ${left} transcript reads left.` : ""}\n`);
     }
   } finally {
     await browser.reader?.close();

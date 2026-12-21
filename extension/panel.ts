@@ -4,7 +4,7 @@
  */
 import { UPLOAD_HISTORY_UNREAD } from "../src/ingest/upload-note.ts";
 import { API_KEY_STORAGE_KEY, readApiKey, SAVED_REPORT_KEY } from "./api-key.ts";
-import { activeTabUrl, extensionApi, onActiveTabChange, type ExtensionApi } from "./browser.ts";
+import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage, type ExtensionApi } from "./browser.ts";
 import { extractChannelRef, panelChannelRefs, panelInputError } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
 import { withDownloadMenu } from "./full-report.ts";
@@ -430,6 +430,10 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
   };
   doc.querySelector("#try-again")?.addEventListener("click", again);
   doc.querySelector("#retry")?.addEventListener("click", again);
+  // A saved API key reads the whole upload history, so the partial banner links to the key page.
+  doc.querySelector("#add-key")?.addEventListener("click", () => {
+    void openOptionsPage(api);
+  });
   doc.querySelector("#new")?.addEventListener("click", () => {
     cancelReportPaint();
     guard.invalidate();

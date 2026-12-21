@@ -157,8 +157,8 @@ test("the breakdown prints R1, then the list, then the requests-left line", asyn
     assert.match(stdoutAtRead, /Selected for a breakdown/);
     assert.ok(stdoutAtRead.indexOf("# Channel teardown:") < stdoutAtRead.indexOf("Selected for a breakdown"));
     assert.doesNotMatch(stdoutAtRead, /## What drives views/);
-    assert.match(run.stderr, /Read transcript 1 of 2\. About 0 transcript reads left\./);
-    assert.match(run.stderr, /Read transcript 2 of 2\. About 0 transcript reads left\./);
+    assert.match(run.stderr, /Read transcript 1 of 2\.\n/);
+    assert.match(run.stderr, /Read transcript 2 of 2\.\n/);
     assert.match(run.stdout, /## What drives views/);
     assert.match(run.stdout, /Title: Direct "you" \(2 of 2\)/);
   });
@@ -572,13 +572,13 @@ test("a second breakdown reuses the transcript cache, including after --drop", a
     const first = await runCli(["breakdown", "--from", file, "--no-open"], base);
     assert.equal(first.status, 0, first.stderr);
     assert.deepEqual(calls, []);
-    assert.match(first.stderr, /Read transcript 1 of 2\. About 0 transcript reads left\./);
-    assert.match(first.stderr, /Read transcript 2 of 2\. About 0 transcript reads left\./);
+    assert.match(first.stderr, /Read transcript 1 of 2\.\n/);
+    assert.match(first.stderr, /Read transcript 2 of 2\.\n/);
 
     const dropped = await runCli(["breakdown", "--from", file, "--drop", "1", "--no-open"], base);
     assert.equal(dropped.status, 0, dropped.stderr);
     assert.deepEqual(calls, []);
-    assert.match(dropped.stderr, /Read transcript 1 of 1\. About 0 transcript reads left\./);
+    assert.match(dropped.stderr, /Read transcript 1 of 1\.\n/);
     const selected = dropped.stdout.slice(dropped.stdout.indexOf("Selected for a breakdown"));
     assert.equal(selected.includes(idOf(1)), false);
     assert.match(selected, new RegExp(idOf(2)));

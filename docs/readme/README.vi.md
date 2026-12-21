@@ -23,13 +23,18 @@
 
 Cách nhanh nhất nếu bạn không quen dòng lệnh. Mở trang kênh YouTube, rồi chạy phân tích từ bảng bên cạnh.
 
-Tiện ích đã dựng xong, chưa lên Chrome Web Store. Từ bản mã nguồn trên máy:
+Cài từ [Chrome Web Store](https://chromewebstore.google.com/detail/unbox-channel/benjnmihbcnkngplhhhdldedhbdhldba).
+
+<details>
+<summary>Hoặc tự dựng từ mã nguồn</summary>
 
 ```bash
 npm run build:extension
 ```
 
 Trong Chrome, mở `chrome://extensions`, bật Developer mode, chọn Load unpacked, rồi chọn `dist-extension/chromium`.
+
+</details>
 
 ### 2. Trợ lý AI
 

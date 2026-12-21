@@ -23,13 +23,18 @@
 
 Best if you want one click on a YouTube channel page. Open the channel, then start the breakdown from the side panel.
 
-The extension is built and not yet on the Chrome Web Store. From a local copy of this repository:
+Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/unbox-channel/benjnmihbcnkngplhhhdldedhbdhldba).
+
+<details>
+<summary>Build it from source instead</summary>
 
 ```bash
 npm run build:extension
 ```
 
 In Chrome, open `chrome://extensions`, turn on Developer mode, choose Load unpacked, and select `dist-extension/chromium`.
+
+</details>
 
 ### 2. AI assistant
 

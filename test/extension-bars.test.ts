@@ -81,7 +81,7 @@ describe("extension bars", { concurrency: 1 }, () => {
         onProgress: (line) => lines.push(line),
       });
       const progress = lines.join("");
-      assert.match(progress, /Read transcript 1 of 1\. About 0 transcript reads left\./);
+      assert.match(progress, /Read transcript 1 of 1\.\n/);
       assert.match(progress, /Read preview frames 1 of 1/);
       assert.equal(progress.includes("opens each video in a background tab"), false);
       assert.equal(/second|minute|12 s|20 s/.test(progress), false);

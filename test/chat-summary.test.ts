@@ -577,7 +577,7 @@ test("--format chat prints the summary, writes the card, and a plain run does no
     assert.doesNotMatch(atRead, /Read transcript/);
     assert.ok(atRead.indexOf("Selected for a breakdown") < chat.stderr.indexOf("Read transcript 1 of"));
     assert.match(chat.stderr, /Read transcript 1 of 2\. About 1 transcript reads left\./);
-    assert.match(chat.stderr, /Read transcript 2 of 2\. About 0 transcript reads left\./);
+    assert.match(chat.stderr, /Read transcript 2 of 2\.\n/);
     assert.match(chat.stderr, /# Channel teardown:/);
     assert.doesNotMatch(chat.stdout, /# Channel teardown:|Read transcript|Read preview frames|Selected for a breakdown|Transcript patterns count|## Your channel/);
     assert.ok(chat.stdout.startsWith(`Unbox channel breakdown · ${TITLE} · `));
@@ -694,7 +694,7 @@ test("break_down_channel returns the summary and the card image, and teardown_ch
       const png = Buffer.from(image.data, "base64");
       assert.equal(png[0], 0x89);
       assert.equal(png.subarray(1, 4).toString(), "PNG");
-      assert.ok(progress.some((message) => /Read transcript \d+ of \d+\. About \d+ transcript reads left\./.test(message)));
+      assert.ok(progress.some((message) => /Read transcript \d+ of \d+\./.test(message)));
       const cardPath = text.text.split("\n").find((row) => row.startsWith("Card: "))?.slice("Card: ".length);
       assert.ok(cardPath && existsSync(cardPath));
       const saved = JSON.parse(readFileSync(cardPath.replace(/-card\.png$/, ".json"), "utf8")) as Report;
