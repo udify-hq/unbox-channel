@@ -6,6 +6,7 @@ import type { BreakdownResult } from "./breakdown.ts";
 import { thumbnailToneWords } from "./thumbnail-measure.ts";
 import { HOOK_MARKS, type HookMark } from "./hook-comparison.ts";
 import type { NextVideoIdea, NextVideoIdeas } from "./next-video-ideas.ts";
+import { scriptStructureNote } from "./script-structure.ts";
 import { splitMainPart } from "./title-text.ts";
 import { frameWording, isRequestTopic, viewerExample } from "./viewer-insights.ts";
 import { words } from "../text.ts";
@@ -427,7 +428,10 @@ function promptsFor(
   thumbs: { en: string[]; vi: string[] },
   visual: { en: string[]; vi: string[] },
   viewers: { en: string[]; vi: string[] },
+  structure: { en: string; vi: string } | undefined,
 ): BlueprintPrompt[] {
+  const structureEn = structure ? ` ${structure.en}` : "";
+  const structureVi = structure ? ` ${structure.vi}` : "";
   const lengthEn = length ? ` ${length.en}` : "";
   const lengthVi = length ? ` ${length.vi}` : "";
   const openEn = opening ? ` ${opening.en}` : "";
@@ -437,12 +441,12 @@ function promptsFor(
   const thumbEn = thumbs.en.length ? ` Measured thumbnail traits: ${thumbs.en.join("; ")}.` : " Thumbnail measures were not available, so do not invent a brightness, contrast, or colour number.";
   const visualEn = ` Measured visual lines: ${visual.en.join(" ")}`;
   const titleText = `Write 10 more titles for one original video about ${subject}. ${patternNote.en} Drafts already suggested: ${titles.join(" | ")}. An existing title on this channel is not reused. Do not predict views.`;
-  const scriptText = `Write a script for one original video about ${subject}.${lengthEn}${openEn}${viewerEn} Use the creator's own words. Another channel's transcript is not reused. Do not predict views.`;
+  const scriptText = `Write a script for one original video about ${subject}.${lengthEn}${openEn}${structureEn}${viewerEn} Use the creator's own words. Another channel's transcript is not reused. Do not predict views.`;
   const thumbText = `Describe one thumbnail concept for an original video about ${subject}.${thumbEn} The layout, face, and logo stay the creator's own.`;
   const visualText = `Describe scenes and B-roll for one original video about ${subject}.${visualEn} The shots stay the creator's own.`;
   return [
     { id: "titles", label: PROMPT_LABEL.titles, text: { en: titleText, vi: `Viết thêm 10 tiêu đề cho một video gốc về ${subject}. ${patternNote.vi} Tiêu đề đã có trên kênh này không được dùng lại. Không dự đoán lượt xem.` } },
-    { id: "script", label: PROMPT_LABEL.script, text: { en: scriptText, vi: `Viết kịch bản cho một video gốc về ${subject}.${lengthVi}${openVi}${viewerVi} Dùng lời của chính người làm. Transcript của kênh khác không được dùng lại. Không dự đoán lượt xem.` } },
+    { id: "script", label: PROMPT_LABEL.script, text: { en: scriptText, vi: `Viết kịch bản cho một video gốc về ${subject}.${lengthVi}${openVi}${structureVi}${viewerVi} Dùng lời của chính người làm. Transcript của kênh khác không được dùng lại. Không dự đoán lượt xem.` } },
     { id: "thumbnail", label: PROMPT_LABEL.thumbnail, text: { en: thumbText, vi: `Mô tả một ý tưởng ảnh thu nhỏ cho video gốc về ${subject}.${thumbs.vi.length ? ` Số đo ảnh thu nhỏ: ${thumbs.vi.join("; ")}.` : " Chưa đo ảnh thu nhỏ, đừng bịa số độ sáng, độ tương phản hay màu."} Bố cục, khuôn mặt và logo là của chính người làm.` } },
     // Without a measured visual line there is nothing to build this prompt on. The report says once, under
     // "About these numbers", that visual style was not measured.
@@ -473,7 +477,7 @@ export function buildNextVideoBlueprint(input: BlueprintInput): NextVideoBluepri
       patternNote: drafts.patternNote,
       ...(opening ? { opening } : {}),
       ...(length ? { length } : {}),
-      prompts: promptsFor(subject, drafts.titles, drafts.patternNote, opening, length, thumbs, visual, viewers),
+      prompts: promptsFor(subject, drafts.titles, drafts.patternNote, opening, length, thumbs, visual, viewers, scriptStructureNote(input.teardown.scriptStructure)),
     };
   });
   return { ideas };

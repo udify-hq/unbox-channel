@@ -13,6 +13,7 @@ import { notMeasuredUsualLevel, usualLevel, type RatioLine, type UsualLevel } fr
 import { usableFileTranscript } from "./ingest/transcripts.ts";
 import { median, ratioShown } from "./stats.ts";
 import { inShortMarkdown } from "./signals/in-short.ts";
+import { scriptStructure, scriptStructureMarkdown, type ScriptStructure } from "./signals/script-structure.ts";
 import { channelDna, channelDnaMarkdown, viewsDropNote, type ChannelDna } from "./signals/channel-dna.ts";
 import { whatChangedMarkdown, type WhatChanged } from "./signals/snapshot-diff.ts";
 import { hookComparison, hookComparisonMarkdown, type HookComparison } from "./signals/hook-comparison.ts";
@@ -101,6 +102,8 @@ export interface ChannelTeardown {
   channelDna: ChannelDna;
   /** Top vs bottom opening hooks, when at least two readable openings exist (src/signals/hook-comparison.ts). */
   hookComparison?: HookComparison;
+  /** How the readable scripts are built, when at least 3 readable transcripts exist (src/signals/script-structure.ts). */
+  scriptStructure?: ScriptStructure;
   /** Present when a previous local snapshot of this channel exists (src/signals/snapshot-diff.ts). */
   whatChanged?: WhatChanged;
 }
@@ -257,6 +260,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
   };
   teardown.channelDna = channelDna(teardown);
   teardown.hookComparison = hookComparison(snapshot, teardown);
+  teardown.scriptStructure = scriptStructure(snapshot, teardown);
   return teardown;
 }
 
@@ -413,6 +417,7 @@ export function renderMarkdown(t: ChannelTeardown): string {
     ...whatChangedMarkdown(t.whatChanged),
     ...channelDnaMarkdown(t.channelDna ?? {}),
     ...hookComparisonMarkdown(t.hookComparison),
+    ...scriptStructureMarkdown(t.scriptStructure),
     "## Most viewed",
     "",
     "| Title | Views | Length | Date |",

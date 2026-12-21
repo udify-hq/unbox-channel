@@ -40,6 +40,17 @@ export const BREAKDOWN_LINES = {
  * hookSeconds is the first 30 seconds R4 states. minCompared is section 9's floor of 5 other videos.
  * Neither is a calibrated threshold. provisional is not set.
  */
+/** Script structure (spec 2026-12-21-patterns-summary-script-structure, part C). Provisional until calibration. */
+export const SCRIPT_STRUCTURE = {
+  minTranscripts: 3,
+  minChapters: 3,
+  minListItems: 3,
+  rehookAfterSeconds: 30,
+  endingSeconds: 60,
+  markerGapSeconds: 20,
+  provisional: true,
+} as const;
+
 export const VIDEO_TEARDOWN = {
   hookSeconds: 30,
   minCompared: 5,

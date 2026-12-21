@@ -10,7 +10,7 @@ import type { HookMark } from "./hook-comparison.ts";
  */
 
 export interface InShortLine {
-  id: "top" | "formula" | "viewers";
+  id: "top" | "pattern" | "viewers";
   en: string;
   vi: string;
 }
@@ -114,12 +114,12 @@ function formulaLine(t: ChannelTeardown): InShortLine {
   }
   if (en.length === 0) {
     return {
-      id: "formula",
+      id: "pattern",
       en: `Repeated pattern: ${NONE_EN} No repeated title frame, length range or upload cadence was measured.`,
       vi: `Khuôn lặp lại của kênh: ${NONE_VI} Chưa đo được khung tiêu đề lặp lại, khoảng độ dài hay nhịp đăng.`,
     };
   }
-  return { id: "formula", en: `Repeated pattern: ${en.join(", ")}.`, vi: `Khuôn lặp lại của kênh: ${vi.join(", ")}.` };
+  return { id: "pattern", en: `Repeated pattern: ${en.join(", ")}.`, vi: `Khuôn lặp lại của kênh: ${vi.join(", ")}.` };
 }
 
 function viewersLine(t: ChannelTeardown): InShortLine {
