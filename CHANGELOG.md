@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.6.0] - 2026-12-21
+
+Unbox 0.6.0 is the UX review of 0.5.3: the report is shorter and describes patterns only, and the Chrome extension speaks Vietnamese, keeps recent reports, compares channels, breaks down one video and puts your own channel next to the one you study.
+
+**Report (CLI, MCP and extension)**
+- **Easier to read (#249).** Draft titles follow a real title of the frame, viewer themes name a channel topic, sign-offs and repeats are left out, and numbers say what they mean.
+- **Patterns, not advice (#256).** The report says what the channel's stronger videos share and leaves out what to copy or avoid. The creator decides.
+- **In short (#258).** Three lines at the top: what the top videos share, the repeated pattern, and what viewers ask most.
+- **Script structure (#259).** A measured section on how the readable videos are built.
+- **Each fact once (#251, #260).** One Download / Share menu at the top. "This channel" holds the key figures and Channel DNA, each fact once. Empty sections are hidden and About these numbers says why. Evidence starts closed and is drawn as tables. The Data table shows the 5 most viewed videos, with the rest behind "Show all". No CLI flags in the HTML. The blueprint sections are named Next video patterns and Channel blueprint.
+- **Your channel (#253, #260).** When your channel is given, the HTML report shows it next to this channel's ranges. It is not a score and does not predict views. Below 5 long-form videos it says not measured.
+
+**Chrome extension**
+- **Vietnamese panel (#254).** The panel follows the browser language and remembers the choice.
+- **Recent reports (#255).** The panel lists the last reports and reopens them without a new read.
+- **Compare channels and one video (#257).** After a breakdown, compare it with up to 4 more channels, or break down the video in the open tab.
+- **My channel (#260).** Options > My channel. A breakdown also reads that channel, says so first, and adds Your channel to the report.
+- **CLI help, key link, store link (#248).** Shorter `--help`, a link to Options when only the newest videos could be read, and an API key guide in Options.
+- **Preview images (#249).** WebP preview images are read in the extension.
+- **Download menu (#245).** The panel's Download menu starts closed and offers .md, .json, .pdf and .html; See full report has the same menu.
+
+The HTML footer says Made with Unbox 0.6.0. The extension manifest is 0.6.0. Calibration issue #17 is not finished, and the stored provisional mark stays.
+
 ## [0.5.3] - 2026-12-21
 
 Unbox 0.5.3 makes the Chrome extension load again and keeps a no-key run going when YouTube's public feed fails.

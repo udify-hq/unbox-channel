@@ -1,6 +1,6 @@
 {
   "name": "unbox-channel",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "description": "Unbox: Channel Teardown. Word a YouTube channel from public data. Every number is computed by code.",
   "author": {
     "name": "udify-hq",
