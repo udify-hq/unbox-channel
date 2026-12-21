@@ -4,7 +4,7 @@ import { CATEGORY_NAMES } from "../categories.ts";
 import { enrichSample } from "./enrich.ts";
 import { paced, Refused, type PageFetcher } from "./pages.ts";
 import { attachThumbnailHashes, defaultImageFetcher, type ImageFetcher } from "./thumbnails.ts";
-import { UPLOAD_HISTORY_UNREAD } from "./upload-note.ts";
+import { FEED_UNREAD, UPLOAD_HISTORY_UNREAD } from "./upload-note.ts";
 import { fetchUploadsCached } from "./uploads.ts";
 
 /**
@@ -87,12 +87,6 @@ export function parseFeed(xml: string): ChannelSnapshot {
   };
 }
 
-async function get(fetcher: Fetcher, url: string, what: string): Promise<string> {
-  const res = await fetcher(url);
-  if (!res.ok) throw new Error(`${what} failed with HTTP ${res.status}.`);
-  return res.text();
-}
-
 function notFound(ref: ChannelRef): string {
   if (ref.videoId) return `No YouTube video found with the ID "${ref.videoId}". Check the link, or pass the channel's @handle or channel ID (UC...).`;
   if (ref.handle) return `No YouTube channel found for @${ref.handle}. Check the spelling: handles have no spaces and often no hyphens (for example @MyChannel, not @my-channel). Open youtube.com/@${ref.handle} in a browser to confirm, or pass the channel ID (UC...) or a link to one of its videos.`;
@@ -165,11 +159,55 @@ async function resolveChannelPage(ref: ChannelRef, fetcher: Fetcher): Promise<{ 
   return handle ? { id: m[1]!, handle } : { id: m[1]! };
 }
 
+/** The public feed answered with an error status. The channel itself was found. */
+export class FeedUnavailable extends Error {
+  readonly channelId: string;
+  readonly handle: string | undefined;
+  constructor(message: string, channelId: string, handle: string | undefined) {
+    super(message);
+    this.name = "FeedUnavailable";
+    this.channelId = channelId;
+    this.handle = handle;
+  }
+}
+
 export async function fetchFromFeed(ref: ChannelRef, fetcher: Fetcher): Promise<ChannelSnapshot> {
   // A channel ID needs no lookup: the feed is read directly.
   const resolved = ref.id ? { id: ref.id, ...(ref.handle ? { handle: ref.handle } : {}) } : await resolveChannelPage(ref, fetcher);
-  const xml = await get(fetcher, `https://www.youtube.com/feeds/videos.xml?channel_id=${resolved.id}`, "Reading the public channel feed");
-  return withHandle(parseFeed(xml), resolved.handle);
+  const res = await fetcher(`https://www.youtube.com/feeds/videos.xml?channel_id=${resolved.id}`);
+  if (!res.ok) throw new FeedUnavailable(`Reading the public channel feed failed with HTTP ${res.status}.`, resolved.id, resolved.handle);
+  return withHandle(parseFeed(await res.text()), resolved.handle);
+}
+
+function metadataField(html: string, field: "title" | "description"): string | undefined {
+  const block = html.match(/"channelMetadataRenderer":\{([\s\S]*?)\}/)?.[1];
+  const raw = block?.match(new RegExp(`"${field}":"((?:[^"\\\\]|\\\\.)*)"`))?.[1];
+  if (raw === undefined) return undefined;
+  try {
+    return JSON.parse(`"${raw}"`) as string;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The channel without its feed: id, title and description from the public channel page.
+ * The videos come from the uploads playlist, which fetchChannel reads next.
+ */
+async function channelFromPage(failed: FeedUnavailable, fetcher: Fetcher): Promise<ChannelSnapshot> {
+  const url = `https://www.youtube.com/channel/${failed.channelId}`;
+  const res = await fetcher(url);
+  if (!res.ok) throw failed;
+  const html = await res.text();
+  const title = metadataField(html, "title");
+  const about = metadataField(html, "description");
+  const snapshot: ChannelSnapshot = {
+    channel: { id: failed.channelId, title: title ?? "YouTube channel", url, ...(about ? { about } : {}) },
+    source: "public-pages",
+    videos: [],
+    notes: [FEED_UNREAD],
+  };
+  return withHandle(snapshot, failed.handle ?? handleForChannel(html, failed.channelId) ?? handleFromHtml(html));
 }
 
 export function parseIsoDuration(d: string): number | undefined {
@@ -307,10 +345,35 @@ export async function fetchChannel(input: string, opts: FetchOptions = {}): Prom
   const ref = parseChannelRef(input);
   const standIn = opts.fetcher !== undefined;
   const fetcher: Fetcher = stopWhenStale(opts.fetcher ?? defaultPages(), opts.isCurrent);
-  let snapshot = opts.apiKey ? await fetchFromApi(ref, opts.apiKey, opts.maxVideos ?? 50, fetcher) : await fetchFromFeed(ref, fetcher);
   // With a stand-in page fetcher (tests, adapters) the extra reads are opt-in, so that an old stub is never asked for pages it does not know.
   const wants = (flag: boolean | undefined) => flag ?? !standIn;
-  if (!opts.apiKey && wants(opts.history)) {
+  let snapshot: ChannelSnapshot;
+  let feedFailed: FeedUnavailable | undefined;
+  if (opts.apiKey) snapshot = await fetchFromApi(ref, opts.apiKey, opts.maxVideos ?? 50, fetcher);
+  else {
+    try {
+      snapshot = await fetchFromFeed(ref, fetcher);
+    } catch (err) {
+      // Without the feed, the uploads playlist is the only list of videos, so it is read even when history was left unset.
+      if (!(err instanceof FeedUnavailable) || opts.history === false) throw err;
+      feedFailed = err;
+      opts.onProgress?.("Reading the channel page");
+      snapshot = await channelFromPage(err, fetcher);
+    }
+  }
+  if (feedFailed) {
+    try {
+      opts.onProgress?.("Reading the upload history");
+      const history = await fetchUploadsCached(fetcher, snapshot.channel.id, opts.maxVideos ?? 2000, { cache: wants(opts.cache) });
+      if (history.videos.length === 0) throw feedFailed;
+      snapshot = { ...snapshot, videos: history.videos, ...(history.note ? { notes: [...(snapshot.notes ?? []), history.note] } : {}) };
+    } catch (err) {
+      // The sentence names the feed, the first thing that failed, then why the public pages did not help.
+      if (err instanceof RunStopped || err === feedFailed) throw err;
+      const why = err instanceof Error ? err.message.split("\n")[0] : String(err);
+      throw new Error(`${feedFailed.message} ${why}`);
+    }
+  } else if (!opts.apiKey && wants(opts.history)) {
     try {
       opts.onProgress?.("Reading the upload history");
       const history = await fetchUploadsCached(fetcher, snapshot.channel.id, opts.maxVideos ?? 2000, { cache: wants(opts.cache) });

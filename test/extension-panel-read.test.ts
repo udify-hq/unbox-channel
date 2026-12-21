@@ -79,13 +79,16 @@ function watchHtml(id: string): string {
   );
 }
 
-function richPages(): { urls: string[]; fetcher: PageFetcher; images: string[]; imageFetcher: ImageFetcher } {
+function richPages(feedStatus = 200): { urls: string[]; fetcher: PageFetcher; images: string[]; imageFetcher: ImageFetcher } {
   const urls: string[] = [];
   const images: string[] = [];
   const fetcher: PageFetcher = async (url) => {
     urls.push(url);
     let body = "";
-    if (url.includes("feeds/videos.xml")) body = FEED;
+    if (url.includes("feeds/videos.xml")) {
+      if (feedStatus !== 200) return { ok: false, status: feedStatus, text: async () => "" };
+      body = FEED;
+    } else if (url.includes(`/channel/${CH}`)) body = page({ metadata: { channelMetadataRenderer: { title: "Fictional Harbour", description: "Boats, fixed." } } });
     else if (url.includes("/playlist?list=UU")) body = playlistHtml;
     else if (url.includes("/youtubei/v1/browse") || url.includes("/youtubei/v1/next")) body = "{}";
     else {
@@ -203,6 +206,24 @@ describe("extension panel reads", { concurrency: 1 }, () => {
     assert.ok(images.some((url) => url.includes("i.ytimg.com")));
     assert.ok(tabs.asked.some((url) => url.includes("watch?v=vid0000000")));
     assert.equal(urls.some((url) => url.includes("timedtext") || url.includes("transcript")), false);
+  });
+
+  it("still writes a report from the public pages when the feed answers 503", async () => {
+    useCache();
+    const { urls, fetcher, imageFetcher } = richPages(503);
+    const run = await runExtensionBreakdown({
+      refs: [CH],
+      ...panelFetchOptions({ fetcher }),
+      imageFetcher,
+      now: Date.parse("2026-12-16T00:00:00.000Z"),
+      tabs: tabsRecording(),
+    });
+    assert.equal(run.status, 0, run.stderr);
+    assert.ok(run.html?.includes("Fictional Harbour"));
+    assert.match(run.stdout, /Read from public YouTube pages\./);
+    assert.match(run.stdout, /YouTube's public feed did not answer/);
+    assert.ok(urls.some((url) => url.includes(`https://www.youtube.com/playlist?list=UU${CH.slice(2)}`)));
+    assert.ok(urls.some((url) => url.includes("/watch?v=vid0000000")));
   });
 
   it("prints the one-channel sentence when two channels are typed", async () => {

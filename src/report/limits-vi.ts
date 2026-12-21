@@ -1,5 +1,6 @@
 import { USUAL_LEVEL } from "../config.ts";
 import type { ChannelTeardown } from "../teardown.ts";
+import { FEED_UNREAD } from "../ingest/upload-note.ts";
 
 /**
  * Vietnamese sentences for teardown limits and snapshot notes.
@@ -90,6 +91,7 @@ function unlockVi(english: string): string {
 /** One limits line in Vietnamese. Unknown snapshot notes stay as stored so two notes stay two lines. */
 export function limitLineVi(line: string): string {
   if (line === "No long-form videos were found.") return "Không thấy video dài.";
+  if (line === FEED_UNREAD) return "Nguồn feed công khai của YouTube không trả lời, nên các video mới nhất chưa có ngày chính xác cho đến khi đọc trang của video.";
   if (line === "The upload history could not be read." || line === "The upload history could not be read") return "Không đọc được lịch sử đăng.";
   if (line === "Livestreams and premieres are not told apart. One that is long-form and dated is counted as an upload.")
     return "Livestream và premiere không được tách riêng. Video dài có ngày đăng vẫn được tính là một lần đăng.";
