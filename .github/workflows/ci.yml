@@ -18,6 +18,8 @@ jobs:
       - uses: browser-actions/setup-chrome@v1
         with:
           chrome-version: stable
+      # The extension load test needs Playwright's Chromium: branded Chrome no longer loads unpacked extensions from the command line.
+      - run: npx playwright-core install --with-deps chromium
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

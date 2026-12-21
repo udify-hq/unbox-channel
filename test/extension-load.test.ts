@@ -23,15 +23,12 @@ function fictionalTeardown() {
 async function withExtension(run: (context: BrowserContext, id: string) => Promise<void>): Promise<void> {
   ensureExtensionBuild();
   const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "unbox-ext-")), {
-    channel: "chrome",
+    // Branded Google Chrome no longer loads an unpacked extension from the command line.
+    // Playwright's own Chromium build does, in its new headless mode (CI installs it).
+    // UNBOX_EXTENSION_CHROMIUM points at another Chromium build when that one is not installed.
+    ...(process.env.UNBOX_EXTENSION_CHROMIUM ? { executablePath: process.env.UNBOX_EXTENSION_CHROMIUM } : { channel: "chromium" }),
     headless: true,
-    args: [
-      "--no-sandbox",
-      `--disable-extensions-except=${EXT}`,
-      `--load-extension=${EXT}`,
-      // Branded Chrome ignores --load-extension unless this feature is off. Chrome for Testing loads it either way.
-      "--disable-features=DisableLoadExtensionCommandLineSwitch",
-    ],
+    args: ["--no-sandbox", `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   });
   try {
     let worker = context.serviceWorkers()[0];
