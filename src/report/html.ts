@@ -7,6 +7,7 @@ import { buildChannelBlueprint, channelBlueprintHasContent, type ChannelBlueprin
 import { visualNoteVi } from "../signals/visual-style.ts";
 import { channelLabel, channelPageUrl } from "../channel-link.ts";
 import { channelDnaLines, shareIntents, shareSummary } from "../signals/channel-dna.ts";
+import { inShort } from "../signals/in-short.ts";
 import { renderWhatChangedHtml } from "../signals/snapshot-diff.ts";
 import type { HookComparison, HookVideo } from "../signals/hook-comparison.ts";
 import { viewerInsightView } from "../signals/viewer-insights.ts";
@@ -908,7 +909,7 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const badge = r.teardown.confidence ? `<p class="confidence">${esc(vi ? r.teardown.confidence.vi : r.teardown.confidence.en)}</p>` : "";
   // The extension's panel has .pdf in its Download menu, so its report leaves this button out.
   const pdfButton = surface === "cli" ? `<p class="report-actions"><button type="button" data-print-pdf>${vi ? "Tải PDF" : "Download PDF"}</button></p>\n` : "";
-  const html = `${pdfButton}${dnaCard(r, lang)}<p class="meta">${meta}</p>
+  const html = `${pdfButton}${inShortCard(r, lang)}${dnaCard(r, lang)}<p class="meta">${meta}</p>
 ${badge}
 <h1>${esc(headlineText)}</h1>
 ${renderWhatChangedHtml(r.teardown.whatChanged, lang)}
@@ -1011,6 +1012,12 @@ function nextBlueprintBody(blueprint: NextVideoBlueprint, lang: "en" | "vi"): st
 ${cardGrid(ideas)}`;
 }
 
+/** The three "In short" lines (spec 2026-12-21-patterns-summary-script-structure, part B). Not on the share card. */
+function inShortCard(r: Report, lang: "en" | "vi"): string {
+  const lines = inShort(r.teardown).map((line) => (lang === "vi" ? line.vi : line.en));
+  return `<section class="in-short"><h2>${lang === "vi" ? "Tóm tắt" : "In short"}</h2><ul>${lines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul></section>`;
+}
+
 function dnaCard(r: Report, lang: "en" | "vi"): string {
   const lines = channelDnaLines(r.teardown.channelDna ?? {}, lang);
   if (lines.length === 0) return "";
@@ -1048,6 +1055,8 @@ summary:hover::after{border-color:var(--ink)}
 summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
 .en,.vi{max-width:1080px;margin:0 auto;padding:8px 32px 72px}
 .few{margin:4px 0 20px}.few h2{font-size:18px;margin:0 0 8px}.few ul{margin:0;padding-left:1.2em}
+.in-short{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:18px 0 8px;box-shadow:var(--shadow)}
+.in-short h2{margin:0;font-size:22px;letter-spacing:-.02em}.in-short ul{margin:12px 0 0;padding-left:1.2em}.in-short li{margin:0 0 6px}
 .dna{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:18px 0 8px;box-shadow:var(--shadow)}
 .dna h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
 .dna ul{margin:12px 0 0;padding-left:1.2em}.dna li{margin:0 0 6px}

@@ -74,6 +74,7 @@ export const EXPLAIN: Record<SignalId, string> = {
   ].join("\n"),
   "channel-dna": [
     "Channel DNA copies slots the teardown already measured. It adds no threshold.",
+    "In short (above Channel DNA, not on the share card): three lines that copy numbers already computed. 1. What the top videos share: the reported top-vs-rest trait with the largest difference, else the opening mark more common in top than bottom openings, else the breakout ratio. 2. Repeated pattern: the strongest title frame, the usual length range and the upload cadence. 3. What viewers ask most: the viewer question or request theme with the most comments, with its first sample sentence. A line with nothing measured says no clear pattern yet and why. It adds no number and no threshold, and it says nothing about what to copy or avoid.",
     "Strongest title pattern: the first repeated title frame, when title forms found one. Typical length: most videos sit between the length distribution's lower and upper quartiles, when a length distribution exists.",
     "Breakout video: when the usual level was measured, the video with the highest ratio, printed with that ratio and the estimate label. When the usual level was not measured, the most-viewed video and its views, with no ratio.",
     `Upload cadence: the cadence median gap, worded with the same bands as the HTML cadence figure, when cadence was measured (${REPORT.minDatedForCadence} dated long-form videos).`,

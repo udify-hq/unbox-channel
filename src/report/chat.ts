@@ -5,6 +5,7 @@ import { buildNextVideoBlueprint, nextVideoBlueprintMarkdown } from "../signals/
 import { buildChannelBlueprint, channelBlueprintMarkdown } from "../signals/channel-blueprint.ts";
 import { channelMarkdown } from "../channel-link.ts";
 import { channelDnaMarkdown } from "../signals/channel-dna.ts";
+import { inShortMarkdown } from "../signals/in-short.ts";
 import { hookComparisonMarkdown } from "../signals/hook-comparison.ts";
 import { longFormCountLine } from "../teardown.ts";
 import type { NotMeasuredLine, Report } from "./build.ts";
@@ -53,6 +54,7 @@ export function renderChatSummary(input: ChatSummaryInput): string {
   const { report, breakdown, ideas } = input;
   const lines: string[] = [header(report), ...(report.teardown.confidence ? [report.teardown.confidence.en] : []), report.headline.text];
   if (report.headline.estimate) lines.push(ESTIMATE);
+  lines.push("", ...inShortMarkdown(report.teardown).slice(0, -1));
   const dna = channelDnaMarkdown(report.teardown.channelDna ?? {});
   if (dna.length) lines.push("", ...dna.slice(0, -1));
   const hooks = hookComparisonMarkdown(report.teardown.hookComparison);

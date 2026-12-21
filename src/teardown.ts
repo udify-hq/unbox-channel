@@ -12,6 +12,7 @@ import { topVsRest, topVsRestLines, type TopVsRest } from "./signals/top-vs-rest
 import { notMeasuredUsualLevel, usualLevel, type RatioLine, type UsualLevel } from "./signals/usual-level.ts";
 import { usableFileTranscript } from "./ingest/transcripts.ts";
 import { median, ratioShown } from "./stats.ts";
+import { inShortMarkdown } from "./signals/in-short.ts";
 import { channelDna, channelDnaMarkdown, viewsDropNote, type ChannelDna } from "./signals/channel-dna.ts";
 import { whatChangedMarkdown, type WhatChanged } from "./signals/snapshot-diff.ts";
 import { hookComparison, hookComparisonMarkdown, type HookComparison } from "./signals/hook-comparison.ts";
@@ -408,6 +409,7 @@ export function renderMarkdown(t: ChannelTeardown): string {
       : `${sourceReadLine(t.source)} ${t.videos === 1 ? "Long-form video counted" : "Long-form videos counted"}: ${t.videos} (left out: ${shorts(t.excluded.shorts)}).`,
     `Median length: ${t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "Not measured"}.`,
     "",
+    ...inShortMarkdown(t),
     ...whatChangedMarkdown(t.whatChanged),
     ...channelDnaMarkdown(t.channelDna ?? {}),
     ...hookComparisonMarkdown(t.hookComparison),
