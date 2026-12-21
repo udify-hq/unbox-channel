@@ -212,6 +212,9 @@ test("Markdown, HTML, the chat summary, and the extension show the blueprint in 
   assert.match(english, /<details class="col channel" id="channel-en" open>/);
   assert.match(english, /Copy Video Production Prompt/);
   assert.match(english, /data-blueprint-copy/);
+  // The prompt is shown on the page next to its Copy button, not hidden.
+  assert.match(english, /<pre class="prompt-text" id="all-en">[^<]+<\/pre>/);
+  assert.doesNotMatch(english, /<pre[^>]*hidden[^>]*id="all-en"/);
   assert.match(html, /execCommand\("copy"\)/);
   assert.match(english, /Copied|data-blueprint-copy/);
   assert.match(vietnamese, /Bản thiết kế video tiếp theo/);

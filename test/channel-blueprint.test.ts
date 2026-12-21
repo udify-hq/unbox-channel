@@ -212,6 +212,8 @@ test("Markdown, HTML, the chat summary, and the extension show the channel bluep
   assert.match(english, /Build Your Channel Blueprint/);
   assert.match(english, /Copy A-to-Z Channel Blueprint Prompt/);
   assert.match(english, /Next Video Blueprint/);
+  assert.match(english, /<pre class="prompt-text" id="channel-prompt-en">[^<]+<\/pre>/);
+  assert.doesNotMatch(english, /<pre[^>]*hidden[^>]*id="channel-prompt-en"/);
   assert.ok(english.indexOf('id="channel-en"') > english.indexOf('id="next-en"'));
   assert.match(html, /execCommand\("copy"\)/);
   assert.match(vietnamese, /Bản thiết kế xây kênh/);

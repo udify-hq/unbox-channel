@@ -149,11 +149,10 @@ test("every HTML details element is open, including evidence and line evidence",
   assert.equal(html.includes('<details class="section evidence-block">'), false);
 });
 
-test("the extension panel download details is open", () => {
+test("the extension panel Download menu starts closed", () => {
   const panel = readFileSync(new URL("../extension/panel.html", import.meta.url), "utf8");
-  assert.match(panel, /<details id="download" open>/);
-  const tags = panel.match(/<details\b[^>]*>/g) ?? [];
-  for (const tag of tags) assert.match(tag, /\sopen(?:\s|>)/);
+  assert.match(panel, /<details id="download">/);
+  assert.doesNotMatch(panel, /<details id="download"[^>]*\sopen(?:\s|>|=)/);
 });
 
 test("Markdown breakdown uses the three blocks, hides ids, and opens with a summary", async () => {

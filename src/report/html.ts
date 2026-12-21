@@ -782,11 +782,27 @@ function withCatchphraseNote(body: string, breakdown: BreakdownResult, lang: "en
   return body === "" ? note : `${body}\n${note}`;
 }
 
-function prose(text: string): string {
+/**
+ * An idea's evidence line names videos as `"Title" (id)`. In the HTML each title links to its public video
+ * and the id is not printed. A line that does not parse stays plain text.
+ */
+function evidenceLineHtml(line: string): string | undefined {
+  const head = /^- (Evidence|Bằng chứng): (.*)\.$/.exec(line);
+  if (!head) return undefined;
+  const items: string[] = [];
+  const item = /"(.+?)" \(([A-Za-z0-9_-]+)\)(?:; |$)/gy;
+  const body = head[2] ?? "";
+  let match: RegExpExecArray | null;
+  while (item.lastIndex < body.length && (match = item.exec(body))) items.push(link(watchUrl(match[2] ?? ""), esc(match[1] ?? "")));
+  if (items.length === 0 || item.lastIndex !== body.length) return undefined;
+  return `- ${head[1]}: ${items.join("; ")}.`;
+}
+
+function ideasProse(text: string): string {
   return text
     .split("\n")
     .filter((line) => line.trim() !== "")
-    .map((line) => `<p>${esc(line)}</p>`)
+    .map((line) => `<p>${evidenceLineHtml(line) ?? esc(line)}</p>`)
     .join("");
 }
 
@@ -839,7 +855,7 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
     : undefined;
   const channelPlan = builtPlan && channelBlueprintHasContent(builtPlan) ? builtPlan : undefined;
   const nextBody = opts.nextVideoIdeas
-    ? `${prose(ideasText(opts.nextVideoIdeas, lang, surface, r.teardown))}${blueprint ? nextBlueprintBody(blueprint, lang) : ""}`
+    ? `${ideasProse(ideasText(opts.nextVideoIdeas, lang, surface, r.teardown))}${blueprint ? nextBlueprintBody(blueprint, lang) : ""}`
     : `<p class="empty">${vi ? "Ý tưởng video tiếp theo hiện sau khi phân tích kênh." : "Next video ideas appear after a channel breakdown."}</p>`;
   const channelBody = opts.nextVideoIdeas
     ? channelPlan
@@ -895,8 +911,9 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const hooksLabelRatio = !vi && r.teardown.hookComparison?.estimate !== undefined;
   const showEstimate = !dnaLabelsRatio && !hooksLabelRatio && (h.estimate || r.figures.some((f) => !("notMeasured" in f) && f.estimate) || (r.fewVideo ?? []).some((row) => row.en.includes("the median views of")));
   const badge = r.teardown.confidence ? `<p class="confidence">${esc(vi ? r.teardown.confidence.vi : r.teardown.confidence.en)}</p>` : "";
-  const html = `<p class="report-actions"><button type="button" data-print-pdf>${vi ? "Tải PDF" : "Download PDF"}</button></p>
-${dnaCard(r, lang)}<p class="meta">${meta}</p>
+  // The extension's panel has .pdf in its Download menu, so its report leaves this button out.
+  const pdfButton = surface === "cli" ? `<p class="report-actions"><button type="button" data-print-pdf>${vi ? "Tải PDF" : "Download PDF"}</button></p>\n` : "";
+  const html = `${pdfButton}${dnaCard(r, lang)}<p class="meta">${meta}</p>
 ${badge}
 <h1>${esc(headlineText)}</h1>
 ${renderWhatChangedHtml(r.teardown.whatChanged, lang)}
@@ -966,8 +983,8 @@ function channelBlueprintPanel(plan: ChannelBlueprint, lang: "en" | "vi"): strin
   return `${cardGrid(`<article class="blueprint-card"><h3>${vi ? "Định vị" : "Positioning"}</h3><ul>${position}</ul></article>
 <article class="blueprint-card"><h3>${vi ? "Hệ sản xuất" : "Production system"}</h3><ul>${system}</ul></article>
 <article class="blueprint-card"><h3>${vi ? "Chuỗi video mở kênh" : "Launch sequence"}</h3>${roadmap}</article>`)}
-<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="channel-prompt-${lang}">${copy}</button></p>
-<pre class="blueprint-copy" hidden id="channel-prompt-${lang}">${esc(prompt)}</pre>`;
+<div class="prompt-box"><p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="channel-prompt-${lang}">${copy}</button></p>
+<pre class="prompt-text" id="channel-prompt-${lang}">${esc(prompt)}</pre></div>`;
 }
 
 function nextBlueprintBody(blueprint: NextVideoBlueprint, lang: "en" | "vi"): string {
@@ -994,8 +1011,8 @@ function nextBlueprintBody(blueprint: NextVideoBlueprint, lang: "en" | "vi"): st
       return `<section class="blueprint-idea"><h3>${vi ? `Ý ${index + 1}` : `Idea ${index + 1}`}</h3><p class="small">${esc(vi ? idea.patternNote.vi : idea.patternNote.en)}</p><ul class="blueprint-titles">${titles}</ul>${opening}${length}${prompts}</section>`;
     })
     .join("");
-  return `<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="all-${lang}">${copyAll}</button></p>
-<pre class="blueprint-copy" hidden id="all-${lang}">${esc(allProductionPrompts(blueprint, lang))}</pre>
+  return `<div class="prompt-box"><p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="all-${lang}">${copyAll}</button></p>
+<pre class="prompt-text" id="all-${lang}">${esc(allProductionPrompts(blueprint, lang))}</pre></div>
 ${cardGrid(ideas)}`;
 }
 
@@ -1051,6 +1068,7 @@ summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-rad
 .blueprint-prompt{margin:10px 0}.blueprint-prompt h4{margin:0 0 4px;font-size:15px}
 .col button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff;color:var(--ink);cursor:pointer}
 .blueprint-copy{display:none}
+.prompt-box{margin:12px 0;border:1px solid var(--line);border-radius:10px;background:#faf9f6;padding:8px 12px 12px}.prompt-box .blueprint-actions{margin:0 0 8px}.prompt-text{margin:0;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
 .changed{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:12px 0 18px;box-shadow:var(--shadow)}
 .changed h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
 .changed ul{margin:12px 0 0;padding-left:1.2em}.changed li{margin:0 0 6px}
@@ -1103,6 +1121,7 @@ pre{overflow-x:auto}
 table{max-width:none}
 }
 @media print{
+.prompt-text{max-height:none;overflow:visible}
 body{background:#fff;color:#000;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif}
 details,details>*{display:block !important}
 summary::after{display:none !important}

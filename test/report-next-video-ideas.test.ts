@@ -160,7 +160,12 @@ test("one idea copies the measured lines, and a withheld idea stays empty", () =
   const { en } = blocks(render(topicIdeas));
   const section = ideasBlock(en);
   assert.match(section, /kettle · bench, seen in 4 of 6 top videos vs 1 of 12 others\. Unbox estimate · not YouTube data \(provisional\)/);
-  assert.match(section, /Evidence: &quot;Fictional kettle tape&quot; \(fict0000001\); &quot;Fictional whistle tape&quot; \(fict0000002\)\./);
+  // Amended 2026-12-21: each evidence title links to its public video, and the id is not printed.
+  assert.match(section, /Evidence: <a href="https:\/\/www\.youtube\.com\/watch\?v=fict0000001" rel="noopener noreferrer">Fictional kettle tape<\/a>; <a href="https:\/\/www\.youtube\.com\/watch\?v=fict0000002" rel="noopener noreferrer">Fictional whistle tape<\/a>\./);
+  assert.equal(section.includes("(fict0000001)"), false);
+  const viSection = ideasBlock(blocks(render(topicIdeas)).vi);
+  assert.match(viSection, /Bằng chứng: <a href="https:\/\/www\.youtube\.com\/watch\?v=fict0000001" rel="noopener noreferrer">Fictional kettle tape<\/a>;/);
+  assert.equal(viSection.includes("(fict0000001)"), false);
   assert.match(section, /Direction: /);
   assert.equal(section.includes("Stand apart:"), false);
   assert.equal(section.includes("title-frame"), false);
@@ -169,7 +174,6 @@ test("one idea copies the measured lines, and a withheld idea stays empty", () =
   assert.match(playbook, /Whistle/);
   assert.equal(section.includes("Kind:"), false);
   assert.equal(section.includes("### "), false);
-  assert.equal(section.includes("youtube.com/watch"), false);
   assert.doesNotMatch(section, BANNED);
 
   const hookSection = ideasBlock(blocks(render(hookIdeas)).en);

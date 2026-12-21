@@ -321,15 +321,22 @@ describe("PDF export", { concurrency: 1 }, () => {
     });
   });
 
+  it("leaves the Download PDF button out of the extension report, whose panel menu has .pdf", () => {
+    const teardown = teardownChannel(example("outliers-channel"), { now: NOW });
+    const extension = renderHtml(buildReport(teardown), { markdown: renderMarkdown(teardown), surface: "extension" });
+    assert.doesNotMatch(extension, /<button[^>]*data-print-pdf/);
+    assert.equal(extension.includes('class="report-actions"'), false);
+    assert.match(reportHtml(), /data-print-pdf/);
+  });
+
   it("adds a PDF item to the extension download menu and prints a full report window", () => {
     const panel = readFileSync("extension/panel.html", "utf8");
     const source = readFileSync("extension/panel.ts", "utf8");
     assert.match(panel, /id="pdf"/);
-    assert.match(panel, /Download PDF|Tải PDF|>PDF</);
+    assert.match(panel, /id="pdf">\.pdf</);
+    assert.equal(/Download PDF|Tải PDF/.test(panel + source), false);
     assert.match(source, /#pdf/);
     assert.match(source, /print\(/);
-    assert.match(source, /Download PDF/);
-    assert.match(source, /Tải PDF/);
     assert.equal(panel.includes(">.md<"), true);
     assert.equal(panel.includes(">.json<"), true);
     const reference = readFileSync("docs/reference.md", "utf8");
