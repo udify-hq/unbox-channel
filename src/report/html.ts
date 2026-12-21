@@ -983,8 +983,8 @@ function channelBlueprintPanel(plan: ChannelBlueprint, lang: "en" | "vi"): strin
   return `${cardGrid(`<article class="blueprint-card"><h3>${vi ? "Định vị" : "Positioning"}</h3><ul>${position}</ul></article>
 <article class="blueprint-card"><h3>${vi ? "Hệ sản xuất" : "Production system"}</h3><ul>${system}</ul></article>
 <article class="blueprint-card"><h3>${vi ? "Chuỗi video mở kênh" : "Launch sequence"}</h3>${roadmap}</article>`)}
-<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="channel-prompt-${lang}">${copy}</button></p>
-<pre class="blueprint-copy" hidden id="channel-prompt-${lang}">${esc(prompt)}</pre>`;
+<div class="prompt-box"><p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="channel-prompt-${lang}">${copy}</button></p>
+<pre class="prompt-text" id="channel-prompt-${lang}">${esc(prompt)}</pre></div>`;
 }
 
 function nextBlueprintBody(blueprint: NextVideoBlueprint, lang: "en" | "vi"): string {
@@ -1011,8 +1011,8 @@ function nextBlueprintBody(blueprint: NextVideoBlueprint, lang: "en" | "vi"): st
       return `<section class="blueprint-idea"><h3>${vi ? `Ý ${index + 1}` : `Idea ${index + 1}`}</h3><p class="small">${esc(vi ? idea.patternNote.vi : idea.patternNote.en)}</p><ul class="blueprint-titles">${titles}</ul>${opening}${length}${prompts}</section>`;
     })
     .join("");
-  return `<p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="all-${lang}">${copyAll}</button></p>
-<pre class="blueprint-copy" hidden id="all-${lang}">${esc(allProductionPrompts(blueprint, lang))}</pre>
+  return `<div class="prompt-box"><p class="blueprint-actions"><button type="button" data-blueprint-copy data-copy-target="all-${lang}">${copyAll}</button></p>
+<pre class="prompt-text" id="all-${lang}">${esc(allProductionPrompts(blueprint, lang))}</pre></div>
 ${cardGrid(ideas)}`;
 }
 
@@ -1068,6 +1068,7 @@ summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-rad
 .blueprint-prompt{margin:10px 0}.blueprint-prompt h4{margin:0 0 4px;font-size:15px}
 .col button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff;color:var(--ink);cursor:pointer}
 .blueprint-copy{display:none}
+.prompt-box{margin:12px 0;border:1px solid var(--line);border-radius:10px;background:#faf9f6;padding:8px 12px 12px}.prompt-box .blueprint-actions{margin:0 0 8px}.prompt-text{margin:0;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
 .changed{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;margin:12px 0 18px;box-shadow:var(--shadow)}
 .changed h2{display:inline;margin:0;font-size:22px;letter-spacing:-.02em}
 .changed ul{margin:12px 0 0;padding-left:1.2em}.changed li{margin:0 0 6px}
@@ -1120,6 +1121,7 @@ pre{overflow-x:auto}
 table{max-width:none}
 }
 @media print{
+.prompt-text{max-height:none;overflow:visible}
 body{background:#fff;color:#000;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif}
 details,details>*{display:block !important}
 summary::after{display:none !important}
