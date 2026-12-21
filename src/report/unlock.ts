@@ -15,6 +15,20 @@ export function withoutOrgLinks(text: string): string {
   return text.replaceAll(anchor, "Unbox").replaceAll(`: ${README_API_KEY}`, "").replaceAll(README_API_KEY, "").replaceAll(REPO_URL, "");
 }
 
+/**
+ * In the extension the key is saved in Options, not set as an environment variable,
+ * so its reports say where to add it. The CLI keeps its own wording.
+ */
+export function forExtension(text: string): string {
+  return withoutOrgLinks(text)
+    .replaceAll("Set YOUTUBE_API_KEY (free) to read exact dates", "Add a free YouTube API key in Options to read exact dates")
+    .replaceAll("Đặt YOUTUBE_API_KEY (miễn phí) để đọc ngày chính xác", "Thêm API key YouTube miễn phí trong Tùy chọn để đọc ngày chính xác")
+    .replaceAll("Set YOUTUBE_API_KEY (free)", "Add a free YouTube API key in Options")
+    .replaceAll("Đặt YOUTUBE_API_KEY (miễn phí)", "Thêm API key YouTube miễn phí trong Tùy chọn")
+    .replaceAll("Set YOUTUBE_API_KEY", "Add a YouTube API key in Options")
+    .replaceAll("Đặt YOUTUBE_API_KEY", "Thêm API key YouTube trong Tùy chọn");
+}
+
 function withReadme(lead: string): string {
   return README_API_KEY ? `${lead}: ${README_API_KEY}` : lead;
 }

@@ -150,8 +150,32 @@ function viewersLine(t: ChannelTeardown): InShortLine {
 }
 
 /** Always three lines, in this order. A line with nothing measured says so and why. */
-export function inShort(t: ChannelTeardown): InShortLine[] {
-  return [topLine(t), formulaLine(t), viewersLine(t)];
+/** A Keep line the report already prints: its sentence in each language and its count. */
+export interface InShortKeep {
+  en: string;
+  vi: string;
+  count: [number, number];
+}
+
+/**
+ * The first line. With no measured difference between top videos and the rest, a Keep line the report
+ * prints below is named, so the summary does not say "no clear pattern" above a list of patterns.
+ */
+function topOrKeepLine(t: ChannelTeardown, keep: InShortKeep | undefined): InShortLine {
+  const top = topLine(t);
+  if (!keep || !top.en.includes(NONE_EN)) return top;
+  const [n, m] = keep.count;
+  const en = keep.en.replace(/\.$/, "");
+  const vi = keep.vi.replace(/\.$/, "");
+  return {
+    id: "top",
+    en: `What the videos read share: ${en}, ${n} of ${m}. Top videos and the rest show no clear difference yet.`,
+    vi: `Điểm chung của các video đã đọc: ${vi}, ${n} trên ${m}. Chưa thấy khác biệt rõ giữa video đứng đầu và phần còn lại.`,
+  };
+}
+
+export function inShort(t: ChannelTeardown, keep?: InShortKeep): InShortLine[] {
+  return [topOrKeepLine(t, keep), formulaLine(t), viewersLine(t)];
 }
 
 export function inShortMarkdown(t: ChannelTeardown): string[] {

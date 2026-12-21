@@ -303,6 +303,11 @@ function visualLineText(id: string): string | undefined {
 }
 
 /** Vietnamese for a measured visual line printed in a blueprint ("Most frames look dark, seen in 6 of 10 videos."). */
+/** How many thumbnails carry large text, in Vietnamese: the count first, never "chữ lớn trên 0 trên 15". */
+export function largeTextVi(count: number, of: number): string {
+  return count === 0 ? `không ảnh thu nhỏ nào có chữ lớn (0 trên ${of})` : `${count} trên ${of} ảnh thu nhỏ có chữ lớn`;
+}
+
 export function visualLineVi(line: { id: string; text: string; seen?: number; of?: number }): string {
   const text = visualLineText(line.id);
   if (!text) return line.text;

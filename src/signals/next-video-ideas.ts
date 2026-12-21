@@ -445,7 +445,7 @@ function writtenDirection(idea: NextVideoIdea, withFact: boolean): string {
     case "hook":
       return `Pattern in the stronger videos: an opening they share.${tail}`;
     case "keep":
-      return `Pattern in the stronger videos: a habit they share.${tail}`;
+      return `Pattern repeated in the videos read: a habit they share.${tail}`;
     default: {
       const never: never = idea.kind;
       return never;

@@ -1,7 +1,7 @@
 import { SHORTS_MAX_SECONDS, THUMBNAILS } from "../config.ts";
 import { median } from "../stats.ts";
 import { clock, type ChannelTeardown } from "../teardown.ts";
-import { visualLineVi } from "../report/wording.ts";
+import { largeTextVi, visualLineVi } from "../report/wording.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import type { BreakdownResult } from "./breakdown.ts";
 import { TONE_ONLY, thumbnailToneWords } from "./thumbnail-measure.ts";
@@ -112,11 +112,11 @@ function subjectOf(idea: NextVideoIdea, teardown: ChannelTeardown, used: Readonl
   }
   if (idea.id.startsWith("topic:")) {
     const group = teardown.topics.groups.find((entry) => `topic:${entry.id}` === idea.id);
-    const subject = group ? topicSubject(group.keywords, teardown) : undefined;
+    const subject = group ? topicSubject(group, teardown) : undefined;
     if (subject) return subject;
   }
   for (const group of teardown.topics.groups) {
-    const subject = topicSubject(group.keywords, teardown);
+    const subject = topicSubject(group, teardown);
     if (subject && !used.has(subject)) return subject;
   }
   // No topic group names a subject: a viewer topic that another idea did not take.
@@ -136,10 +136,19 @@ const NO_SUBJECT = "this topic";
  * A topic group's keywords as a subject, without a measured title frame's wording ("meet" in "why you'd never
  * want to meet a […]"): those words are the frame, not what a video is about. Undefined when nothing else is left.
  */
-export function topicSubject(keywords: readonly string[], teardown: ChannelTeardown): string | undefined {
+export function topicSubject(group: readonly string[] | { keywords: readonly string[]; phrase?: string }, teardown: ChannelTeardown): string | undefined {
+  const keywords = Array.isArray(group) ? group : (group as { keywords: readonly string[] }).keywords;
+  const phrase = Array.isArray(group) ? undefined : (group as { phrase?: string }).phrase;
   const frameWords = frameWording(teardown.titleForms.frames.map((frame) => frame.pattern));
+  // A shared title phrase reads as the creator wrote it. It is used only when no frame word is in it.
+  if (phrase && !words(phrase).some((word) => frameWords.has(word.toLowerCase()))) return phrase;
   const kept = keywords.filter((word) => !frameWords.has(word.toLowerCase()));
   return kept.length > 0 ? kept.join(" ") : undefined;
+}
+
+/** A topic group's name in a sentence: the shared title phrase when there is one, else its keywords. */
+export function topicName(group: { keywords: readonly string[]; phrase?: string }): string {
+  return group.phrase ?? group.keywords.join(" ");
 }
 
 /** Placeholder numbers that fill a measured `[number]` slot. They are not a measured count. */
@@ -385,7 +394,7 @@ function thumbnailFacts(teardown: ChannelTeardown, snapshot: ChannelSnapshot | u
     const words = thumbnailToneWords(brightness, contrast, lang);
     facts.push(words.brightness, words.contrast);
   }
-  facts.push(lang === "vi" ? `chữ lớn trên ${teardown.thumbnails.largeText} trên ${teardown.thumbnails.read} ảnh thu nhỏ` : `large text on ${teardown.thumbnails.largeText} of ${teardown.thumbnails.read} thumbnails`);
+  facts.push(lang === "vi" ? largeTextVi(teardown.thumbnails.largeText, teardown.thumbnails.read) : `large text on ${teardown.thumbnails.largeText} of ${teardown.thumbnails.read} thumbnails`);
   if (hue && !TONE_ONLY.has(hue)) facts.push(lang === "vi" ? `màu hay gặp nhất: ${hue}` : `most common colour: ${hue}`);
   return facts;
 }

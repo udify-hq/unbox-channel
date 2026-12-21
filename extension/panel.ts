@@ -11,6 +11,7 @@ import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage, type Ex
 import { extractChannelRef, extractVideoId, panelChannelRefs, panelInputError } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
 import { reportFileBase } from "./report-name.ts";
+import { reportMarkdown } from "./report-markdown.ts";
 import { readChannelAvatar } from "./channel-avatar.ts";
 import { withDownloadMenu } from "./full-report.ts";
 import { REPORT_HTML, REPORT_PAGE, REPORT_READY } from "./report-frame-core.ts";
@@ -57,6 +58,23 @@ export function doneSummary(lang: PanelLang, channel: string, videos: number | u
 }
 
 /** Swap the report's own language control. Does not read YouTube again. */
+/**
+ * The .md file: the report as shown, in the panel's language. A video report's Markdown is already written
+ * in that language. A report saved before this version has no language parts and keeps its Markdown.
+ */
+export function markdownOf(report: { html: string; markdown: string; video?: string; compared?: number }, lang: "en" | "vi"): string {
+  if (report.video !== undefined) return report.markdown;
+  const single = report.compared !== undefined;
+  if (!single && !report.html.includes(`<div class="${lang}" lang="${lang}">`)) return report.markdown;
+  return reportMarkdown(report.html, lang);
+}
+
+/** In the side panel the panel's own EN / VI buttons choose the language, so the report's switch is hidden. */
+export function inPanel(html: string): string {
+  const style = "<style>.lang-switch{visibility:hidden !important}</style>";
+  return html.includes("</head>") ? html.replace("</head>", `${style}</head>`) : html;
+}
+
 export function htmlWithLang(html: string, lang: "en" | "vi"): string {
   const cleared = html.replace('id="lang-en" checked', 'id="lang-en"').replace('id="lang-vi" checked', 'id="lang-vi"');
   const id = lang === "en" ? "lang-en" : "lang-vi";
@@ -320,7 +338,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
     const button = doc.querySelector("#details");
     if (button) button.textContent = panelText(next, button.getAttribute("aria-expanded") === "true" ? "hideDetails" : "showDetails");
     if (remember) void api.storage.local.set({ [PANEL_LANG_KEY]: next });
-    if (saved) assignReportFrame(frame, htmlWithLang(saved.html, next));
+    if (saved) assignReportFrame(frame, inPanel(htmlWithLang(saved.html, next)));
     const summary = doc.querySelector("#summary");
     if (summary && saved && doc.body?.getAttribute?.("data-state") === "done") summary.textContent = summaryOf(saved);
     // A run in progress keeps its step, in the new language.
@@ -356,7 +374,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
     // A compare page has no JSON to download. A breakdown and a video report have one.
     const json = doc.querySelector<HTMLElement>("#json");
     if (json) json.hidden = report.json === "";
-    assignReportFrame(frame, htmlWithLang(report.html, lang));
+    assignReportFrame(frame, inPanel(htmlWithLang(report.html, lang)));
   };
 
   const fillFromPage = (): void => {
@@ -500,10 +518,10 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
   doc.querySelector("#lang-vi-btn")?.addEventListener("click", () => setLang("vi", true));
   doc.querySelector("#open")?.addEventListener("click", () => {
     if (!saved) return;
-    openReportTab(withDownloadMenu({ html: htmlWithLang(saved.html, lang), markdown: saved.markdown, json: saved.json, name: reportFileBase(saved) }));
+    openReportTab(withDownloadMenu({ html: htmlWithLang(saved.html, lang), markdown: markdownOf(saved, lang), json: saved.json, name: reportFileBase(saved) }));
   });
   doc.querySelector("#md")?.addEventListener("click", () => {
-    if (saved) download(`${reportFileBase(saved)}.md`, saved.markdown, "text/markdown");
+    if (saved) download(`${reportFileBase(saved)}.md`, markdownOf(saved, lang), "text/markdown");
   });
   doc.querySelector("#json")?.addEventListener("click", () => {
     if (saved) download(`${reportFileBase(saved)}.json`, saved.json, "application/json");

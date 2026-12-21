@@ -116,7 +116,8 @@ function vietnameseWhenMissing(id: string, err: unknown, count: [number, number]
   throw err;
 }
 
-function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown, quotes: BreakdownResult["keep"][number]["quotes"] = []): string {
+/** A line's printed sentence and its note, in one language. The count is printed apart from it. */
+function lineSentence(l: ReportLine, lang: "en" | "vi", t: ChannelTeardown): { text: string; note: string | undefined } {
   const vi = lang === "vi";
   let text = l.text;
   let note = l.note;
@@ -142,7 +143,12 @@ function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown,
       .replace(new RegExp(`, seen in ${n} of ${m}\\b[\\s\\S]*`), "")
       .trim();
   }
-  text = printedLine(l.id, text, lang, t, l.note);
+  return { text: printedLine(l.id, text, lang, t, l.note), note };
+}
+
+function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown, quotes: BreakdownResult["keep"][number]["quotes"] = []): string {
+  const vi = lang === "vi";
+  const { text, note } = lineSentence(l, lang, t);
   const count = l.count ? `${dots(l.count, cls)} <b>${l.count[0]} ${vi ? "trên" : "of"} ${l.count[1]}</b>${note ? ` <span class="note">${esc(note)}</span>` : ""}` : "";
   const mark = vi ? "video bứt phá" : "breakout (3× normal views)";
   const quoted = quotes.map((quote) => `<li>${esc(quote.text)} ${link(watchUrl(quote.videoId, quote.startSeconds), esc(`at ${clock(quote.startSeconds)}`))}</li>`).join("");
@@ -741,7 +747,7 @@ function ideaDirectionVi(idea: NextVideoIdea, breakdown: BreakdownResult, teardo
     case "hook":
       return `Mẫu ở các video đứng đầu: một kiểu mở đầu chung.${fact}`;
     case "keep":
-      return `Mẫu ở các video đứng đầu: một thói quen chung.${fact}`;
+      return `Mẫu lặp lại ở các video đã đọc: một thói quen chung.${fact}`;
     default: {
       const never: never = idea.kind;
       return never;
@@ -1078,7 +1084,7 @@ ${scriptNote || channelPlan?.system.some((part) => part.id === "script") ? "" : 
 ${viewers.groups.length ? viewerInsightsBlock(r.teardown, lang) : ""}
 ${evidence}
 <details class="section about" open><summary><h2>${vi ? "Về các con số" : "About these numbers"}</h2></summary><ul>${notMeasured}${hiddenNotes}${transcriptNote}${steps}</ul></details>
-<footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Dùng để tham khảo cấu trúc kênh và tối ưu nội dung gốc của bạn." : "For studying channel structure and optimizing your own original videos."}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${brand} ${esc(VERSION)}.</p></footer>`;
+<footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Dùng để tham khảo cấu trúc kênh và tối ưu nội dung gốc của bạn." : "For studying channel structure and optimizing your own original videos."}</p>${later.length ? `<p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p>` : ""}<p>${vi ? "Làm bằng" : "Made with"} ${brand} ${esc(VERSION)}.</p></footer>`;
   return html.replace(/ \(provisional\)(?=<\/)/g, "");
 }
 
@@ -1185,7 +1191,9 @@ ${cardGrid(ideas)}`;
 
 /** The three "In short" lines (spec 2026-12-21-patterns-summary-script-structure, part B). Not on the share card. */
 function inShortCard(r: Report, lang: "en" | "vi"): string {
-  const lines = inShort(r.teardown).map((line) => (lang === "vi" ? line.vi : line.en));
+  const first = r.keep.find((l) => l.count !== undefined);
+  const keep = first?.count ? { en: lineSentence(first, "en", r.teardown).text, vi: lineSentence(first, "vi", r.teardown).text, count: first.count } : undefined;
+  const lines = inShort(r.teardown, keep).map((line) => (lang === "vi" ? line.vi : line.en));
   return `<section class="in-short"><h2>${lang === "vi" ? "Tóm tắt" : "In short"}</h2><ul>${lines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul></section>`;
 }
 

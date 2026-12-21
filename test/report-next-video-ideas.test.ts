@@ -208,16 +208,13 @@ test("breakdown footer drops the item in both languages and keeps the other item
   const viFooter = footer(vi);
   assert.match(enFooter, /Not in this version yet/);
   assert.equal(enFooter.includes("next video ideas"), false);
-  assert.match(enFooter, /video teardown/);
   assert.match(enFooter, /title check/);
-  assert.match(enFooter, /several channels side by side/);
-  assert.match(enFooter, /your channel next to the reference/);
+  // These ship since 0.6.0, so the footer no longer lists them.
+  assert.doesNotMatch(enFooter, /video teardown|several channels side by side|your channel next to the reference/);
   assert.match(viFooter, /Bản này chưa có/);
   assert.equal(viFooter.includes("ý tưởng video tiếp theo"), false);
-  assert.match(viFooter, /mổ xẻ video/);
   assert.match(viFooter, /kiểm tra tiêu đề/);
-  assert.match(viFooter, /nhiều kênh cạnh nhau/);
-  assert.match(viFooter, /kênh của bạn cạnh kênh tham khảo/);
+  assert.doesNotMatch(viFooter, /mổ xẻ video|nhiều kênh cạnh nhau|kênh của bạn cạnh kênh tham khảo/);
 });
 
 test("hostile titles are escaped, the file stays the same, and the card does not gain the section", () => {

@@ -3,7 +3,7 @@
  * The extension's transcript path is the background tab, not the CLI's Chrome reader.
  */
 import { readFileSync, unlinkSync } from "node:fs";
-import { withoutOrgLinks } from "../src/report/unlock.ts";
+import { forExtension } from "../src/report/unlock.ts";
 import { runBreakdownCommand, type BreakdownRunInput } from "../src/breakdown-run.ts";
 import type { BreakdownTranscriptRead } from "../src/ingest/transcripts.ts";
 import { NO_BUTTON } from "../src/ingest/transcripts.ts";
@@ -113,9 +113,9 @@ export async function runExtensionBreakdown(input: ExtensionRunInput): Promise<E
     stdout: run.stdout,
     stderr: run.stderr,
     reportPath: run.reportPath,
-    html: withoutOrgLinks(readFileSync(run.reportPath, "utf8")),
-    markdown: withoutOrgLinks(run.stdout),
-    ...(jsonPath ? { json: withoutOrgLinks(readFileSync(jsonPath, "utf8")) } : {}),
+    html: forExtension(readFileSync(run.reportPath, "utf8")),
+    markdown: forExtension(run.stdout),
+    ...(jsonPath ? { json: forExtension(readFileSync(jsonPath, "utf8")) } : {}),
   };
 }
 

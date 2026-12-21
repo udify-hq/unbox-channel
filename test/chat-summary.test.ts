@@ -279,7 +279,7 @@ test("the summary copies existing lines, caps each part, and stays quiet when a 
   assert.equal(capped.includes("IDEA-4"), false);
   assert.ok(capped.includes(`Evidence: "Fictional lamp 1" (${idOf(1)}).`));
   assert.ok(capped.includes("Direction (judgment): The next one stays on lamps."));
-  assert.ok(capped.includes("Pattern in the stronger videos:"));
+  assert.ok(capped.includes("Pattern repeated in the videos read:"));
   assert.doesNotMatch(capped, /Stand apart/);
   const changeBlock = capped.split("## Channel playbook")[1] ?? "";
   assert.doesNotMatch(changeBlock.split("##")[0] ?? "", /\brecurrence\b/);

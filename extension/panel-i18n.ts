@@ -136,5 +136,8 @@ export function applyPanelText(doc: Document, lang: PanelLang): void {
   if (input) input.placeholder = PANEL_TEXT[lang].channelPlaceholder;
   const other = doc.querySelector?.<HTMLInputElement>("#compare-with");
   if (other) other.placeholder = PANEL_TEXT[lang].comparePlaceholder;
+  // The details button's words follow its state, so it has no data-i18n key of its own.
+  const details = doc.querySelector?.<HTMLElement>("#details");
+  if (details) details.textContent = PANEL_TEXT[lang][details.getAttribute("aria-expanded") === "true" ? "hideDetails" : "showDetails"];
   if (doc.documentElement) doc.documentElement.lang = lang;
 }

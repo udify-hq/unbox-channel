@@ -1,4 +1,5 @@
 import { SHORTS_MAX_SECONDS, THUMBNAILS } from "../config.ts";
+import { largeTextVi } from "../report/wording.ts";
 import { cadenceBigVi, visualLineVi } from "../report/wording.ts";
 import { median } from "../stats.ts";
 import { clock, type ChannelTeardown } from "../teardown.ts";
@@ -7,7 +8,7 @@ import type { BreakdownResult } from "./breakdown.ts";
 import { cadenceWording, channelDnaLines } from "./channel-dna.ts";
 import { TONE_ONLY, thumbnailToneWords } from "./thumbnail-measure.ts";
 import { HOOK_MARKS, type HookMark } from "./hook-comparison.ts";
-import { FRAME_PLACEHOLDER, framedDrafts, topicSubject } from "./next-video-blueprint.ts";
+import { FRAME_PLACEHOLDER, framedDrafts, topicName, topicSubject } from "./next-video-blueprint.ts";
 import { isRequestTopic, viewerExample } from "./viewer-insights.ts";
 import type { NextVideoIdea, NextVideoIdeas } from "./next-video-ideas.ts";
 import { isShortVideo } from "../shorts.ts";
@@ -112,11 +113,11 @@ function ideaTopic(idea: NextVideoIdea, teardown: ChannelTeardown): string | und
   }
   if (idea.id.startsWith("topic:")) {
     const group = teardown.topics.groups.find((entry) => `topic:${entry.id}` === idea.id);
-    const subject = group ? topicSubject(group.keywords, teardown) : undefined;
+    const subject = group ? topicSubject(group, teardown) : undefined;
     if (subject) return subject;
   }
   for (const group of teardown.topics.groups) {
-    const subject = topicSubject(group.keywords, teardown);
+    const subject = topicSubject(group, teardown);
     if (subject) return subject;
   }
   return undefined;
@@ -164,7 +165,7 @@ function thumbnailText(teardown: ChannelTeardown, snapshot: ChannelSnapshot | un
     vi.push(wordsVi.brightness, wordsVi.contrast);
   }
   en.push(`large text on ${teardown.thumbnails.largeText} of ${teardown.thumbnails.read} thumbnails`);
-  vi.push(`chữ lớn trên ${teardown.thumbnails.largeText} trên ${teardown.thumbnails.read} ảnh thu nhỏ`);
+  vi.push(largeTextVi(teardown.thumbnails.largeText, teardown.thumbnails.read));
   if (hue && !TONE_ONLY.has(hue)) {
     en.push(`most common colour: ${hue}`);
     vi.push(`màu hay gặp nhất: ${hue}`);
@@ -191,10 +192,10 @@ function positioningOf(teardown: ChannelTeardown): ChannelBlueprintLine[] {
   const lines: ChannelBlueprintLine[] = [];
   if (teardown.topics.groups.length > 0) {
     const niche = teardown.topics.groups
-      .map((group) => `${group.keywords.join(" ")} (${group.videos.length} videos)`)
+      .map((group) => `${topicName(group)} (${group.videos.length} videos)`)
       .join("; ");
     const nicheVi = teardown.topics.groups
-      .map((group) => `${group.keywords.join(" ")} (${group.videos.length} video)`)
+      .map((group) => `${topicName(group)} (${group.videos.length} video)`)
       .join("; ");
     lines.push({
       en: `Core niche: ${niche}.`,
@@ -267,8 +268,8 @@ function systemOf(input: ChannelBlueprintInput): ChannelBlueprintPart[] {
       id: "topics",
       label: PART_LABEL.topics,
       text: {
-        en: teardown.topics.groups.map((group) => `${group.keywords.join(" ")}, seen in ${group.videos.length} videos`).join("; "),
-        vi: teardown.topics.groups.map((group) => `${group.keywords.join(" ")}, thấy ở ${group.videos.length} video`).join("; "),
+        en: teardown.topics.groups.map((group) => `${topicName(group)}, seen in ${group.videos.length} videos`).join("; "),
+        vi: teardown.topics.groups.map((group) => `${topicName(group)}, thấy ở ${group.videos.length} video`).join("; "),
       },
     });
   }
@@ -385,7 +386,7 @@ function roadmapOf(input: ChannelBlueprintInput): ChannelBlueprintSlot[] {
     used.add(key);
     slots.push({ topic: topic.trim(), workingTitle: workingTitleOf(topic, input.teardown, takenTitles), why });
   };
-  const pillars = new Set(input.teardown.topics.groups.map((group) => norm(topicSubject(group.keywords, input.teardown) ?? "")).filter(Boolean));
+  const pillars = new Set(input.teardown.topics.groups.map((group) => norm(topicSubject(group, input.teardown) ?? "")).filter(Boolean));
   for (const idea of input.ideas.ideas) {
     const topic = ideaTopic(idea, input.teardown);
     if (!topic) continue;
@@ -398,7 +399,7 @@ function roadmapOf(input: ChannelBlueprintInput): ChannelBlueprintSlot[] {
     );
   }
   for (const group of input.teardown.topics.groups) {
-    const topic = topicSubject(group.keywords, input.teardown);
+    const topic = topicSubject(group, input.teardown);
     if (!topic) continue;
     add(topic, {
       en: `Fits the measured pillar ${topic}, seen in ${group.videos.length} videos.`,
