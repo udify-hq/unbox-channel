@@ -99,6 +99,8 @@
     }
     #partial p { margin: 0; font-size: 13px; }
     #retry, #add-key { align-self: flex-start; height: auto; padding: 0; border: 0; background: none; color: var(--ink); font-weight: 600; font-size: 13px; }
+    #compare { display: none; }
+    body[data-state="done"] #compare { display: block; }
     #done-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     #new { padding: 0; color: var(--ink); font-weight: 600; }
     #run-links { display: flex; gap: 16px; }
@@ -200,6 +202,13 @@
       <p id="summary"></p>
       <button type="button" class="text-btn" id="new" data-i18n="newRun">New breakdown</button>
     </div>
+    <section id="compare">
+      <button type="button" class="text-btn" id="compare-open" data-i18n="compareOpen">Compare with another channel</button>
+      <form id="compare-form" class="field" hidden>
+        <input id="compare-with" type="text" autocomplete="off" spellcheck="false" placeholder="@other, @another (up to 4)">
+        <button class="btn" type="submit" data-i18n="compareRun">Compare</button>
+      </form>
+    </section>
     <p id="status"></p>
     <button type="button" class="btn" id="try-again" hidden data-i18n="tryAgain">Try again</button>
     <div id="run-links">

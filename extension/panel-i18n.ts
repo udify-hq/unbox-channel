@@ -44,6 +44,11 @@ const EN = {
   connection: "YouTube didn't answer. Check your connection and try again.",
   recent: "Recent",
   removeRecent: "Remove",
+  compareOpen: "Compare with another channel",
+  comparePlaceholder: "@other, @another (up to 4)",
+  compareRun: "Compare",
+  compareNeed: "Type one to four more channels to compare.",
+  comparing: "Reading the channels, one at a time",
 };
 
 export type PanelKey = keyof typeof EN;
@@ -86,9 +91,19 @@ const VI: Record<PanelKey, string> = {
   connection: "YouTube không phản hồi. Hãy kiểm tra kết nối rồi thử lại.",
   recent: "Gần đây",
   removeRecent: "Xóa",
+  compareOpen: "So sánh với kênh khác",
+  comparePlaceholder: "@kenh-khac, @kenh-nua (tối đa 4)",
+  compareRun: "So sánh",
+  compareNeed: "Nhập thêm 1 đến 4 kênh để so sánh.",
+  comparing: "Đang đọc từng kênh một",
 };
 
 export const PANEL_TEXT: Record<PanelLang, Record<PanelKey, string>> = { en: EN, vi: VI };
+
+/** "✓ Compared 3 channels" in the panel language. */
+export function compareSummary(lang: PanelLang, count: number): string {
+  return lang === "vi" ? `✓ Đã so sánh ${count} kênh` : `✓ Compared ${count} channels`;
+}
 
 export function panelText(lang: PanelLang, key: PanelKey): string {
   return PANEL_TEXT[lang][key];
@@ -108,5 +123,7 @@ export function applyPanelText(doc: Document, lang: PanelLang): void {
   }
   const input = doc.querySelector?.<HTMLInputElement>("#channel");
   if (input) input.placeholder = PANEL_TEXT[lang].channelPlaceholder;
+  const other = doc.querySelector?.<HTMLInputElement>("#compare-with");
+  if (other) other.placeholder = PANEL_TEXT[lang].comparePlaceholder;
   if (doc.documentElement) doc.documentElement.lang = lang;
 }

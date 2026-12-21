@@ -4,7 +4,8 @@
  */
 import { UPLOAD_HISTORY_UNREAD } from "../src/ingest/upload-note.ts";
 import { API_KEY_STORAGE_KEY, readApiKey, SAVED_REPORT_KEY } from "./api-key.ts";
-import { applyPanelText, PANEL_LANG_KEY, panelText, pickPanelLang, type PanelLang } from "./panel-i18n.ts";
+import { runExtensionCompare, type ExtensionCompareInput, type ExtensionCompareResult } from "./compare.ts";
+import { applyPanelText, compareSummary, PANEL_LANG_KEY, panelText, pickPanelLang, type PanelLang } from "./panel-i18n.ts";
 import { activeTabUrl, extensionApi, onActiveTabChange, openOptionsPage, type ExtensionApi } from "./browser.ts";
 import { extractChannelRef, panelChannelRefs, panelInputError } from "./channel-ref.ts";
 import { panelFetchOptions } from "./check-options.ts";
@@ -30,6 +31,13 @@ interface SavedReport {
   /** Long-form videos and minutes, so the done line can be written in either language. */
   videos?: number;
   minutes?: number;
+  /** Set on a channel compare: how many channels the page puts side by side. */
+  compared?: number;
+}
+
+/** What the panel calls to compare channels. Tests pass a stand-in. */
+export interface PanelDeps {
+  compare?: (input: ExtensionCompareInput) => Promise<ExtensionCompareResult>;
 }
 
 /** The one-line done summary in the panel language. */
@@ -221,7 +229,8 @@ function download(filename: string, body: string, type: string): void {
   URL.revokeObjectURL(url);
 }
 
-export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): void {
+export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), deps: PanelDeps = {}): void {
+  const compare = deps.compare ?? runExtensionCompare;
   const input = doc.querySelector<HTMLInputElement>("#channel");
   const progress = doc.querySelector<HTMLElement>("#progress");
   const status = doc.querySelector("#status");
@@ -305,13 +314,18 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     renderRecent();
   };
   const summaryOf = (report: SavedReport): string =>
-    report.minutes === undefined ? (report.summary ?? `✓ ${report.channel}`) : doneSummary(lang, report.channel, report.videos, report.minutes);
+    report.compared !== undefined
+      ? compareSummary(lang, report.compared)
+      : report.minutes === undefined ? (report.summary ?? `✓ ${report.channel}`) : doneSummary(lang, report.channel, report.videos, report.minutes);
   let lastLine = "";
   const show = (report: SavedReport, next: PanelLang = lang): void => {
     saved = report;
     lang = next;
     pressLang(next);
     actions.hidden = false;
+    // A compare page has no breakdown JSON to download.
+    const json = doc.querySelector<HTMLElement>("#json");
+    if (json) json.hidden = report.json === "";
     assignReportFrame(frame, htmlWithLang(report.html, lang));
   };
 
@@ -499,8 +513,9 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     if (ask) ask.hidden = true;
   });
   doc.querySelector("#details")?.addEventListener("click", () => setDetails(!detailsOpen));
+  let lastRun: "breakdown" | "compare" = "breakdown";
   const again = (): void => {
-    doc.querySelector("#ask")?.dispatchEvent(new Event("submit", { cancelable: true }));
+    doc.querySelector(lastRun === "compare" ? "#compare-form" : "#ask")?.dispatchEvent(new Event("submit", { cancelable: true }));
   };
   doc.querySelector("#try-again")?.addEventListener("click", again);
   doc.querySelector("#retry")?.addEventListener("click", again);
@@ -539,6 +554,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       setStatus(named, "error");
       return;
     }
+    lastRun = "breakdown";
     const current = guard.start();
     active = current;
     const started = Date.now();
@@ -601,6 +617,65 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       await api.storage.local.set({ [SAVED_REPORT_KEY]: report });
       recent = await writeRecent(api, addRecent(recent, { ...report, ...reportIdentity(report.json, channel), savedAt: Date.now() }));
       renderRecent();
+    }).finally(() => {
+      if (current()) runButton.disabled = false;
+    });
+  });
+
+  doc.querySelector("#compare-open")?.addEventListener("click", () => showEl("compare-form", true));
+  // Compare: the open report's channel and one to four more, read by the engine's channel command.
+  doc.querySelector("#compare-form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const base = saved && saved.compared === undefined ? saved.channel : input.value.trim();
+    const typed = doc.querySelector<HTMLInputElement>("#compare-with")?.value ?? "";
+    const others = typed.split(/[\s,]+/).map((ref) => ref.trim()).filter(Boolean);
+    if (!base || others.length === 0 || others.length > 4) {
+      setStatus(panelText(lang, "compareNeed"), "note");
+      return;
+    }
+    const refs = [base, ...others];
+    lastRun = "compare";
+    const current = guard.start();
+    active = current;
+    runButton.disabled = true;
+    progress.textContent = "";
+    mark = { index: -1, pct: 0 };
+    setDetails(false);
+    setStatus("", "note");
+    setState("running");
+    paintStep({ id: "channel", label: panelText(lang, "comparing") });
+    const lines: string[] = [];
+    void api.storage.local.get(null).then(async (all) => {
+      fillCacheMap(store, all);
+      installMemoryCache(store, writer.persist);
+      const key = readApiKey(all);
+      const result = await compare({
+        refs,
+        fetcher: panelFetchOptions().fetcher,
+        history: true,
+        cache: true,
+        ...(key ? { apiKey: key } : {}),
+        isCurrent: current,
+        onProgress: (line) => {
+          lines.push(line.endsWith("\n") ? line : `${line}\n`);
+          progress.textContent = lines.join("");
+        },
+      });
+      if (!current()) return;
+      if (result.status !== 0 || !result.html) {
+        progress.textContent = result.stderr;
+        setState("error");
+        setStatus(plainRunError(result.stderr, lang), "error");
+        return;
+      }
+      const report: SavedReport = { html: result.html, markdown: result.markdown ?? "", json: "", channel: refs.join(", "), compared: refs.length, log: lines.join("") };
+      progress.textContent = report.log ?? "";
+      setState("done");
+      const summary = doc.querySelector("#summary");
+      if (summary) summary.textContent = compareSummary(lang, refs.length);
+      showEl("partial", false);
+      showEl("compare-form", false);
+      show(report);
     }).finally(() => {
       if (current()) runButton.disabled = false;
     });
