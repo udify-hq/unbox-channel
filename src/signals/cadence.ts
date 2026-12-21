@@ -39,6 +39,8 @@ export interface Cadence {
   channelAgeDays?: number;
   channelAgeNotMeasured?: string;
   spanDays?: number;
+  /** Long-form uploads from the first dated one to the latest dated one, dated or not. The monthly rate counts these. */
+  inSpan?: number;
   videosPerMonth?: number;
   medianGapDays?: number;
   gaps?: number;
@@ -184,7 +186,10 @@ export function cadencePart(snapshot: ChannelSnapshot, now?: number): Cadence {
   const gapSeries = uploadGapsDays(gapDates);
   const gapMedian = median(gapSeries);
   const spanDays = spanDaysOf(datedTimes);
-  const videosPerMonth = rateOf(datedVideos.length, spanDays);
+  // Every long-form upload between the first and last dated one counts, dated or not, the same videos the gaps are spread over.
+  const datedAt = gapDates.flatMap((d, i) => (d === undefined ? [] : [i]));
+  const inSpan = datedAt.length ? datedAt[datedAt.length - 1]! - datedAt[0]! + 1 : 0;
+  const videosPerMonth = rateOf(inSpan, spanDays);
   const tagged = taggedGaps(gapDates);
   const byQuarter = new Map<string, number[]>();
   for (const t of datedTimes) {
@@ -212,6 +217,7 @@ export function cadencePart(snapshot: ChannelSnapshot, now?: number): Cadence {
   return {
     ...base,
     spanDays,
+    inSpan,
     ...(videosPerMonth !== undefined ? { videosPerMonth } : {}),
     ...(gapMedian !== undefined ? { medianGapDays: gapMedian, gaps: gapSeries.length } : {}),
     weekdays: weekdaysOf(datedTimes),
@@ -242,8 +248,12 @@ export function cadenceLines(part: Cadence, videosNewestFirst: readonly LineVide
   const known = [...videosNewestFirst].reverse().filter(isKnownLong);
   const dated = known.filter((v) => dateOf(v.publishedAt) !== undefined);
   const times = dated.map((v) => dateOf(v.publishedAt)!);
-  if (part.videosPerMonth === undefined) lines.push(`Videos per month: ${part.dated} dated long-form videos across ${spanShown(part.spanDays)} days. The span is under ${CADENCE.monthDays} days, so this is not a monthly rate.`);
-  else lines.push(`Videos per month: ${ratioShown(part.videosPerMonth).toFixed(1)} (${part.dated} dated long-form videos across ${spanShown(part.spanDays)} days, from the first dated long-form upload ${ymd(Math.min(...times))} to the latest ${ymd(Math.max(...times))}).`);
+  const counted = part.inSpan ?? part.dated;
+  const undated = counted - part.dated;
+  const ofThem = undated > 0 ? `, ${part.dated} of them with an exact date` : "";
+  const kind = undated > 0 ? "long-form videos" : "dated long-form videos";
+  if (part.videosPerMonth === undefined) lines.push(`Videos per month: ${counted} ${kind}${ofThem} across ${spanShown(part.spanDays)} days. The span is under ${CADENCE.monthDays} days, so this is not a monthly rate.`);
+  else lines.push(`Videos per month: ${ratioShown(part.videosPerMonth).toFixed(1)} (${counted} ${kind}${ofThem} across ${spanShown(part.spanDays)} days, from the first dated long-form upload ${ymd(Math.min(...times))} to the latest ${ymd(Math.max(...times))}).`);
   const roundedGap = Math.round(part.medianGapDays);
   lines.push(`Median gap: ${roundedGap} ${roundedGap === 1 ? "day" : "days"}, median of ${part.gaps} ${part.gaps === 1 ? "gap" : "gaps"}, from ${part.dated} videos with an exact date of ${part.longForm} long-form videos.`);
   (part.weekdays ?? []).forEach((w, i) => {

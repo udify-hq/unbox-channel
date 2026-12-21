@@ -29,6 +29,8 @@ export type ChannelRunInput = {
   fetcher?: PageFetcher;
   /** How a live channel is read. The extension passes its own page reader, key and progress; the CLI leaves it out. */
   read?: FetchOptions;
+  /** Read the comments of each channel's measured videos for viewer insights. Default true. The extension compare turns it off: one comment read per video is slow and can trip YouTube's bot check. */
+  measuredComments?: boolean;
   json: boolean;
 };
 
@@ -183,7 +185,9 @@ export async function runChannelCommand(input: ChannelRunInput): Promise<Channel
       return { status: 2, stderr: message.endsWith("\n") ? message : `${message}\n` };
     }
   }
-  for (const ref of input.refs) {
+  for (const [index, ref] of input.refs.entries()) {
+    // The extension shows each channel as it starts, so a long read does not look stuck.
+    if (input.read?.onProgress && input.refs.length > 1) input.read.onProgress(`Reading channel ${index + 1} of ${input.refs.length}: ${ref}`);
     snapshots.push(
       await fetchChannel(
         ref,
@@ -202,7 +206,7 @@ export async function runChannelCommand(input: ChannelRunInput): Promise<Channel
   }
   // The extension has no process.stderr: its progress goes to the reader's own callback.
   const progress = input.read ? (input.read.onProgress ?? (() => {})) : (message: string) => void process.stderr.write(`${message}\n`);
-  const read = input.refs.length > 0 ? await withMeasuredComments(snapshots, input.fetcher, progress) : snapshots;
+  const read = input.refs.length > 0 && input.measuredComments !== false ? await withMeasuredComments(snapshots, input.fetcher, progress) : snapshots;
   const teardowns = read.map((snapshot) => rememberChannelRun(teardownOf(snapshot, top, thumbnailLabels, commentThemeNames)));
   const items = teardowns.map((teardown) => ({ teardown, markdown: renderMarkdown(teardown) }));
   const first = items[0];

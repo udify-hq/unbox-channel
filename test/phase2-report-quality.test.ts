@@ -254,6 +254,8 @@ test("too few mature openings print a clear note instead of a comparison", () =>
   assert.equal(comparison.measured, false);
   assert.match(comparison.note?.en ?? "", /Too few videos older than 7 days remain to compare openings/);
   assert.match(comparison.note?.vi ?? "", /Chưa đủ video hơn 7 ngày để so mở đầu/);
+  assert.match(comparison.note?.en ?? "", /outside the top 2, 1 of 2 readable openings are from videos older than 7 days, 2 needed\./);
+  assert.match(comparison.note?.vi ?? "", /ngoài 2 video đứng đầu, 1 trên 2 mở đầu đọc được là của video đăng hơn 7 ngày, cần 2\./);
   const markdown = renderMarkdown(teardown);
   assert.match(markdown, /Too few videos older than 7 days remain to compare openings/);
   const html = renderHtml(buildReport(teardown), { markdown });

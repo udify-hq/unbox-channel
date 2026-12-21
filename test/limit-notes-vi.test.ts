@@ -152,7 +152,7 @@ test("YouTube stop, partial history and cache notes are Vietnamese, and two warn
     "Preview frames of 2 videos came from this machine's cache; run with --no-cache to read them again.",
     "Comments of 1 video came from this machine's cache (read within the last 3 days); run with --no-cache to read them again.",
     "Comments of 2 videos came from this machine's cache (read within the last 3 days).",
-    "Transcripts for 3 videos spread over the channel's history: 1 from your files, 1 from public caption tracks, 1 could not be read (1: the page has no transcript button). Bring those as files with --transcripts, or run again with --show-browser.",
+    "Transcripts for 3 videos spread over the channel's history: 1 from your files, 1 from public caption tracks, 1 could not be read (1: the page has no transcript button). Bring those as files with --transcripts, or run again with --show-browser.",    "Upload history: only the newest 2000 uploads were read (the limit for one read); older uploads are left out.",
   ];
   const opened = reportOf(snap(Array.from({ length: 8 }, (_, i) => video(i)), { notes, source: "public-pages" }));
   for (const note of notes) assert.ok(opened.teardown.limits.includes(note), note);
@@ -167,7 +167,8 @@ test("YouTube stop, partial history and cache notes are Vietnamese, and two warn
     "Khung xem trước của 2 video lấy từ bộ nhớ đệm trên máy này; chạy lại với --no-cache để đọc lại.",
     "Bình luận của 1 video lấy từ bộ nhớ đệm trên máy này (đọc trong 3 ngày gần nhất); chạy lại với --no-cache để đọc lại.",
     "Bình luận của 2 video lấy từ bộ nhớ đệm trên máy này (đọc trong 3 ngày gần nhất).",
-    "Transcript của 3 video trải trên lịch sử kênh: 1 từ file của bạn, 1 từ phụ đề công khai, 1 không đọc được (1: trang không có nút transcript). Đưa các transcript đó bằng file với --transcripts, hoặc chạy lại với --show-browser.",
+    "Bản chép lời của 3 video trải trên lịch sử kênh: 1 từ file của bạn, 1 từ phụ đề công khai, 1 không đọc được (1: trang không có nút bản chép lời). Đưa các bản chép lời đó bằng file với --transcripts, hoặc chạy lại với --show-browser.",
+    "Lịch sử đăng: chỉ đọc 2000 video mới nhất (giới hạn của một lần đọc); các video cũ hơn bị để ngoài.",
   ];
   for (let i = 0; i < notes.length; i++) assertTranslated(opened.lines, notes[i]!, expected[i]!);
   assert.equal(opened.lines.includes(PLACEHOLDER), false);

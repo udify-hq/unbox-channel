@@ -267,7 +267,26 @@ export function framedDrafts(teardown: ChannelTeardown, subject: string, numbers
   return out;
 }
 
-function traitTitle(traitId: string | undefined, subject: string): string {
+/** Vietnamese letters with tone or vowel marks. A subject that has one gets Vietnamese title templates. */
+const VIETNAMESE = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/iu;
+
+export function traitTitle(traitId: string | undefined, subject: string): string {
+  if (VIETNAMESE.test(subject)) {
+    switch (traitId) {
+      case "question":
+        return `Điều gì thay đổi ở ${subject}?`;
+      case "number":
+        return `3 điều về ${subject}`;
+      case "you":
+        return `${subject.charAt(0).toUpperCase() + subject.slice(1)} của bạn`;
+      case "brackets":
+        return `${subject.charAt(0).toUpperCase() + subject.slice(1)} (nhìn kỹ hơn)`;
+      case "colon-or-dash":
+        return `${subject.charAt(0).toUpperCase() + subject.slice(1)}: từ bước đầu tiên`;
+      default:
+        return subject.charAt(0).toUpperCase() + subject.slice(1);
+    }
+  }
   switch (traitId) {
     case "question":
       return `What changes in ${subject}`;
@@ -293,7 +312,8 @@ function distinct(candidate: string, taken: Set<string>, subject: string): strin
   let title = candidate.trim() || subject;
   let n = 2;
   while (taken.has(norm(title))) {
-    title = n === 2 ? `A closer look at ${subject}` : `A closer look at ${subject} (${n})`;
+    const closer = VIETNAMESE.test(subject) ? `Nhìn kỹ hơn về ${subject}` : `A closer look at ${subject}`;
+    title = n === 2 ? closer : `${closer} (${n})`;
     n += 1;
   }
   taken.add(norm(title));
@@ -308,9 +328,11 @@ function draftTitles(subject: string, teardown: ChannelTeardown, idea: NextVideo
     : teardown.titleForms.traits.slice().sort((a, b) => b.seen - a.seen || a.id.localeCompare(b.id))[0]?.id;
   const framed = frame && subject !== NO_SUBJECT ? framedDrafts(teardown, subject, FRAME_PLACEHOLDER.drafts, taken, 3) : [];
   const first = framed[0] ?? traitTitle(traitId, subject);
-  const second = framed[1] ?? `A closer look at ${subject}`;
-  let third = framed[2] ?? `Where ${subject} starts`;
-  if (norm(third) === norm(first) || norm(third) === norm(second)) third = `Where ${subject} starts`;
+  const vi = VIETNAMESE.test(subject);
+  const where = vi ? `${subject.charAt(0).toUpperCase() + subject.slice(1)} bắt đầu từ đâu` : `Where ${subject} starts`;
+  const second = framed[1] ?? (vi ? `Nhìn kỹ hơn về ${subject}` : `A closer look at ${subject}`);
+  let third = framed[2] ?? where;
+  if (norm(third) === norm(first) || norm(third) === norm(second)) third = where;
   const titles = [distinct(first, taken, subject), distinct(second, taken, subject), distinct(third, taken, subject)];
   if (frame) {
     const note = {
@@ -457,7 +479,7 @@ function promptsFor(
   const visualText = `Describe scenes and B-roll for one original video about ${subject}.${visualEn} The shots stay the creator's own.`;
   return [
     { id: "titles", label: PROMPT_LABEL.titles, text: { en: titleText, vi: `Viết thêm 10 tiêu đề cho một video gốc về ${subject}. ${patternNote.vi} Tiêu đề đã có trên kênh này không được dùng lại. Không dự đoán lượt xem.` } },
-    { id: "script", label: PROMPT_LABEL.script, text: { en: scriptText, vi: `Viết kịch bản cho một video gốc về ${subject}.${lengthVi}${openVi}${structureVi}${viewerVi} Dùng lời của chính người làm. Transcript của kênh khác không được dùng lại. Không dự đoán lượt xem.` } },
+    { id: "script", label: PROMPT_LABEL.script, text: { en: scriptText, vi: `Viết kịch bản cho một video gốc về ${subject}.${lengthVi}${openVi}${structureVi}${viewerVi} Dùng lời của chính người làm. Bản chép lời của kênh khác không được dùng lại. Không dự đoán lượt xem.` } },
     { id: "thumbnail", label: PROMPT_LABEL.thumbnail, text: { en: thumbText, vi: `Mô tả một ý tưởng ảnh thu nhỏ cho video gốc về ${subject}.${thumbs.vi.length ? ` Số đo ảnh thu nhỏ: ${thumbs.vi.join("; ")}.` : " Chưa đo ảnh thu nhỏ, đừng bịa số độ sáng, độ tương phản hay màu."} Bố cục, khuôn mặt và logo là của chính người làm.` } },
     // Without a measured visual line there is nothing to build this prompt on. The report says once, under
     // "About these numbers", that visual style was not measured.

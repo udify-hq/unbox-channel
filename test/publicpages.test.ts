@@ -440,3 +440,17 @@ test("history: a refused load-more keeps the first page, says so, and is not kep
     assert.match(noCache.note!, /could not be read in full/);
   });
 });
+
+test("history: a list that stops at the video limit says older uploads were left out, read fresh or from the cache", async () => {
+  await inCache(async () => {
+    const a = await historyOnce(stub().fetcher, { max: 20 });
+    assert.equal(a.videos.length, 20);
+    assert.match(a.capped!, /^Upload history: only the newest 20 uploads were read \(the limit for one read\); older uploads are left out\.$/);
+    const b = await historyOnce(stub().fetcher, { max: 20, now: Date.parse("2026-12-08T10:00:00Z") });
+    assert.match(b.capped!, /only the newest 20 uploads were read/);
+    const noCache = await historyOnce(stub().fetcher, { max: 20, cache: false });
+    assert.match(noCache.capped!, /only the newest 20 uploads were read/);
+    const whole = await historyOnce(stub().fetcher, { cache: false });
+    assert.equal(whole.capped, undefined);
+  });
+});

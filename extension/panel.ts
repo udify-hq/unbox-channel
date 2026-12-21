@@ -112,6 +112,13 @@ export function panelStep(line: string, lang: PanelLang = "en"): PanelStep | und
     const total = Number(frames[2]);
     return { id: "frames", label: `${panelText(lang, "readingFrames")} · ${done} ${panelText(lang, "of")} ${total}`, done, total };
   }
+  // A compare reads one channel after another. It takes the bar's wide middle slice, so each new channel moves the label and the bar on.
+  const channel = /^Reading channel (\d+) of (\d+): (.+)$/.exec(text);
+  if (channel) {
+    const at = Number(channel[1]);
+    const total = Number(channel[2]);
+    return { id: "captions", label: `${panelText(lang, "readingChannel")} ${channel[3]} · ${at} ${panelText(lang, "of")} ${total}`, done: at - 1, total };
+  }
   const videos = /^Read video (\d+) of (\d+)/.exec(text);
   if (videos) return { id: "channel", label: panelText(lang, "readingChannel"), done: Number(videos[1]), total: Number(videos[2]) };
   if (text.startsWith("Reading the upload history")) return { id: "history", label: panelText(lang, "readingHistory") };

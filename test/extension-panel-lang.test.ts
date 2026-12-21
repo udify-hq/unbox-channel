@@ -58,6 +58,7 @@ describe("panel language", () => {
 
   it("names the steps and the plain errors in Vietnamese", () => {
     assert.equal(panelStep("Read transcript 3 of 10.\n", "vi")?.label, "Đang đọc phụ đề · 3 trên 10");
+    assert.equal(panelStep("Reading channel 2 of 2: @fictional-meadow", "vi")?.label, "Đang đọc kênh @fictional-meadow · 2 trên 2");
     assert.equal(panelStep("Read preview frames 1 of 4\n", "vi")?.label, "Đang đọc khung hình xem trước · 1 trên 4");
     assert.equal(panelStep("Reading the upload history\n", "vi")?.label, "Đang đọc lịch sử tải lên");
     assert.equal(panelStep("Read video 2 of 40\n", "vi")?.label, "Đang đọc kênh");

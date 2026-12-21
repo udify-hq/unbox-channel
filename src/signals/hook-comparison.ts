@@ -215,7 +215,14 @@ export function hookComparison(snapshot: ChannelSnapshot, teardown: ChannelTeard
   const top = pool.slice(0, size).map(({ tooNew: _tooNew, ...video }) => video);
   const topIds = new Set(top.map((video) => video.id));
   const mature = pool.filter((video) => !video.tooNew && !topIds.has(video.id));
-  if (mature.length < size) return quiet(pool.length, { en: TOO_FEW_EN, vi: TOO_FEW_VI });
+  if (mature.length < size) {
+    // Say how many openings were left after the top ones, so a channel with years of uploads does not read as new.
+    const rest = pool.length - size;
+    return quiet(pool.length, {
+      en: `${TOO_FEW_EN.replace(/\.$/, "")}: outside the top ${size}, ${mature.length} of ${rest} readable ${rest === 1 ? "opening is" : "openings are"} from videos older than 7 days, ${size} needed.`,
+      vi: `${TOO_FEW_VI.replace(/\.$/, "")}: ngoài ${size} video đứng đầu, ${mature.length} trên ${rest} mở đầu đọc được là của video đăng hơn 7 ngày, cần ${size}.`,
+    });
+  }
   const bottom = mature.slice(mature.length - size).reverse().map(({ tooNew: _tooNew, ...video }) => video);
   const topMarks = countMarks(top);
   const bottomMarks = countMarks(bottom);

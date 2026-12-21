@@ -112,7 +112,10 @@ function tellFacts(t: ChannelTeardown): FewVideoFacts | undefined {
   const top = topVersusMedian(t.longVideos);
   if (top) facts.top = top;
   if (t.medianDurationSeconds !== undefined) facts.minutes = Math.max(1, Math.round(t.medianDurationSeconds / 60));
-  const trait = t.titleForms.traits.find((x) => x.seen > 0);
+  // The most common title trait, and only when it repeats across a share of the titles that a title frame also needs.
+  const trait = t.titleForms.traits
+    .filter((x) => x.seen > 0 && x.seen >= TITLE_FRAMES.minShare * t.titleForms.titles)
+    .sort((a, b) => b.seen - a.seen || a.id.localeCompare(b.id))[0];
   if (trait && t.titleForms.titles > 0) facts.titleStyle = { id: trait.id, label: trait.label, seen: trait.seen, of: t.titleForms.titles };
   const frame = t.titleForms.frames[0];
   if (frame && t.titleForms.titles > 0) facts.frame = { pattern: frame.pattern, n: frame.titles.length, of: t.titleForms.titles };

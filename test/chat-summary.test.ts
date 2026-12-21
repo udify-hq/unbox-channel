@@ -364,7 +364,7 @@ test("the fourth key figure is transcripts read, and the locked choices stay", a
   const html = renderHtml(report);
   assert.match(html, /<div class="big">2 of 3<\/div><div class="small">transcripts read for the breakdown<\/div>/);
   assert.match(html, /2 trên 3/);
-  assert.match(html, /transcript đã đọc cho phần phân tích/);
+  assert.match(html, /bản chép lời đã đọc cho phần phân tích/);
 
   const none = buildReport(teardownChannel(quietSnapshot(), { now: NOW }));
   const missing = none.figures[3];
@@ -375,7 +375,7 @@ test("the fourth key figure is transcripts read, and the locked choices stay", a
   assert.equal(quietSummary.includes("transcripts read for the breakdown"), false);
   const htmlNone = renderHtml(none);
   assert.match(htmlNone, /transcripts read not measured/);
-  assert.match(htmlNone, /chưa đọc transcript/);
+  assert.match(htmlNone, /chưa đọc bản chép lời/);
 
   const short = snapshot([{ ...video(1, "Alpha kettle switch"), transcript: "too short" }]);
   const unread = buildReport(teardownChannel(short, { now: NOW })).figures[3];

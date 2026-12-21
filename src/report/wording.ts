@@ -66,7 +66,7 @@ export type LineSurface = "title" | "thumbnail" | "length" | "topic" | "script" 
 
 const TITLE_TRAIT = /^(words-short|words-long|number|question|you|caps-word|brackets|colon-or-dash|frame:)/;
 const EN_SURFACED = /^(Title|Thumbnail|Length|Topic|Transcript|Script|Cadence|Visual): /;
-const VI_SURFACED = /^(Tiêu đề|Thumbnail|Thời lượng|Chủ đề|Script \/ Mở đầu|Lịch đăng|Hình ảnh): /;
+const VI_SURFACED = /^(Tiêu đề|Thumbnail|Thời lượng|Chủ đề|Kịch bản \/ Mở đầu|Lịch đăng|Hình ảnh): /;
 
 const EN_TRAIT: Record<string, string> = {
   "words-short": "Title: 6 words or fewer",
@@ -193,7 +193,7 @@ function withSurface(id: string, text: string, lang: "en" | "vi", note?: string)
   const surface = lineSurface(id, note);
   if (!surface) return text;
   const prefix = lang === "vi"
-    ? surface === "script" ? "Script / Mở đầu" : BADGE_VI[surface]
+    ? surface === "script" ? "Kịch bản / Mở đầu" : BADGE_VI[surface]
     : surface === "script" ? "Transcript" : BADGE_EN[surface];
   return `${prefix}: ${text}`;
 }
@@ -320,7 +320,7 @@ export function lineText(id: string, english: string, t: ChannelTeardown): strin
   if (id.startsWith("catchphrase-")) {
     const match = /^Repeated in (\d+) videos: "([^"]+)"\.?$/.exec(english.replace(/, seen in [\s\S]*$/, ""));
     if (!match) return missing(id);
-    return `Script / Mở đầu: Lặp lại trong ${match[1]} video: "${match[2]}".`;
+    return `Kịch bản / Mở đầu: Lặp lại trong ${match[1]} video: "${match[2]}".`;
   }
   if (id === "thumb-family" || id === "thumbnail-family") return LINE_LABEL["thumb-family-line"];
   if (id === "frame" || id === "title-frame") {
@@ -338,19 +338,19 @@ export function lineText(id: string, english: string, t: ChannelTeardown): strin
     const name = quoted(english, /^Series name "([^"]+)"/);
     if (!name) return missing(id);
     const title = / titles\b/.test(english) || english.endsWith("titles.");
-    return title ? `Tiêu đề: Tên series "${name}"` : `Script / Mở đầu: Tên series "${name}"`;
+    return title ? `Tiêu đề: Tên series "${name}"` : `Kịch bản / Mở đầu: Tên series "${name}"`;
   }
   if (id.startsWith("script-skeleton-")) {
     const name = quoted(english, /^Script skeleton "([^"]+)"/);
     if (!name) return missing(id);
-    return `Script / Mở đầu: Khung "${name}"`;
+    return `Kịch bản / Mở đầu: Khung "${name}"`;
   }
   if (id.startsWith("premise-")) {
     const name = quoted(english, /^Emotional premise "([^"]+)"/);
     if (!name) return missing(id);
-    return `Script / Mở đầu: Tiền đề cảm xúc "${name}"`;
+    return `Kịch bản / Mở đầu: Tiền đề cảm xúc "${name}"`;
   }
-  if (id === "reads-out") return "Script / Mở đầu: Đọc tài liệu kênh không tự viết";
+  if (id === "reads-out") return "Kịch bản / Mở đầu: Đọc tài liệu kênh không tự viết";
   if (id.startsWith("layout-")) {
     const name = quoted(english, /^Layout "([^"]+)"/);
     if (!name) return missing(id);
@@ -470,8 +470,8 @@ export const ONE_CHANNEL_VI = "Đây là mẫu của riêng kênh này, có th�
 export const FOOTER_VI = "Số đếm lấy từ dữ liệu công khai. Ước tính của Unbox, không phải số của YouTube. Một số cách gọi có thể được chỉnh khi chúng tôi biết thêm. Các mẫu là tương quan, không phải nguyên nhân. Không dự đoán lượt xem hay doanh thu.";
 
 export const NOT_IN_THIS_VERSION_VI: Record<string, string> = {
-  "channel breakdown from transcripts (What drives views, Channel playbook)": "phân tích kênh từ transcript (Công thức kéo view, Khuôn mẫu & dấu ấn kênh)",
-  "channel breakdown from transcripts (Keep, Change, What not to copy)": "phân tích kênh từ transcript (Công thức kéo view, Khuôn mẫu & dấu ấn kênh)",
+  "channel breakdown from transcripts (What drives views, Channel playbook)": "phân tích kênh từ bản chép lời (Công thức kéo view, Khuôn mẫu & dấu ấn kênh)",
+  "channel breakdown from transcripts (Keep, Change, What not to copy)": "phân tích kênh từ bản chép lời (Công thức kéo view, Khuôn mẫu & dấu ấn kênh)",
   "video teardown": "mổ xẻ video",
   "title check": "kiểm tra tiêu đề",
   "next video ideas": "ý tưởng video tiếp theo",

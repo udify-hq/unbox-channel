@@ -57,6 +57,11 @@ export async function fetchUploads(fetcher: PageFetcher, channelId: string, max:
 }
 
 /** The note for an upload history cut short. It starts with the shared sentence, so the panel shows its banner. */
+/** The list stopped at the video limit, not at the oldest upload. */
+export function cappedNote(count: number): string {
+  return `Upload history: only the newest ${count} uploads were read (the limit for one read); older uploads are left out.`;
+}
+
 export function partialNote(count: number, why: string): string {
   return `${UPLOAD_HISTORY_UNREAD} in full (${why}) Only the newest ${count} uploads were listed.`;
 }
@@ -127,10 +132,11 @@ function cachedUploads(channelId: string, max: number, now: number): CachedUploa
  * paging stops at the first page that holds a video already kept. A kept list older than 7 days,
  * or one read with another video limit before it ended, is read again in full.
  */
-export async function fetchUploadsCached(fetcher: PageFetcher, channelId: string, max: number, opts: { cache: boolean; now?: number }): Promise<{ videos: Video[]; note?: string }> {
+export async function fetchUploadsCached(fetcher: PageFetcher, channelId: string, max: number, opts: { cache: boolean; now?: number }): Promise<{ videos: Video[]; note?: string; capped?: string }> {
   if (!opts.cache) {
     const read = await readPages(fetcher, channelId, max);
-    return read.refused ? { videos: read.videos, note: partialNote(read.videos.length, read.refused) } : { videos: read.videos };
+    if (read.refused) return { videos: read.videos, note: partialNote(read.videos.length, read.refused) };
+    return read.reachedEnd ? { videos: read.videos } : { videos: read.videos, capped: cappedNote(read.videos.length) };
   }
   const now = opts.now ?? Date.now();
   const kept = cachedUploads(channelId, max, now);
@@ -146,8 +152,9 @@ export async function fetchUploadsCached(fetcher: PageFetcher, channelId: string
     const fresh = read.videos.filter((v) => !keptIds.has(v.id)).length;
     cachePut("uploads", channelId, JSON.stringify({ ...kept, videos: all } satisfies CachedUploads));
     const days = Math.floor((now - Date.parse(kept.readAt)) / DAY_MS);
-    return { videos, note: `Upload history: ${fresh} new video${fresh === 1 ? "" : "s"} read, the rest from this machine's cache (read ${days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} ago`}). Run with --no-cache to read it again.` };
+    const capped = !kept.reachedEnd || all.length > max ? { capped: cappedNote(videos.length) } : {};
+    return { videos, ...capped, note: `Upload history: ${fresh} new video${fresh === 1 ? "" : "s"} read, the rest from this machine's cache (read ${days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} ago`}). Run with --no-cache to read it again.` };
   }
   cachePut("uploads", channelId, JSON.stringify({ version: UPLOADS_CACHE_VERSION, readAt: new Date(now).toISOString(), max, reachedEnd: read.reachedEnd, videos: read.videos } satisfies CachedUploads));
-  return { videos: read.videos };
+  return read.reachedEnd ? { videos: read.videos } : { videos: read.videos, capped: cappedNote(read.videos.length) };
 }

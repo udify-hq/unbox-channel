@@ -144,6 +144,7 @@ export async function runExtensionCompare(input: ExtensionCompareInput): Promise
     lang: input.lang ?? "en",
     thumbnailLabelsPath: undefined,
     json: false,
+    measuredComments: false,
     ...(input.fetcher ? { fetcher: input.fetcher } : {}),
     read: {
       ...(input.fetcher ? { fetcher: input.fetcher } : {}),

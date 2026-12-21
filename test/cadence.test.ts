@@ -503,3 +503,21 @@ test("case 14: channel age ends at the snapshot time, and a missing end is not a
   assert.doesNotMatch(JSON.stringify(early), /channelAgeDays/);
   assert.match(sectionOf(renderMarkdown(teardownChannel(channel(sampleVideos(), before), { now: before }))), /Not measured: the snapshot time is before the first long-form upload\./);
 });
+
+test("videos per month counts every long-form upload between the first and last dated one, like the gaps do", () => {
+  // Fictional: 40 long-form uploads two days apart, newest first. Only every fourth one carries an exact date.
+  const DAY_MS = 86_400_000;
+  const newest = Date.parse("2026-06-01T00:00:00Z");
+  const videos = Array.from({ length: 40 }, (_, i) => ({
+    id: `fictrate${String(i).padStart(3, "0")}`,
+    title: `Fictional rate story ${i}`,
+    durationSeconds: 900,
+    views: 1000,
+    ...(i % 4 === 0 || i === 39 ? { publishedAt: new Date(newest - i * 2 * DAY_MS).toISOString() } : {}),
+  }));
+  const c = cadencePart({ channel: { id: "UCfictionalrate0000000001", title: "Fictional Rate" }, source: "file", videos }, newest);
+  assert.equal(c.measured, true);
+  assert.equal(Math.round(c.medianGapDays!), 2);
+  // 40 uploads across 78 days is about 15 a month, the same rhythm as a 2-day gap.
+  assert.ok(Math.abs(c.videosPerMonth! - 40 / (78 / CADENCE.monthDays)) < 0.01, String(c.videosPerMonth));
+});

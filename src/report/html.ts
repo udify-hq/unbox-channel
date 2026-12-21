@@ -186,7 +186,7 @@ function figure(f: Report["figures"][number], lang: "en" | "vi", r: Report): str
     } else if (x.id === "transcripts-read") {
       if (!x.transcripts) throw new Error("no Vietnamese line for transcripts-read");
       big = `${x.transcripts.read} trên ${x.transcripts.of}`;
-      small = "transcript đã đọc cho phần phân tích";
+      small = "bản chép lời đã đọc cho phần phân tích";
     } else {
       const _never: never = x.id;
       return _never;
@@ -319,7 +319,7 @@ function visualNotes(lang: "en" | "vi", markdown: string | undefined, breakdown:
 
 /** Vietnamese for the fixed per-video lines. Counts already in the English line stay as they are. */
 function videoNoteVi(text: string): string {
-  if (text === "Not measured: no transcript for the first 30 seconds.") return "Chưa đo được: không có transcript cho 30 giây đầu";
+  if (text === "Not measured: no transcript for the first 30 seconds.") return "Chưa đo được: không có bản chép lời cho 30 giây đầu";
   if (text === "Not measured: no topic word in the title.") return "Chưa đo được: tiêu đề không có từ chủ đề";
   if (text === "Not measured: thumbnail not read.") return "Chưa đo được: chưa đọc thumbnail";
   const words = /^(\d+) (word|words)(?:, (.*))?$/.exec(text);
@@ -564,7 +564,9 @@ function cadenceBlockVi(t: ChannelTeardown): string {
     return out.join("");
   }
   const rate = c.videosPerMonth !== undefined ? `${ratioShown(c.videosPerMonth).toFixed(1)} lần đăng một tháng` : `${c.dated} video có ngày`;
-  out.push(`<p>${rate}, ${c.dated} video có ngày trên ${ratioShown(c.spanDays).toFixed(1)} ngày, trong ${c.longForm} video dài.</p>`);
+  const counted = c.inSpan ?? c.dated;
+  const datedPart = counted > c.dated ? ` (${c.dated} video có ngày chính xác)` : "";
+  out.push(`<p>${rate}, ${counted} video dài${datedPart} trên ${ratioShown(c.spanDays).toFixed(1)} ngày, trong ${c.longForm} video dài.</p>`);
   const gap = Math.round(c.medianGapDays);
   out.push(`<p>Khoảng cách đứng giữa: ${gap} ngày, trên ${c.gaps} khoảng cách.</p>`);
   for (const day of c.weekdays ?? []) out.push(`<p>${WEEKDAYS_VI[day.day]}: ${day.seen} trên ${day.of} video.</p>`);
@@ -864,7 +866,7 @@ function wordFlags(text: string, lang: "en" | "vi"): string {
   return lang === "vi"
     ? text
         .replace(/chạy lại phân tích với --more \d+/g, "phân tích thêm video")
-        .replace(/Đưa một file transcript: unbox video <id> --transcript file\.srt/g, "Đưa một file transcript cho lệnh video.")
+        .replace(/Đưa một file bản chép lời: unbox video <id> --transcript file\.srt/g, "Đưa một file bản chép lời cho lệnh video.")
     : text
         .replace(/the same breakdown with --more \d+/g, "a breakdown of more videos")
         .replace(/Give a transcript file: unbox video <id> --transcript file\.srt/g, "Give the video command a transcript file.");
@@ -1054,7 +1056,7 @@ function sheet(r: Report, lang: "en" | "vi", opts: { markdown?: string; nextVide
   const transcriptGap = r.figures.find((f) => f.id === "transcripts-read" && "notMeasured" in f);
   const transcriptNote =
     transcriptGap && "notMeasured" in transcriptGap
-      ? `<li><b>${vi ? "Transcript" : "Transcripts"}</b>: ${vi ? "chưa đọc transcript" : esc(transcriptGap.notMeasured)}.</li>`
+      ? `<li><b>${vi ? "Bản chép lời" : "Transcripts"}</b>: ${vi ? "chưa đọc bản chép lời" : esc(transcriptGap.notMeasured)}.</li>`
       : "";
   const shownLater = opts.nextVideoIdeas ? r.notInThisVersion.filter((item) => item !== "next video ideas") : r.notInThisVersion;
   const later = vi ? shownLater.map((item) => NOT_IN_THIS_VERSION_VI[item] ?? "phần này chưa có câu tiếng Việt") : shownLater;
@@ -1106,7 +1108,7 @@ function scriptBlock(part: ScriptStructure | undefined, lang: "en" | "vi"): stri
   const compared = part.comparison.length
     ? `<p>${vi ? "So video đứng đầu với video thấp nhất, xếp theo lượt xem so với mức thường ngày." : "Top vs bottom videos, ranked by views relative to the usual level."}</p><ul>${part.comparison.map((line) => `<li>${esc(vi ? line.vi : line.en)}</li>`).join("")}</ul>`
     : "";
-  return `${head}<p>${vi ? `Đo trên ${part.readable} transcript đọc được.` : `Measured on ${part.readable} readable transcripts.`}</p><ul>${lines}</ul>${compared}<p class="small">${vi ? "Tương quan, không phải nguyên nhân." : "Correlation, not cause."}</p></details>`;
+  return `${head}<p>${vi ? `Đo trên ${part.readable} bản chép lời đọc được.` : `Measured on ${part.readable} readable transcripts.`}</p><ul>${lines}</ul>${compared}<p class="small">${vi ? "Tương quan, không phải nguyên nhân." : "Correlation, not cause."}</p></details>`;
 }
 
 function hookBlock(comparison: HookComparison | undefined, lang: "en" | "vi", labelShownAbove: boolean): string {

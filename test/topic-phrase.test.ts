@@ -39,3 +39,36 @@ test("the large-text count reads with the count first in Vietnamese", () => {
   assert.equal(largeTextVi(0, 15), "không ảnh thu nhỏ nào có chữ lớn (0 trên 15)");
   assert.equal(largeTextVi(6, 20), "6 trên 20 ảnh thu nhỏ có chữ lớn");
 });
+
+test("Vietnamese filler words never become topic keywords", () => {
+  const filler = [
+    "Tại sao mình không làm được những điều này",
+    "Người ta làm gì khi không có ai",
+    "Mình đã làm lại từ đầu như thế nào",
+    "Những người mình gặp lúc khó khăn",
+    "Sao mình lại không nói ra được",
+    "Làm sao để người khác hiểu mình",
+    "Có những lúc mình không biết làm gì",
+    "Người của những ngày cũ",
+    "Mình không làm lại được nữa",
+    "Những người làm mình nhớ mãi",
+    "Lúc người ta không còn làm gì",
+    "Sao những người đó lại làm vậy",
+  ];
+  const snap: ChannelSnapshot = {
+    channel: { id: "UCfictionalfillerwords0001", title: "Fictional Filler" },
+    source: "file",
+    videos: filler.map((title, i) => ({ id: `fictfil${String(i).padStart(4, "0")}`, title, durationSeconds: 900, views: 1000 + i })),
+  };
+  const keywords = topicGroups(snap, { ratios: new Map() }).groups.flatMap((g) => g.keywords);
+  for (const word of ["không", "mình", "minh", "người", "làm", "của", "những", "lại", "lúc", "sao"]) {
+    assert.ok(!keywords.includes(word), `"${word}" is a filler word, got ${keywords.join(", ")}`);
+  }
+});
+
+test("a Vietnamese subject gets Vietnamese title templates, an English one keeps English", async () => {
+  const { traitTitle } = await import("../src/signals/next-video-blueprint.ts");
+  assert.equal(traitTitle("colon-or-dash", "sống gọn nhẹ xanh"), "Sống gọn nhẹ xanh: từ bước đầu tiên");
+  assert.equal(traitTitle("question", "sống gọn nhẹ xanh"), "Điều gì thay đổi ở sống gọn nhẹ xanh?");
+  assert.equal(traitTitle("colon-or-dash", "kettle care"), "kettle care, from the first step");
+});
