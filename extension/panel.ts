@@ -631,7 +631,9 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
       showEl("add-key", !readApiKey(all));
       show(report);
       await api.storage.local.set({ [SAVED_REPORT_KEY]: report });
-      recent = await writeRecent(api, addRecent(recent, { ...report, ...reportIdentity(report.json, channel), savedAt: Date.now() }));
+      const listed = addRecent(recent, { ...report, ...reportIdentity(report.json, channel), savedAt: Date.now() });
+      // When storage refuses even one entry, the list is kept in memory and the report stays on screen.
+      recent = await writeRecent(api, listed).catch(() => listed);
       renderRecent();
     }).finally(() => {
       if (current()) runButton.disabled = false;
@@ -705,6 +707,13 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi(), dep
       showEl("partial", false);
       showEl("compare-form", false);
       show(report);
+    }).catch((error: unknown) => {
+      // A thrown read is an error state too, never a panel stuck on "running".
+      if (!current()) return;
+      const raw = error instanceof Error ? error.message : String(error);
+      progress.textContent = raw;
+      setState("error");
+      setStatus(plainRunError(raw, lang), "error");
     }).finally(() => {
       if (current()) runButton.disabled = false;
     });

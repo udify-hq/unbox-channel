@@ -185,4 +185,20 @@ describe("panel channel compare", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     assert.equal(ids.get("video-run")!.hidden, true);
   });
+
+  it("shows an error when the compare throws instead of answering", async () => {
+    const store: Record<string, unknown> = { [RECENT_KEY]: [entry("UCa", 1)] };
+    const { ids, body, doc, api } = setup(store);
+    body.setAttribute("data-state", "idle");
+    bootPanel(doc, api, { compare: async () => Promise.reject(new Error("YouTube didn't answer.")) });
+    const list = ids.get("recent-list")!;
+    await settle(() => list.children.length === 1);
+    list.children[0].children[0].dispatch("click");
+    ids.get("compare-open")!.dispatch("click");
+    ids.get("compare-with")!.value = "@fictional-b";
+    ids.get("compare-form")!.dispatch("submit");
+    await settle(() => body.getAttribute("data-state") === "error");
+    assert.equal(body.getAttribute("data-state"), "error");
+    assert.notEqual(ids.get("status")!.textContent, "");
+  });
 });
