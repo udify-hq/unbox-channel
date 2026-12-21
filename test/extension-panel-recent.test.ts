@@ -58,7 +58,9 @@ function el(): El {
   return node;
 }
 
-const entry = (id: string, savedAt: number): RecentReport => ({
+const entry = (id: string, savedAt: number): RecentReport & { videos: number; minutes: number } => ({
+  videos: 4,
+  minutes: 1,
   html: `<h1>Fictional ${id}</h1>`,
   markdown: "",
   json: JSON.stringify({ channelId: id, channelTitle: `Fictional ${id}` }),
@@ -128,6 +130,9 @@ describe("panel recent reports", () => {
       assert.equal(ids.get("channel")!.value, "@fictional-UCa");
       assert.equal(ids.get("recent")!.hidden, true);
       assert.equal(fetches, 0);
+      ids.get("lang-vi-btn")!.dispatch("click");
+      assert.equal(ids.get("summary")!.textContent, "✓ @fictional-UCa · 4 video · 1 phút");
+      ids.get("lang-en-btn")!.dispatch("click");
 
       ids.get("new")!.dispatch("click");
       assert.equal(ids.get("recent")!.hidden, false);

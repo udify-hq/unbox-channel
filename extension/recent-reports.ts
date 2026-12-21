@@ -14,6 +14,8 @@ export interface RecentReport {
   channel: string;
   summary?: string;
   log?: string;
+  videos?: number;
+  minutes?: number;
   channelId: string;
   title: string;
   /** Milliseconds since 1970, when the run finished. */

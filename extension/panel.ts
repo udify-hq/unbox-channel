@@ -27,6 +27,15 @@ interface SavedReport {
   summary?: string;
   /** The progress log. Empty when a saved report has none, so Show details stays hidden. */
   log?: string;
+  /** Long-form videos and minutes, so the done line can be written in either language. */
+  videos?: number;
+  minutes?: number;
+}
+
+/** The one-line done summary in the panel language. */
+export function doneSummary(lang: PanelLang, channel: string, videos: number | undefined, minutes: number): string {
+  const count = videos === undefined ? "" : ` · ${videos} ${lang === "vi" ? "video" : "videos"}`;
+  return `✓ ${channel}${count} · ${minutes} ${lang === "vi" ? "phút" : "min"}`;
 }
 
 /** Swap the report's own language control. Does not read YouTube again. */
@@ -288,8 +297,16 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     if (button) button.textContent = panelText(next, button.getAttribute("aria-expanded") === "true" ? "hideDetails" : "showDetails");
     if (remember) void api.storage.local.set({ [PANEL_LANG_KEY]: next });
     if (saved) assignReportFrame(frame, htmlWithLang(saved.html, next));
+    const summary = doc.querySelector("#summary");
+    if (summary && saved && doc.body?.getAttribute?.("data-state") === "done") summary.textContent = summaryOf(saved);
+    // A run in progress keeps its step, in the new language.
+    const step = doc.querySelector("#step");
+    if (step && doc.body?.getAttribute?.("data-state") === "running") step.textContent = panelStep(lastLine, next)?.label ?? panelText(next, "readingChannel");
     renderRecent();
   };
+  const summaryOf = (report: SavedReport): string =>
+    report.minutes === undefined ? (report.summary ?? `✓ ${report.channel}`) : doneSummary(lang, report.channel, report.videos, report.minutes);
+  let lastLine = "";
   const show = (report: SavedReport, next: PanelLang = lang): void => {
     saved = report;
     lang = next;
@@ -330,7 +347,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
     progress.textContent = report.log ?? "";
     setState("done");
     const summary = doc.querySelector("#summary");
-    if (summary) summary.textContent = report.summary ?? `✓ ${report.channel}`;
+    if (summary) summary.textContent = summaryOf(report);
     showEl("done-line", true);
     showEl("details", Boolean(report.log?.trim()));
     showEl("partial", reportWasPartial(report.html));
@@ -545,6 +562,7 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
         onProgress: (line) => {
           lines.push(line);
           progress.textContent = lines.join("");
+          if (panelStep(line)) lastLine = line;
           paintStep(panelStep(line, lang));
         },
       });
@@ -558,19 +576,22 @@ export function bootPanel(doc: Document, api: ExtensionApi = extensionApi()): vo
       }
       const videos = result.html.match(/· (\d+) long-form videos/);
       const minutes = Math.max(1, Math.round((Date.now() - started) / 60000));
-      const summaryText = `✓ ${channel}${videos ? ` · ${videos[1]} videos` : ""} · ${minutes} min`;
+      const videoCount = videos ? Number(videos[1]) : undefined;
+      const summaryText = doneSummary("en", channel, videoCount, minutes);
       const report: SavedReport = {
         html: result.html,
         markdown: result.markdown ?? "",
         json: result.json,
         channel,
         summary: summaryText,
+        ...(videoCount === undefined ? {} : { videos: videoCount }),
+        minutes,
         log: lines.join(""),
       };
       progress.textContent = report.log ?? "";
       const summary = doc.querySelector("#summary");
       setState("done");
-      if (summary) summary.textContent = summaryText;
+      if (summary) summary.textContent = doneSummary(lang, channel, videoCount, minutes);
       showEl("partial", reportWasPartial(report.html));
       // A saved key already reads the whole history, so the banner does not send the creator back to Options.
       showEl("add-key", !readApiKey(all));
